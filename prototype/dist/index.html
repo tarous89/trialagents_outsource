@@ -887,6 +887,8 @@ const S = {
   viewId: null, templateId: null, settingsTab: 'Notifications', activityMode: 'All',
   sup: {step: 'signin', tab: 'Your response', copy: false},
 };
+// The supplier page always demonstrates the example request, even after the sponsor deletes examples.
+const SUPPLIER_PROJECT = D.projects.find(p => p.id === 'p1');
 const org = id => D.orgs.find(o => o.id === id);
 const contact = id => { for (const o of D.orgs) for (const d of o.departments) for (const c of d.contacts) if (c.id === id) return {...c, org: o, dept: d.name}; };
 const proj = () => D.projects.find(p => p.id === S.projectId);
@@ -1259,7 +1261,7 @@ function renderSettings() {
 
 /* ---------- Supplier page ---------- */
 function renderSupplier() {
-  const p = D.projects[0], r = req(p, 'r2');
+  const p = SUPPLIER_PROJECT, r = req(p, 'r2');
   if (S.sup.step === 'signin') {
     return '<div class="supplier-content"><section class="panel signin"><div class="pad"><h2 style="font-size:20px">Respond to Full proposal and budget</h2><p>Example Bio invited you to respond by ' + dayY(r.deadline) + '. Create a TrialAgents Outsourcing account to open the request. Returning users sign in with the same link.</p></div><form class="pad" style="padding-top:0" data-sup-signin><label class="field">Work email<input type="email" value="dana.whitfield@northbridge.example" readonly></label><label class="field">Password<input type="password" value="example-password"></label><div class="grid"><label class="field">Full name<input value="Dana Whitfield"></label><label class="field">Title<input value="Director, Proposals"></label></div><label class="field">Organization<input value="Northbridge Clinical Research"></label><div class="save" style="position:static;box-shadow:none"><button type="button" class="link" data-sup-existing>I already have an account</button><button type="submit" class="primary">Create account and open request</button></div></form></section></div>';
   }
@@ -1386,23 +1388,26 @@ document.addEventListener('click', e => {
   if (d.newRequest != null) return newRequestDrawer();
   if (d.newProject != null) return newProjectDrawer();
   if (d.createProject != null) { const name = $('[data-np-name]').value.trim() || 'Untitled selection'; const id = 'p' + (D.projects.length + 1); D.projects.unshift({id, name, description: $('[data-np-desc]').value, owner: D.user.name, status: 'Brief', updated: D.today, brief: {scope: '', deliverables: [], geography: '', timeline: '', services: [], pricingMode: 'separate', budget: '', assumptions: '', qualifications: []}, vendors: [], requests: [], views: []}); closeDrawer(); notify('Project created'); return go({view: 'project', projectId: id, tab: 'Brief'}); }
-  if (d.removeExamples != null) { if (confirm('Delete the example projects? Your own projects are kept.')) { D.projects = D.projects.filter(p => !p.example); notify('Examples removed.'); render(); } return; }
+  if (d.removeExamples != null) { drawer('Delete example projects', '<p style="font-size:14px">The two fictional EX-101 projects and their requests, responses and evaluations are removed. Your own projects are kept.</p>', '<button type="button" class="primary" data-confirm-remove>Delete examples</button>'); return; }
+  if (d.confirmRemove != null) { D.projects = D.projects.filter(p => !p.example); closeDrawer(); notify('Examples removed.'); return go({view: 'projects'}); }
   if (d.editBrief != null) return briefDrawer();
   if (d.pricing) { proj().brief.pricingMode = d.pricing; notify(d.pricing === 'bundle' ? 'Vendors will enter one bundled total' : 'Vendors will enter a total for each service'); return render(); }
   if (d.handoff) return handoff(d.handoff, d.prompt);
   if (d.handoffPrompt) return handoff('', d.handoffPrompt);
-  if (d.copy != null) { notify('Request copied'); return; }
+  if (d.copy != null) { const text = $('#editform textarea')?.value || ''; navigator.clipboard?.writeText(text).then(() => notify('Request copied'), () => notify('Copy is not available here — select the text instead')); return; }
   if (d.done) { closeDrawer(); notify(d.done); return; }
   if (d.close != null) return closeDrawer();
   if (d.expand) { S.expanded[d.expand] = S.expanded[d.expand] === d.kind ? null : d.kind; return render(); }
   if (d.vfReset != null) { S.vf = {q: '', stage: '', fit: '', country: '', group: ''}; return render(); }
   if (d.bulkStage) { proj().vendors.forEach(v => { if (S.selected.has(v.orgId)) v.stage = d.bulkStage; }); notify('Moved ' + S.selected.size + ' to ' + d.bulkStage); return render(); }
-  if (d.bulkGroup != null) { const g = prompt('Name this outreach group', 'Round 3'); if (g) { proj().vendors.forEach(v => { if (S.selected.has(v.orgId)) v.group = g; }); notify('Saved group ' + g); render(); } return; }
+  if (d.bulkGroup != null) { drawer('Save outreach group', '<p style="font-size:14px">' + S.selected.size + ' selected organizations. Earlier invitation batches keep their actual recipients.</p><label class="field">Group name<input id="group-name" value="Round 3"></label>', '<button type="button" class="primary" data-confirm-group>Save group</button>'); return; }
+  if (d.confirmGroup != null) { const g = $('#group-name').value.trim() || 'Group'; proj().vendors.forEach(v => { if (S.selected.has(v.orgId)) v.group = g; }); closeDrawer(); notify('Saved group ' + g); return render(); }
+  if (d.confirmOverall) { const [rid, o, v, m] = d.confirmOverall.split('|'); evalFor(req(proj(), rid), o, +v).overall = [m, $('#overall-comment').value.trim(), D.today]; closeDrawer(); notify('Assessment saved'); return render(); }
   if (d.clearSel != null) { S.selected.clear(); return render(); }
   if (d.sendSelected != null) return sendDrawer('r2', [...S.selected]);
   if (d.send) return sendDrawer(d.send);
-  if (d.confirmSend != null) { closeDrawer(); notify('Invitations sent'); return; }
-  if (d.copyLink != null) { notify('Share link copied — you can review the organization match when it is used'); return; }
+  if (d.confirmSend != null) { closeDrawer(); notify('Prototype: invitations would be sent from TrialAgents Outsourcing'); return; }
+  if (d.copyLink != null) { notify('Prototype: a share link would be created here. You review the organization match when it is used.'); return; }
   if (d.reviewSend != null) { S.draft = null; S.editing = null; render(); return sendDrawer('r2'); }
   if (d.saveDraft != null) { notify('Draft saved'); return; }
   if (d.saveTemplate != null || d.saveTpl != null) { notify('Template saved'); return; }
@@ -1433,7 +1438,7 @@ document.addEventListener('click', e => {
   if (d.moreQ != null) { t.insertAdjacentHTML('beforebegin', '<label class="field">Another question<textarea></textarea></label>'); return; }
   if (d.supTab) { S.sup.tab = d.supTab; return render(); }
   if (d.supCopy) { S.sup.copy = d.supCopy === '1'; S.sup.tab = 'Your response'; return render(); }
-  if (d.supSubmit != null) { S.sup.copy = false; notify('Version 3 submitted. Example Bio has been notified.'); return render(); }
+  if (d.supSubmit != null) { S.sup.copy = false; notify('Prototype: version 3 would be submitted and Example Bio notified.'); return render(); }
   if (d.supExisting != null) { S.sup.step = 'respond'; return render(); }
 });
 document.addEventListener('change', e => {
@@ -1452,7 +1457,7 @@ document.addEventListener('change', e => {
   if (d.cmpVersion) { S.cmp.versions[d.cmpVersion] = +t.value; return render(); }
   if (d.amark) { const [rid, o, v, q] = d.amark.split('|'); const ev = evalFor(req(p, rid), o, +v); ev.answers[q] = [t.value, ev.answers[q]?.[1] || '']; return render(); }
   if (d.anote) { const [rid, o, v, q] = d.anote.split('|'); const ev = evalFor(req(p, rid), o, +v); ev.answers[q] = [ev.answers[q]?.[0] || '', t.value]; return; }
-  if (d.omark) { const [rid, o, v] = d.omark.split('|'); const ev = evalFor(req(p, rid), o, +v); const c = t.value ? prompt('Explain this assessment (saved as a dated comment)', ev.overall?.[1] || '') : ''; ev.overall = t.value ? [t.value, c || '', D.today] : null; return render(); }
+  if (d.omark) { const [rid, o, v] = d.omark.split('|'); const ev = evalFor(req(p, rid), o, +v); if (!t.value) { ev.overall = null; return render(); } drawer('Overall assessment · ' + E(org(o).name), '<p style="font-size:14px">' + tag(t.value, markClass(t.value)) + ' for version ' + v + '. This is separate from the shortlist stage and the award.</p><label class="field">Comment (dated)<textarea id="overall-comment">' + E(ev.overall?.[1] || '') + '</textarea></label>', '<button type="button" class="primary" data-confirm-overall="' + rid + '|' + o + '|' + v + '|' + E(t.value) + '">Save assessment</button>'); return; }
   if (d.score) { const [rid, o, v, s] = d.score.split('|'); const ev = evalFor(req(p, rid), o, +v); ev.scores = ev.scores || {}; ev.scores[s] = t.value ? +t.value : undefined; return render(); }
   if (d.qiSelect != null) { S.cmp.qi = +t.value; return render(); }
   if (d.q != null && S.draft) { S.draft.questions[+d.q][d.k] = d.k === 'weight' ? +t.value : t.value; return; }
