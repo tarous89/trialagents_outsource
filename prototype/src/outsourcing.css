@@ -164,3 +164,39 @@ select.mark{border:0;border-radius:5px;padding:4px 6px;font-size:.8125rem;font-w
   .adaptive-bar .filter-line>button{flex:0 0 auto!important}
   .project-scope .workspace-table-tools{flex-wrap:wrap}
 }
+
+/* Project switcher at the top of the rail (Pipeline prepends a select there for workspaces). */
+#rail .project-switch{width:100%;flex:none;margin:0 0 10px;padding:10px 8px;border:1px solid hsl(165 8% 23%);border-radius:8px;font-size:14px;font-weight:600}
+#rail button[data-tab]{position:relative}
+.rail-count{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:999px;background:hsl(151 50% 42%);color:#fff;font-size:12px;font-weight:600;text-align:center}
+.mobile-switch{display:none}
+.title-sub{display:block;margin-top:6px;color:#536478;font-size:.875rem}
+.title h1 .tag{font-size:12px}
+
+/* Responses: answers, threads and Q&A. */
+.answer-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:20px;padding:14px 0;border-bottom:1px solid #e3ebe6;font-size:14px}
+.answer-row.changed{box-shadow:inset 3px 0 #e0a72e;padding-left:12px}
+.answer-row .qtext{font-weight:500;color:#172638}
+.thread.vendor-q{border-left-color:#d4a23c;background:#fdf8ec}
+.evidence-cols.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.combined-workspace [class*="resultRow"] .tag,.combined-workspace [class*="resultRow"] .sig,.combined-workspace [class*="resultRow"] [class*="identity"] .tag{font-size:12px;font-weight:500;line-height:1.4}
+
+/* Send drawer: vendors with their contacts. */
+.send-vendor{padding:10px 0;border-bottom:1px solid #e3e8ee}
+.send-contact{display:flex;align-items:baseline;gap:8px;margin:6px 0 0 26px;font-size:14px;font-weight:400}
+.send-contact small{color:#536478}
+.send-contact input:disabled+*{opacity:.5}
+
+@media(max-width:800px){
+  #rail .project-switch{display:none}
+  .rail-count{position:absolute;top:2px;right:2px;min-width:16px;padding:0 4px;font-size:10px}
+  .mobile-switch{display:block;margin:0 0 12px}
+  .mobile-switch select{width:100%;padding:10px;border:1px solid #c9d3dd;border-radius:8px;background:#fff;font-size:15px;font-weight:600}
+  .answer-row,.evidence-cols.even{grid-template-columns:1fr}
+}
+.split>*{min-width:0}
+@media(max-width:800px){
+  .adaptive-bar .filter-extra{flex-wrap:wrap;overflow:visible}
+  .program-head{flex-wrap:wrap;padding-right:16px}
+  .program-head>span{flex-wrap:wrap;padding:0 0 12px 20px}
+}

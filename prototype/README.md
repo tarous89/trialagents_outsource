@@ -1,6 +1,6 @@
 # Outsourcing interface prototype
 
-A clickable, in-memory prototype of the sponsor app and the supplier page. It is meant for review before the production build. It has no backend; every organization, person and email is fictional.
+A clickable, in-memory prototype of the sponsor app and the vendor page. It is meant for review before the production build. It has no backend; every organization, person and email is fictional.
 
 ## Build and view
 
@@ -8,19 +8,19 @@ A clickable, in-memory prototype of the sponsor app and the supplier page. It is
 node build.mjs
 ```
 
-Open `dist/index.html` in a browser. The *Prototype* control at the top of the page switches between the sponsor app and the supplier page. Deep links work too:
+Open `dist/index.html` in a browser. The *Prototype* control at the top of the page switches between the sponsor app and the vendor page. Deep links work too:
 
 | Link | Screen |
 | --- | --- |
-| `#projects` | Projects |
-| `#project/p1/Brief` | Brief |
-| `#project/p1/Vendors/o1:assess` | Vendors with an assessment open |
-| `#project/p1/Requests/r2` | Request detail |
-| `#project/p1/Requests/edit` | Request editor |
-| `#project/p1/Compare/table` · `/cards` | Compare |
-| `#project/p2/Compare` | Awarded project with onboarding |
-| `#project/p1/Custom views/v1` | A saved custom view |
-| `#supplier/signin` · `#supplier/respond/Your response` | Supplier page |
+| `#p1/overview` | Overview |
+| `#p1/scope` | Scope |
+| `#p1/vendors/o1:assess` | Vendors with an assessment open |
+| `#p1/requests` · `#p1/requests/rfp` · `#p1/requests/edit` | Requests, one request set, editor |
+| `#p1/responses/List/rs7:answers` · `#p1/responses/List/rs9:qa` | Responses list with answers or questions open |
+| `#p1/responses/Table` · `#p1/responses/Custom views/v1` | Comparison table, a saved custom view |
+| `#p2/overview` | Awarded project with onboarding |
+| `#projects` · `#settings` | All projects, settings |
+| `#supplier/signin` · `#supplier/respond/Questions` | Vendor page |
 
 `node capture.mjs <outdir> [width]` screenshots every screen and drawer. It needs Playwright with Chromium, and it reports page errors and horizontal overflow.
 
