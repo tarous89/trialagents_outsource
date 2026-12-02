@@ -12,15 +12,15 @@ Open `dist/index.html` in a browser. The *Prototype* control at the top of the p
 
 | Link | Screen |
 | --- | --- |
-| `#p1/overview` | Overview |
-| `#p1/scope` | Scope |
-| `#p1/vendors/o1:assess` | Vendors with an assessment open |
-| `#p1/requests` · `#p1/requests/rfp` · `#p1/requests/edit` | Requests, one request set, editor |
-| `#p1/responses/List/rs7:answers` · `#p1/responses/List/rs9:qa` | Responses list with answers or questions open |
-| `#p1/responses/Table` · `#p1/responses/Custom views/v1` | Comparison table, a saved custom view |
+| `#projects` | Projects |
+| `#p1/overview` · `#p1/scope` | Overview, Scope |
+| `#p1/vendors` · `#p1/vendors/o2` | Vendors, with a vendor's side panel open |
+| `#p1/requests` · `#p1/requests/r1` · `#p1/requests/edit:r1` · `#p1/requests/dup:r1` | Requests, one request, edit questions, duplicate and edit |
+| `#p1/responses/o1` · `#p1/responses/o5` · `#p1/responses/o7` | Submitted, in progress and declined responses |
+| `#p1/assessment` · `#p1/assessment/views/v1` | Assessment table, a custom view |
 | `#p2/overview` | Awarded project with onboarding |
-| `#projects` · `#settings` | All projects, settings |
-| `#supplier/signin` · `#supplier/respond/Questions` | Vendor page |
+| `#settings/Team` | Team plan |
+| `#supplier/signin` · `#supplier/respond/Request` · `#supplier/respond/Questions` | Vendor page |
 
 `node capture.mjs <outdir> [width]` screenshots every screen and drawer. It needs Playwright with Chromium, and it reports page errors and horizontal overflow.
 

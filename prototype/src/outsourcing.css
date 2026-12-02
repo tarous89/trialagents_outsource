@@ -200,3 +200,83 @@ select.mark{border:0;border-radius:5px;padding:4px 6px;font-size:.8125rem;font-w
   .program-head{flex-wrap:wrap;padding-right:16px}
   .program-head>span{flex-wrap:wrap;padding:0 0 12px 20px}
 }
+
+/* ---- Revision 3 ---- */
+/* Rail: Projects is a normal item; the current project's name labels the items below it. */
+.rail-project{margin:10px 11px 2px;padding-top:10px;border-top:1px solid hsl(165 8% 18%);color:hsl(160 5% 62%);font-size:12px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.title-project{display:block;margin:0 0 4px;color:#536478;font-size:.875rem}
+@media(max-width:800px){.rail-project{display:none}}
+
+/* One weight for every action, filter and link: no heavier than the sidebar. */
+button,.primary,.link,.assistant-link,.filters label,.tabs button,summary,.sig,.save button,.save button:not(.primary),.newchoices button,.example-actions button,.edit-action,.field,.choice-group h3,.history-entry,.tabs label,.settings-tabs button,.vendor-link,.mark,.stage-select,.toggle{font-weight:500!important}
+button,.primary,.title .primary,.assistant-link,.save button,.newchoices button,.example-actions button{font-size:14px!important}
+.filters label,.field{font-size:14px}
+.link,.vendor-link{color:#173d6a!important}
+.newchoices button{color:#193e67}
+
+/* Shared bits */
+.muted-tag{background:#f1f4f7;color:#6a7889}
+.banner.good{background:#eaf6ef;border:1px solid #bfdcc9;color:#1d4d33}
+.sub-h{margin:16px 0 8px;font-size:14px;font-weight:600;color:#33445a}
+.internal .sub-h:first-of-type{margin-top:0}
+.criteria{margin:0 0 16px;padding-left:20px;font-size:15px}
+.criteria li{margin:0 0 8px}
+.criteria small{display:block;color:#536478;font-size:13px}
+.note-entry{padding:8px 0;border-bottom:1px solid #e3e8ee}
+.note-entry small{color:#536478;font-size:13px}
+.note-entry small strong{color:#25354b;font-weight:600}
+.note-entry p{margin:4px 0 0;font-size:15px}
+.by-ai{display:inline-flex;align-items:center;gap:4px}
+.by-ai .assistant-mark{width:13px;height:13px}
+.vendor-link{border:0;background:transparent;padding:0;text-align:left;font-size:15px;cursor:pointer}
+.vendor-link:hover{text-decoration:underline}
+.combined-workspace [class*="resultRow"] [class*="identity"] .vendor-link{font-weight:600!important;color:#172638!important}
+.row-actions{white-space:nowrap;text-align:right}
+.row-actions button{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;margin-left:4px;font-size:13px!important}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.steps span{padding:3px 8px;border-radius:5px;background:#eef1f4;color:#6a7889;font-size:13px}
+.steps span.done{background:#e0f1e8;color:#1d4d33}
+.risk-summary{margin:14px 0}
+.drawer details summary{margin-bottom:6px}
+.drawer .assess-row{grid-template-columns:minmax(0,1fr) 140px}
+
+/* Requests: question list */
+.q-entry{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;font-size:15px}
+.qn{color:#6a7889;font-variant-numeric:tabular-nums}
+.removed{color:#8a97a6}
+.removed>span:nth-child(2),.qa.removed .q span:last-child,.qa.removed>p{text-decoration:line-through;text-decoration-color:#b9c3cd}
+.removed .tag{text-decoration:none}
+tr.removed input{text-decoration:line-through;color:#8a97a6}
+.change-note{display:block;margin:2px 0 6px;color:#785000;font-size:13px;font-weight:400}
+
+/* Responses: document with the assessment beside it */
+.resp-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;margin-top:16px}
+.resp-side{position:sticky;top:0}
+.resp-side .panel{margin:0}
+.qa{display:grid;gap:6px;padding:14px 20px;border-top:1px solid #e3e8ee}
+.panel>h2+.qa{border-top:0}
+.qa .q{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;font-weight:500;color:#172638}
+.qa .a{margin-left:36px}
+.qa .answer{margin:0;font-size:15px;color:#1d2c3f}
+.price-table{width:100%;border-collapse:collapse;margin:4px 0}
+.price-table td{padding:8px 0;border-top:1px solid #edf0f3;white-space:normal;vertical-align:top}
+.price-table td.money{text-align:right;white-space:nowrap;padding-left:16px;font-size:15px}
+.price-table tr.total td{font-weight:600;border-top:2px solid #d4dce4}
+.crit{padding:12px 0;border-bottom:1px solid #e3e8ee;display:grid;gap:6px}
+.crit-name{font-weight:500;color:#172638;font-size:15px}
+.crit-name small{display:block;color:#536478;font-size:13px;font-weight:400}
+.crit select.mark{justify-self:start}
+.crit-by{display:block;margin-top:4px;color:#6a7889;font-size:12px}
+td.cell-link{cursor:pointer}
+td.cell-link:hover{background:#f3f8f5}
+
+/* Scope editor rows */
+.row-input{display:grid;grid-template-columns:minmax(0,1fr) 130px 36px;gap:8px;margin:0 0 8px}
+.row-input.crit{grid-template-columns:minmax(0,1fr) 36px}
+.row-input input,.row-input select{width:100%;border:1px solid #bcc9d7;border-radius:7px;padding:9px;background:#fff}
+.row-input button{padding:0}
+.send-name{font-size:14px;color:#172638}
+
+@media(max-width:1000px){.resp-layout{grid-template-columns:1fr}.resp-side{position:static}}
+@media(max-width:600px){.qa .a{margin-left:0}.row-input{grid-template-columns:minmax(0,1fr) 110px 32px}}
+.plan-name,.field input.plan-name{font-weight:500!important}
