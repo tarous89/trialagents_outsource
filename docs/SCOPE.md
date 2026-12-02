@@ -1,40 +1,46 @@
-# TrialAgents Outsourcing — scope and interface decisions
+# TrialAgents Outsource — scope and interface decisions
 
-Status: interface prototype for review, revision 5 (2 Dec 2026).
+Status: interface prototype for review, revision 6 (2 Dec 2026).
 
 ## Structure
 
-**Sidebar:** Projects · Overview · Scope · Vendors · Requests · Responses · Assessment · Settings. The project name appears only in the main page.
+**Sidebar:** Projects · Overview · Scope · Vendors · Requests · Assessment · Settings. The project name appears only in the main page. Responses have no page of their own: they are managed from Vendors.
 
 | Object | Rules |
 | --- | --- |
 | Project | One vendor selection decision. Only a new project starts from a template; templates are not offered again afterwards. |
 | Scope (one per project) | Work summary and geography. Timeline milestones, each with a date. Deliverables, each Required or Optional. Vendor qualifications, each Required or Preferred, checked before a request to decide the shortlist. Owner and contact, picked from the team or typed in. **Internal only:** assumptions, assessment criteria, and notes saved with name and date. |
-| Vendor | Contacts. A **stage** set by you or an assistant: Longlist, Shortlist, Finalist, On hold, Selected, Not selected. Request, response and assessment status are computed from records. Clicking a vendor name, anywhere, opens the vendor panel: progress, qualifications, contacts, comments and a communication log built from sent and received items, plus entries you add, such as scheduled meetings. |
+| Vendor | Contacts. A **segment** set by you or an assistant: Longlist, Shortlist, Final list, On hold, Selected, Not selected. A segment describes where the vendor stands; it is not an event and never appears as an update. Request, response and assessment status are computed from records. Clicking a vendor name, anywhere, opens the vendor panel: progress, qualifications, contacts, comments and a communication log built from sent and received items, plus entries you add, such as scheduled meetings. |
 | Request | Overview (built automatically from Scope and the contact), optional instructions, then sections of typed questions ([schema](REQUEST_SCHEMA.md)). A project can have several requests for different vendors, but **each vendor receives one request per project**. Requests stay open a set number of weeks after sending. **A sent request is not edited**; further questions go through follow-ups. |
-| Response | One vendor's answers and files, submitted once. Vendor questions are asked before submitting and answered by you; you can share an answer with every vendor without the asker's name. **Follow-ups** go to the whole response after submitting, with files on both sides. |
+| Response | One vendor's answers and files, submitted once. The vendor can add a comment and attach files to any answer. Vendor questions are asked before submitting and answered by you; you can share an answer with every vendor without the asker's name. **Follow-ups** go to the whole response after submitting, with files on both sides. |
 | Assessment | A team member rates each criterion (Strong, Viable, Weak, Needs clarification) with a comment, and gives an **overall verdict** informed by the ratings and by how complete the response is (required questions answered). An assistant can draft ratings on request; drafts carry its name. There is no weighting and no blind review. |
 
 ## Pages
 
 Each page lists one kind of item. A name always opens that item: a vendor name opens the vendor panel, a request name opens the request. Explicit links, such as *View response*, *Edit assessment* or *Sent 12 Nov*, go to the related item.
 
-- **Vendors** is the one place to manage vendors. Columns: Rank · Vendor · Stage · Qualifications · Request · Response · Assessment.
-  - Qualifications and assessment each show a stacked bar that works for any number of items, plus a computed line such as "Required 2 of 3 met · 1 partly" or "4 of 5 rated · Viable".
-  - Request shows "Sent 12 Nov", which links to the request, with any state: opened, declined, expired or deactivated.
-  - Response shows "Received 24 Nov", which links to the response, or "In progress".
-  - Assessment links to the Assessment table with that vendor's column highlighted.
-  - The ⋯ menu in the Request column holds Remind, Deactivate or Resend, depending on the state. Each opens an editable email.
-  - Filters: stage, qualifications, request, response and assessment.
+- **Vendors** is the one place to manage vendors and their responses. The table scrolls sideways; Rank and Vendor stay in view. Columns:
+  - **Rank · Vendor · Segment.**
+  - **Latest update:** the newest event that may need an action, with who and when. Events: request sent or resent, reminder sent, vendor declined, request deactivated, vendor question received or answered, response received, follow-up sent, follow-up reply received, assessment completed, qualifications checked, award notice sent. Opening a request and segment changes are not shown.
+  - **Actions:** visible buttons and links for what can be done now, most useful first: *Answer question*, *Assess*, *Send follow-up*, *Remind*, *Deactivate*, *Resend*, *Check qualifications*, *Send request*. No ⋯ menus.
+  - **Qualifications:** a stacked bar that works for any number of items, plus "Required 2 of 3 met · 1 unknown".
+  - **Request:** the request name with a separate *View request* link, the sent and opened dates (not links), and any declined, expired or deactivated state.
+  - **Response:** the status and its date shown separately, with *View response*.
+  - **Assessment:** a stacked bar, "4 of 5 rated · Viable" and *View assessment*.
+  - Filters: segment, qualifications, request, response and assessment. A response page opens from here and returns here.
 - **Requests** lists the requests with status chips (vendors, received, in progress, declined), *Duplicate* and *Send to more vendors*. Unsent drafts can be edited. A request page has tabs for Overview · Instructions · each section.
-- **Responses** lists the responses: vendor, request, received date, required answers, open questions, assessment and *View response*. A response page shows the answers by section, vendor questions, follow-ups and files, with the assessment panel beside them.
-- **Assessment** has a Table / Custom views toggle. The table rows are completion, price, criteria and overall verdict. Each column has *Edit assessment*.
+- **A response page** shows the answers by section (with the vendor's comments), vendor questions, follow-ups and files, with the assessment panel beside them.
+- **Assessment** has a Table / Custom views toggle at the top, then filters: request, segment, fully or not fully assessed, and overall verdict. The table rows are completion, price, criteria and overall verdict. Each column has *Edit assessment*. *Record award* is here.
+- **Settings** has Pipeline's sections, layout and icons: Personal, App, Team, Logs, Billing, Notifications, Support. Personal and Support use the shared TrialAgents account cards.
 
 ## Design rules
 
 - **Bold** is only for item names (vendor, request, project, view). Everything else uses regular weight.
 - Every name-and-date shows in one subtle label: a coloured initials dot, the name and the date. Notes, comments, ratings, verdicts, questions and log entries all use it.
-- Row actions in tables: the primary navigation is a text link; state-changing actions sit in a ⋯ menu.
+- Labels (field names such as Summary, Assumptions, Request) use small capitals in the brand green; content uses dark regular text.
+- Every event kind has one colour and icon, used on Overview, Vendors and the vendor panel: request (blue), response (green), vendor question (purple), follow-up (orange), assessment (teal), qualification (olive), decline (red).
+- Actions are visible buttons or underlined links, never hidden in menus.
+- Scope's internal-only section has its own tinted frame so it never reads as vendor-facing.
 
 ## What a request contains (from industry guidance)
 
@@ -63,7 +69,17 @@ Sources: [Rho, RFP tips for clinical trial services](https://www.rhoworld.com/5-
 
 ## Overview is computed
 
-Everything on Overview (the counts, *Needs your attention*, *Vendors by stage*, *Requests* and *Recent activity*) is calculated, as are the status columns on Vendors and Responses. They are calculated from records: requests sent, opened, reminded, declined, deactivated or resent; vendor questions and answers; submissions; follow-ups; ratings and verdicts; notes; and the award. No assistant writes them.
+Everything on Overview (the indicators, *Needs your attention*, *Recent activity*, *Vendors by segment*, *Requests* and *Timeline*) is calculated, as are Latest update, Actions and the status columns on Vendors. They are calculated from records: requests sent, opened, reminded, declined, deactivated or resent; vendor questions and answers; submissions; follow-ups; ratings and verdicts; notes; and the award. No assistant writes them.
+
+## Plans
+
+Sending anything to a vendor needs a paid plan: requests, reminders, resends, deactivation notices, follow-ups and answers to vendor questions. On Free, those buttons open a short explanation with the plans.
+
+| Plan | Price | Includes |
+| --- | --- | --- |
+| Free | €0 | Projects, scope, vendor lists, draft requests and vendor preview |
+| Premium | €99 / month (placeholder, to confirm) | Everything in Free, plus sending, responses, assessment and custom views |
+| Business | €249 / month | Everything in Premium, plus unlimited team members and the team audit log |
 
 ## Open for discussion
 

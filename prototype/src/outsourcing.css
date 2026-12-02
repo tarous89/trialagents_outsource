@@ -1,4 +1,4 @@
-/* Outsourcing additions. Pipeline (vendor/pipeline-shell.css) and Intel
+/* Outsource additions. Pipeline (vendor/pipeline-shell.css) and Intel
    (vendor/intel-workspace.css) styles are used unchanged; this file only adds
    the components those apps do not have, built from their existing tokens. */
 
@@ -139,9 +139,6 @@ select.mark{border:0;border-radius:5px;padding:4px 6px;font-size:.8125rem;font-w
 .banner.warn{background:#fff6dc;border:1px solid #f0d58a;color:#5d4300}
 .banner.info{background:#edf4fb;border:1px solid #c6d8ec;color:#26476e}
 
-/* Prototype-only screen switcher. Not part of the product. */
-#proto{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border:1px dashed #6b7d90;border-radius:10px;background:#fffffff2;box-shadow:0 6px 20px #12233a22;font-size:12px;color:#3b4b5e}
-#proto select{border:1px solid #c9d3dd;border-radius:6px;padding:5px;background:#fff;font-size:12px}
 
 @media(max-width:800px){
   .evidence-cols,.award .grid3{grid-template-columns:1fr}
@@ -157,7 +154,6 @@ select.mark{border:0;border-radius:5px;padding:4px 6px;font-size:.8125rem;font-w
 .panel>.details dt:first-child{margin-top:0}
 .entry .line>span:first-child{flex:1;min-width:0}
 .entry .line>.tag{flex:none}
-@media(max-width:900px){#proto{top:auto;bottom:12px;left:auto;right:12px;transform:none}}
 @media(max-width:800px){
   .adaptive-bar .filter-line{flex-wrap:wrap}
   .adaptive-bar .filter-line>:is(label,div){flex:1 1 140px!important}
@@ -406,7 +402,7 @@ th{font-weight:500!important}
 .combined-entity-row.current{background:#eef6f1}
 
 /* Vendor panel */
-.progress-grid{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px 10px;align-items:start;font-size:14px}
+.progress-grid{display:grid;grid-template-columns:124px minmax(0,1fr);gap:12px 10px;align-items:start;font-size:14px}
 .log-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid #edf0f3;font-size:14px}
 .log-row.future{background:#fbf8ee}
 .log-date{color:#5d6f80;font-size:13px}
@@ -420,3 +416,155 @@ th{font-weight:500!important}
 /* Questions read as labels, answers as content. */
 .resp-main .qa .q{color:#536478;font-size:14px}
 .resp-main .qa .a .answer{color:#111d2b;font-size:16px}
+
+/* ---- Revision 6 ---- */
+/* Labels and headings read differently from content: small capitals in the brand green
+   (the eyebrow style of Pipeline's plan banner), content in dark regular text. */
+.details dt,.sub-h,.label,.award dt,.progress-grid .label{display:block;font-size:12px!important;font-weight:500!important;letter-spacing:.06em;text-transform:uppercase;color:#42634b!important;line-height:1.4}
+.details dt{margin-top:18px}
+.details dd{margin:4px 0 0;color:#172638;font-size:15px;line-height:1.55}
+.sub-h{margin:18px 0 8px}
+.body-text{margin:0 0 4px;font-size:15px;line-height:1.55;color:#172638}
+.panel-lead{padding-top:0!important;margin:0;font-size:14px}
+.panel h2 .count{display:inline-grid;place-items:center;min-width:22px;height:20px;margin-left:8px;padding:0 6px;border-radius:999px;background:#eef1f4;color:#33445a;font-size:12px;font-weight:500;vertical-align:1px}
+
+/* One icon chip per kind of event; the colour comes from KIND in app.js. */
+.kind{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;background:color-mix(in srgb,var(--k) 11%,white);color:var(--k)}
+.kind svg{width:16px;height:16px}
+.kind.sm{width:24px;height:24px;border-radius:6px}
+.kind.sm svg{width:14px;height:14px}
+
+/* Overview */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 21px}
+.kpi{display:grid;gap:8px;align-content:start;padding:16px 18px;border:1px solid #d4dce4;border-top:3px solid var(--k);border-radius:12px;background:#fff}
+.kpi-head{display:flex;align-items:center;gap:10px}
+.kpi-head small{color:#33445a;font-size:13px;line-height:1.3}
+.kpi strong{font-size:29px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;color:#172638}
+.kpi strong span{font-size:15px;font-weight:400;color:#536478}
+.kpi-sub{color:#536478;font-size:13px}
+.meter{display:block;height:6px;border-radius:3px;background:#e7ecf0;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:3px;background:#14644e}
+.feed-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 20px;border-top:1px solid #e3e8ee;font-size:14px}
+.panel>h2+.feed .feed-row:first-child{border-top:0}
+.feed-row.compact{grid-template-columns:24px minmax(0,1fr) auto;padding:9px 20px}
+.feed-title{color:#172638;font-size:15px}
+.feed-end{display:flex;align-items:center;gap:14px;white-space:nowrap}
+.seg-bar{display:flex;gap:2px;height:10px;margin:2px 0 12px;border-radius:5px;overflow:hidden;background:#e7ecf0}
+.seg-bar i{display:block;height:100%;min-width:4px}
+.seg-row{display:grid;grid-template-columns:12px 96px 24px minmax(0,1fr);gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid #edf0f3;font-size:14px}
+.seg-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--s)}
+.seg-n{font-variant-numeric:tabular-nums;color:#172638}
+.seg-vendors .vendor-link{font-size:14px!important;font-weight:400!important}
+.req-row{padding:10px 0 12px;border-top:1px solid #edf0f3}
+.req-row:first-child{border-top:0;padding-top:0}
+.req-row-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}
+.req-row .stack{width:100%;height:8px;margin:8px 0}
+.stack i.o{background:#a9c4e6}.stack i.x{background:#c3ccd5}
+.ms-track{list-style:none;margin:0;padding:0}
+.ms-track li{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:7px 0;font-size:14px;color:#33445a}
+.ms-track li::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:2px;background:#e3e8ee}
+.ms-track li:first-child::before{top:14px}.ms-track li:last-child::before{bottom:calc(100% - 14px)}
+.ms-track li i{position:relative;z-index:1;width:12px;height:12px;border-radius:50%;border:2px solid #b8c4cf;background:#fff;align-self:center}
+.ms-track li.done i{border-color:#2f8a64;background:#2f8a64}
+.ms-track li.done span{color:#536478}
+.ms-track li.next i{border-color:#3354ac;box-shadow:0 0 0 3px #3354ac22}
+.ms-track li.next span{color:#172638}
+.ms-track small{color:#536478;font-size:13px;white-space:nowrap}
+
+/* Scope: the internal section is framed and tinted so it never reads as vendor-facing. */
+.panel.internal{border-color:#d9cdee;background:#faf8fd}
+.panel.internal h2{display:flex;align-items:center;gap:10px;color:#3f2b62}
+.panel.internal h2 small{margin-left:auto;color:#6b5a8a;font-size:12px;font-weight:400}
+.lock-chip{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#efe8f9;color:#5b3c8c}
+.lock-chip svg{width:15px;height:15px}
+.panel.internal .sub-h{margin:0;padding:14px 0 8px;border-top:1px solid #e7dff3;color:#5b3c8c!important}
+.panel.internal .sub-h:first-child{border-top:0;padding-top:0}
+.panel.internal .note-entry{border-color:#ebe4f5}
+.panel.internal .note-input{background:#fff}
+
+/* Vendors: one wide table; rank and vendor stay in view while it scrolls sideways. */
+select.seg{border-left:4px solid var(--s)}
+.vendor-table .combined-entity-row{--rb:#fff}.vendor-table .combined-entity-row:nth-child(even){--rb:rgb(250,252,251)}
+.vendor-table .combined-entity-header>span:nth-child(-n+2),.vendor-table .combined-entity-row>.cell:nth-child(-n+2){position:sticky;z-index:2;background:var(--rb);box-shadow:-16px 0 0 var(--rb)}
+.vendor-table .combined-entity-header>span:nth-child(-n+2){background:rgb(244,247,245);box-shadow:-16px 0 0 rgb(244,247,245)}
+.vendor-table .combined-entity-header>span:nth-child(1),.vendor-table .combined-entity-row>.cell:nth-child(1){left:0}
+.vendor-table .combined-entity-header>span:nth-child(2),.vendor-table .combined-entity-row>.cell:nth-child(2){left:64px}
+.vendor-table .combined-entity-row>.cell:nth-child(2){align-self:stretch;box-shadow:-16px 0 0 var(--rb),10px 0 10px -10px #12233a33}
+.vendor-table .combined-entity-row>.cell:nth-child(1){align-self:stretch}
+.vendor-table .combined-entity-row{align-items:start}
+.latest{display:flex;align-items:flex-start;gap:8px;font-size:14px;color:#172638}
+.latest .kind{margin-top:1px}
+.latest .meta-line{display:flex;margin-top:3px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.act{padding:4px 10px!important;border:1px solid #b9d2c3;border-radius:7px;background:#f1f8f4;color:#14644e!important;font-size:13px!important;line-height:1.4;cursor:pointer}
+.act:hover{background:#e2f1e8;border-color:#8fbca2}
+.actions .text-link{font-size:13px!important}
+.cell-line.wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.cell .text-link{font-size:13px!important}
+.cell .tag{margin-top:4px}
+.cell-line .tag{margin-top:0}
+.progress-grid .actions .act{font-size:13px!important}
+
+/* Response page: a vendor's comment on an answer. */
+.vcomment{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;border-radius:7px;background:#f5f7f9;color:#33445a;font-size:14px}
+.vcomment svg{flex:none;margin-top:2px;color:#536478}
+.vcomment .label{margin-bottom:2px}
+
+/* Vendor page: the question is a title, the input sits under it, comment and attach are icons. */
+.preview-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1120px;margin:0 auto 18px;padding:10px 12px 10px 14px;border:1px solid #c6d8ec;border-radius:10px;background:#edf4fb;color:#26476e;font-size:14px}
+.preview-bar>span{flex:1;min-width:200px}
+.preview-bar .primary{display:inline-flex;align-items:center;gap:6px}
+.vq{gap:10px}
+.vq-head{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start}
+.vq-head .qn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e9f2ec;color:#42634b;font-size:12px}
+.vq-text{color:#13241d;font-size:16px;line-height:1.45}
+.vq-text .muted{font-size:13px}
+.vq-tools{display:flex;gap:2px}
+.vq-tools .icon-btn{border-radius:7px;cursor:pointer;color:#536478}
+.vq-tools .icon-btn.on{background:#e6f2ec;color:#14644e}
+.vq-tools .icon-btn:has(input:disabled),.vq-tools .icon-btn:disabled{opacity:.45;cursor:default}
+.vq-input{margin-left:36px;min-width:0}
+.vq-input>select,.vq-input>input:not([type=file]),.vq-input>textarea{display:block;width:100%;border:1px solid #bcc9d7;border-radius:7px;padding:9px;background:#fff}
+.vq-input>input[type=file]{max-width:100%}
+.q-files .files{margin-top:8px}
+.q-comment{display:grid;gap:5px;margin-top:10px}
+.q-comment[hidden]{display:none}
+.q-comment textarea{width:100%;border:1px solid #bcc9d7;border-radius:7px;padding:8px;background:#fbfcfd;font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Billing: plans. */
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;padding:0 20px 20px}
+.plan-grid.compact{padding:0;margin-top:12px}
+.plan-card{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #d4dce4;border-radius:12px;background:#fff}
+.plan-card.current{border-color:#8fbca2;background:#f4f8f1}
+.plan-card strong{font-size:24px;font-weight:600;color:#183b2b}
+.plan-card strong small{font-size:13px;font-weight:400;color:#647267}
+.plan-card p{margin:0;font-size:14px;color:#33445a}
+.plan-card ul{margin:0 0 6px;padding-left:18px;font-size:14px;color:#33445a;flex:1}
+.plan-card li{margin:3px 0}
+.plan-card .tag,.plan-card button{align-self:flex-start}
+.combined-premium-offers button+button{margin-top:10px}
+
+/* Account cards keep Pipeline's own weights and sizes. */
+.acct .ta-primary-button{font-weight:600!important;font-size:15px!important}
+.acct .ta-secondary-button{font-weight:500!important;font-size:15px!important}
+.acct .settings-form-grid label,.acct .settings-message-label{font-weight:500!important}
+.acct .settings-card-heading h2{font-weight:600!important}
+
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  .vendor-table .combined-entity-header>span:nth-child(2),.vendor-table .combined-entity-row>.cell:nth-child(2){position:static;box-shadow:none}
+  .vq-input{margin-left:0}
+  .feed-row{grid-template-columns:30px minmax(0,1fr)}
+  .feed-row .feed-end{grid-column:2}
+  .feed-row.compact{grid-template-columns:24px minmax(0,1fr)}
+  .seg-row{grid-template-columns:12px 96px 24px}
+  .seg-row .seg-vendors{grid-column:2/-1}
+  .panel.internal h2{flex-wrap:wrap}
+}
+@media(max-width:560px){.kpis{grid-template-columns:1fr}}
+/* Settings tabs: Pipeline's size and weight. */
+.settings-tabs button{font-size:15px!important;font-weight:500!important}
+.acct .settings-form-grid input{min-height:48px}
+.acct .settings-form-grid label{gap:9px}
+.plan-card .combined-premium-eyebrow{color:#42634b;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase}

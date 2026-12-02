@@ -38,7 +38,7 @@ Every question has `id`, `type`, `text` and `required` (true by default). It may
 | `file` | `multiple` (boolean), `accept` (file types, optional) | File upload | File links |
 | `pricing` | `per`: `"deliverable"` or `"total"`, `deliverables` (ids, optional), `currency` (default EUR) | A total and a cost breakdown for each deliverable, or one total | Price table with total; flags a required deliverable left unpriced |
 
-A vendor can attach files to any answer, and can add further files with their response.
+A vendor can attach files and add a short comment to any answer (from the paperclip and comment icons beside each question), and can add further files with their response. Comments are stored per question with the response and shown under the answer.
 
 Example:
 

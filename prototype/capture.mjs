@@ -13,11 +13,13 @@ const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('c
 const screens = [
   ['01-projects', '#projects'], ['02-overview', '#p1/overview'], ['03-scope', '#p1/scope'], ['04-vendors', '#p1/vendors'],
   ['05-vendor-panel', '#p1/vendors/o1'], ['06-requests', '#p1/requests'], ['07-request-overview', '#p1/requests/r1'], ['08-request-section', '#p1/requests/r1/sb'],
-  ['09-request-new', '#p1/requests/new'], ['10-responses', '#p1/responses'], ['11-response', '#p1/responses/o1'], ['12-response-in-progress', '#p1/responses/o5'],
-  ['13-assessment', '#p1/assessment'], ['14-custom-views', '#p1/assessment/views'], ['15-awarded', '#p2/overview'], ['16-empty-vendors', '#p3/vendors'],
-  ['17-settings-team', '#settings/Team'], ['18-vendor-overview', '#supplier/respond/overview'], ['19-vendor-section', '#supplier/respond/sb'],
+  ['09-request-new', '#p1/requests/new'], ['10-response', '#p1/responses/o1'], ['11-response-in-progress', '#p1/responses/o5'],
+  ['12-assessment', '#p1/assessment'], ['13-custom-views', '#p1/assessment/views'], ['14-awarded', '#p2/overview'], ['15-empty-vendors', '#p3/vendors'],
+  ['16-settings-personal', '#settings/Personal'], ['17-settings-app', '#settings/App'], ['18-settings-team', '#settings/Team'], ['19-settings-logs', '#settings/Logs'],
+  ['20-settings-billing', '#settings/Billing'], ['21-settings-notifications', '#settings/Notifications'], ['22-settings-support', '#settings/Support'],
+  ['23-vendor-signin', '#supplier/signin'], ['24-vendor-overview', '#supplier/respond/overview'], ['25-vendor-section', '#supplier/respond/sd'],
 ]
-const drawers = [['20-drawer-scope', 'scopeDrawer()'], ['21-drawer-send', 'sendDrawer("r1")'], ['22-drawer-remind', 'messageDrawer("remind","r1","o5")'], ['23-drawer-award', 'awardDrawer()']]
+const drawers = [['30-drawer-scope', 'scopeDrawer()'], ['31-drawer-send', 'sendDrawer("r1")'], ['32-drawer-remind', 'messageDrawer("remind","r1","o5")'], ['33-drawer-award', 'awardDrawer()'], ['34-drawer-plan-gate', 'planGate("Requests are sent from Premium or Business.")']]
 for (const [name, hash] of screens) {
   await page.goto(url + hash); await page.waitForTimeout(150)
   await page.screenshot({path: out + '/' + name + '.png', fullPage: process.argv.includes('--full')})
