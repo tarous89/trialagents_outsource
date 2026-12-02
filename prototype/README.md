@@ -22,6 +22,8 @@ Open `dist/index.html` in a browser. *Preview as vendor* on a request opens the 
 | `#settings/Personal` … `#settings/Support` | Settings: Personal, App, Team, Logs, Billing, Notifications, Support |
 | `#supplier/signin` · `#supplier/respond/overview` · `#supplier/respond/sd` · `#supplier/respond/questions` | Vendor page |
 
+The build also writes every email to `dist/emails/`: one HTML file and one text file (with From, Reply-To and Subject) per template, and `dist/emails/index.html` to review them together. Templates are in `src/emails.js`; see [docs/NOTIFICATIONS.md](../docs/NOTIFICATIONS.md).
+
 `node capture.mjs <outdir> [width]` screenshots every screen and drawer. It needs Playwright with Chromium, and it reports page errors and horizontal overflow.
 
 ## Where the styles come from

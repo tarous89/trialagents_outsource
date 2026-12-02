@@ -15,6 +15,7 @@
 window.OUTSOURCE_FIXTURE = {
   user: {name: 'Alex Example', email: 'alex@example.com', initials: 'AE'},
   sponsor: 'Example Bio',
+  prefs: {response: true, question: true, followup: true, declined: true, closing: true, weekly: false, owner: true},
   today: '2026-12-02',
   // Sending requests needs a paid plan. Business adds team members.
   plan: 'Business', renews: '2027-01-01',
@@ -73,17 +74,17 @@ window.OUTSOURCE_FIXTURE = {
         ],
       },
       vendors: [
-        {id: 'o1', name: 'Northbridge Clinical Research', country: 'DE', hq: 'Berlin, Germany', services: 'Phase I clinical conduct · Bioanalysis', segment: 'Final list', rank: 1, qualDone: {by: 'Alex Example', date: '2026-11-14'},
+        {id: 'o1', name: 'Northbridge Clinical Research', country: 'DE', hq: 'Berlin, Germany', services: 'Phase I clinical conduct · Bioanalysis', segment: 'Finalist', rank: 1, qualDone: {by: 'Alex Example', date: '2026-11-14'},
           contacts: [{id: 'c1', name: 'Dana Whitfield', title: 'Director, Proposals', email: 'dana.whitfield@northbridge.example'}, {id: 'c2', name: 'Tomas Reiner', title: 'Lab Operations Lead', email: 't.reiner@northbridge.example'}],
           fit: {q1: ['Meets', 'TrialAgents Intel · 14 Phase I trials 2021–2026, 1 site'], q2: ['Meets', 'TrialAgents Intel · 6 FIH trials'], q3: ['Meets', 'Response · in-house GLP lab'], q4: ['Meets', 'TrialAgents Intel · 5 CTIS applications'], q5: ['Partly meets', 'Alex Example · biologics only, call on 14 Nov']},
           comments: [{date: '2026-11-18', by: 'Alex Example', text: 'Strongest unit and in-house lab. Confirm MAD cohort overlap.'}],
           log: [{date: '2026-11-20', kind: 'Received', text: 'Quality questionnaire', by: 'Alex Example'}, {date: '2026-11-26', kind: 'Meeting', text: 'Qualification visit at the Berlin unit', by: 'Alex Example'}, {date: '2026-12-08', kind: 'Scheduled', text: 'Bid defence meeting, 10:00 CET', by: 'Alex Example'}]},
-        {id: 'o2', name: 'Aster Research Partners', country: 'NL', hq: 'Leiden, Netherlands', services: 'Phase I clinical conduct · Data management', segment: 'Final list', rank: 2,
+        {id: 'o2', name: 'Aster Research Partners', country: 'NL', hq: 'Leiden, Netherlands', services: 'Phase I clinical conduct · Data management', segment: 'Finalist', rank: 2,
           contacts: [{id: 'c3', name: 'Mira Jansen', title: 'Proposal Manager', email: 'mira.jansen@aster.example'}, {id: 'c4', name: 'Pieter Vos', title: 'Head of Clinical Pharmacology', email: 'p.vos@aster.example'}],
           fit: {q1: ['Meets', 'TrialAgents Intel · 9 Phase I trials, 1 site'], q2: ['Meets', 'TrialAgents Intel · 3 FIH trials'], q3: ['Partly meets', 'Response · partner lab, validation pending'], q4: ['Unknown', ''], q5: ['Meets', 'Response · two immunology programmes']},
           comments: [{date: '2026-11-27', by: 'Priya Example', text: 'Good price. Bioanalysis partner needs qualification.'}],
           log: [{date: '2026-11-21', kind: 'Received', text: 'Quality questionnaire', by: 'Priya Example'}, {date: '2026-12-03', kind: 'Scheduled', text: 'Qualification visit in Leiden', by: 'Priya Example'}, {date: '2026-12-09', kind: 'Scheduled', text: 'Bid defence meeting, 14:00 CET', by: 'Alex Example'}]},
-        {id: 'o6', name: 'Kestrel Trials', country: 'DE', hq: 'Munich, Germany', services: 'Phase I clinical conduct · Bioanalysis', segment: 'Final list', rank: 3,
+        {id: 'o6', name: 'Kestrel Trials', country: 'DE', hq: 'Munich, Germany', services: 'Phase I clinical conduct · Bioanalysis', segment: 'Finalist', rank: 3,
           contacts: [{id: 'c8', name: 'Jonas Albrecht', title: 'Senior Proposal Lead', email: 'jonas.albrecht@kestrel.example'}],
           fit: {q1: ['Meets', 'TrialAgents Intel · 11 Phase I trials, 1 site'], q2: ['Partly meets', 'TrialAgents Intel · 1 FIH trial'], q3: ['Meets', 'Response · in-house GLP lab'], q4: ['Meets', 'TrialAgents Intel · 4 CTIS applications'], q5: ['Unknown', '']},
           comments: [], log: [{date: '2026-12-10', kind: 'Scheduled', text: 'Bid defence meeting, 11:00 CET', by: 'Alex Example'}]},

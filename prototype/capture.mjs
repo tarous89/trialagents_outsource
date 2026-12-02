@@ -19,13 +19,14 @@ const screens = [
   ['20-settings-billing', '#settings/Billing'], ['21-settings-notifications', '#settings/Notifications'], ['22-settings-support', '#settings/Support'],
   ['23-vendor-signin', '#supplier/signin'], ['24-vendor-overview', '#supplier/respond/overview'], ['25-vendor-section', '#supplier/respond/sd'],
 ]
-const drawers = [['30-drawer-scope', 'scopeDrawer()'], ['31-drawer-send', 'sendDrawer("r1")'], ['32-drawer-remind', 'messageDrawer("remind","r1","o5")'], ['33-drawer-award', 'awardDrawer()'], ['34-drawer-plan-gate', 'planGate("Requests are sent from Premium or Business.")']]
+const drawers = [['30-drawer-scope', 'scopeDrawer()'], ['31-drawer-send', 'sendDrawer("r1")'], ['32-drawer-remind', 'messageDrawer("remind","r1","o5")'], ['33-drawer-award', 'awardDrawer()'], ['34-drawer-plan-gate', 'planGate("Requests are sent from Premium or Business.")'], ['35-drawer-send-to-vendor', 'sendDrawer(null,["o8"],"o8")'],
+  ['36-email-invite', 'emailPreview("vendorInvite","o5","r1")'], ['37-email-reminder', 'emailPreview("vendorReminder","o5","r1")'], ['38-email-team-invite', 'emailPreview("teamInvite")'], ['39-email-response-received', 'emailPreview("teamResponse","o2","r1")']]
 for (const [name, hash] of screens) {
   await page.goto(url + hash); await page.waitForTimeout(150)
   await page.screenshot({path: out + '/' + name + '.png', fullPage: process.argv.includes('--full')})
 }
 await page.goto(url + '#p1/vendors'); await page.waitForTimeout(100)
-for (const [name, call] of drawers) { await page.evaluate('window.outsourcing.' + call); await page.waitForTimeout(250); await page.screenshot({path: out + '/' + name + '.png'}); await page.keyboard.press('Escape') }
+for (const [name, call] of drawers) { await page.evaluate('window.outsourcing.' + call); await page.waitForTimeout(250); await page.screenshot({path: out + '/' + name + '.png'}); await page.keyboard.press('Escape'); await page.waitForTimeout(50) }
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 console.log('errors:', errors.length ? errors : 'none', 'page overflow:', overflow)
 await browser.close()
