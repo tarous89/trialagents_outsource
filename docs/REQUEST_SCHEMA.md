@@ -47,9 +47,9 @@ Example:
  "min": 0, "max": 200, "unit": "beds", "required": true}
 ```
 
-## Changes after sending
+## After sending
 
-Until a vendor submits, the sponsor can add, edit or remove questions. Each change records `change: [kind, date, author]`, where kind is `Added`, `Edited` or `Removed`. The vendor sees the change with its author and date. Removed questions stay visible, struck through, with "no answer needed". A vendor who has already submitted keeps the questions they answered; the sponsor asks follow-up questions instead.
+A sent request does not change. Further questions go to the vendor as follow-ups on its response, with files allowed on both sides. A request that has not been sent yet is a draft and can be edited freely.
 
 ## Templates
 

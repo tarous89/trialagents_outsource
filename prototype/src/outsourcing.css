@@ -354,3 +354,69 @@ td.cell-link:hover{background:#f3f8f5}
 .unit-input input{border:1px solid #bcc9d7;border-radius:7px;padding:9px;background:#fff}
 .resp-layout>*{min-width:0}.qa .q>span{min-width:0;overflow-wrap:anywhere}
 .composer-row input[type=file]{max-width:100%;min-width:0}
+
+/* ---- Revision 5 ---- */
+/* One label for who and when: subtle, coloured, never a heading. */
+.meta{display:inline-flex;align-items:center;gap:6px;color:#5d6f80;font-size:12px;font-weight:400!important;line-height:1.3;vertical-align:middle}
+.meta .av{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:9px;font-weight:600;letter-spacing:.02em;background:hsl(var(--h) 55% 92%);color:hsl(var(--h) 45% 32%)}
+.meta .av.ai{background:#eef1f6;color:#3b4b5e}
+.meta .av.ai .assistant-mark{width:11px;height:11px}
+.note-entry .meta,.crit .meta,.verdict .meta,.meta-line{display:flex;margin-top:4px}
+.note-entry{padding:10px 0}
+.note-entry p{margin:0}
+.note-entry .meta{margin:0 0 4px}
+
+/* Weights: names of items are the only bold text; everything else is regular. */
+button,.primary,.link,.text-link,.assistant-link,.filters label,.tabs button,summary,.sig,.save button,.save button:not(.primary),.newchoices button,.example-actions button,.edit-action,.field,.tabs label,.settings-tabs button,.mark,.stage-select,select,.toggle,.tag,.crit-name,.qa .q,.qtext,.answer .num{font-weight:400!important}
+th{font-weight:500!important}
+.vendor-link,.item-link,.item-name,.req-title,.combined-workspace [class*="resultRow"] .vendor-link,.combined-workspace [class*="resultRow"] .item-link{font-weight:600!important}
+.newchoices button span{font-weight:400}
+
+/* Links */
+.text-link,.item-link,.vendor-link{border:0;background:transparent;padding:0;text-align:left;cursor:pointer;font-size:inherit!important;color:#173d6a!important}
+.text-link{text-decoration:underline;text-decoration-color:#a9bdd3;text-underline-offset:3px}
+.text-link:hover,.item-link:hover,.vendor-link:hover{text-decoration:underline;text-decoration-color:currentColor}
+.item-link{font-size:15px!important}
+.inline-actions{display:inline-flex;flex-wrap:wrap;gap:4px 14px}
+.cell-line{display:inline-flex;align-items:center;gap:6px}
+
+/* Row action menu (⋯) */
+.row-menu{position:relative;display:inline-block;border:0;margin:0;padding:0}
+.row-menu summary{list-style:none;display:grid;place-items:center;width:28px;height:24px;border-radius:6px;color:#5d6f80;cursor:pointer}
+.row-menu summary::-webkit-details-marker{display:none}
+.row-menu summary:hover,.row-menu[open] summary{background:#e7edf3;color:#173d6a}
+.row-menu summary svg{width:18px;height:18px}
+.row-menu .menu{position:absolute;z-index:20;top:28px;left:0;min-width:150px;padding:6px;border:1px solid #d4dce4;border-radius:8px;background:#fff;box-shadow:0 10px 24px #12233a22;display:grid}
+.row-menu .menu button{border:0;border-radius:6px;background:transparent;padding:7px 10px;text-align:left;font-size:14px!important;color:#172638}
+.row-menu .menu button:hover{background:#eef3f6}
+
+/* Stacked bars for qualifications and assessments (scale to any count). */
+.stack{display:flex;width:120px;height:8px;border-radius:4px;overflow:hidden;background:#e7ecf0;gap:2px}
+.stack i{display:block;height:100%;min-width:3px}
+.stack i.m{background:#2f8a64}.stack i.v{background:#5b8fd0}.stack i.p{background:#e0a72e}.stack i.n{background:#c8553f}.stack i.u{background:#d5dde4}
+
+/* Request chips */
+.chips{display:inline-flex;flex-wrap:wrap;gap:6px}
+.chip-stat{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:#f1f4f7;color:#33445a;font-size:13px}
+.chip-stat i{width:7px;height:7px;border-radius:50%;background:#9aa8b6}
+.chip-stat.good i{background:#2f8a64}.chip-stat.info i{background:#5b8fd0}.chip-stat.risk i{background:#c8553f}
+.chip-stat.total{background:transparent;padding-left:0;color:#536478}
+.sub-chips{margin:-10px 0 16px}
+.small-note{margin:10px 0 0;font-size:13px}
+.combined-entity-row.current{background:#eef6f1}
+
+/* Vendor panel */
+.progress-grid{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px 10px;align-items:start;font-size:14px}
+.log-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid #edf0f3;font-size:14px}
+.log-row.future{background:#fbf8ee}
+.log-date{color:#5d6f80;font-size:13px}
+.log-add{display:grid!important;grid-template-columns:140px 120px minmax(0,1fr) auto;gap:6px}
+.log-add select{border:1px solid #bcc9d7;border-radius:7px;padding:8px;background:#fff}
+
+/* Assessment table highlight */
+.cmp td.hl,.cmp th.hl{background:#f2f8f4!important}
+.cmp .vhead .text-link{display:inline-block;margin-top:4px;font-size:13px!important;text-transform:none;letter-spacing:0}
+@media(max-width:600px){.log-add{grid-template-columns:1fr 1fr}.progress-grid{grid-template-columns:1fr}}
+/* Questions read as labels, answers as content. */
+.resp-main .qa .q{color:#536478;font-size:14px}
+.resp-main .qa .a .answer{color:#111d2b;font-size:16px}

@@ -15,8 +15,7 @@ Open `dist/index.html` in a browser. The *Prototype* control at the top of the p
 | `#projects` | Projects |
 | `#p1/overview` · `#p1/scope` | Overview, Scope |
 | `#p1/vendors` · `#p1/vendors/o5` | Vendors, with a vendor's side panel open |
-| `#p1/requests` · `#p1/requests/r1` · `#p1/requests/r1/sb` | Requests, a request's overview, one section |
-| `#p1/requests/edit:r1` · `#p1/requests/dup:r1` | Edit request, duplicate and edit |
+| `#p1/requests` · `#p1/requests/r1` · `#p1/requests/r1/sb` · `#p1/requests/new` | Requests, a request's overview, one section, new request |
 | `#p1/responses` · `#p1/responses/o1` · `#p1/responses/o5` · `#p1/responses/o7` | Responses list, submitted, in progress, declined |
 | `#p1/assessment` · `#p1/assessment/views` | Assessment table, custom views |
 | `#p2/overview` | Awarded project with onboarding |

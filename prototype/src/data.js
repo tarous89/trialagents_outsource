@@ -4,11 +4,11 @@
 // Model
 // - Project: one scope, many vendors, requests, responses, assessments and verdicts.
 // - Scope: work summary, geography, dated milestones, deliverables (required/optional),
-//   vendor qualifications (required/preferred) and internal-only criteria, assumptions and notes.
+//   vendor qualifications (required/preferred) and internal-only assumptions, criteria and notes.
 // - Request: an overview built from the scope and the project contact, optional instructions,
 //   then sections of typed questions (see docs/REQUEST_SCHEMA.md). Sent to a group of vendors;
-//   each vendor receives at most one request per project. Questions can be added, edited or
-//   removed until a vendor submits; each change records who made it and when.
+//   each vendor receives at most one request per project. A sent request is not edited; later
+//   questions go through follow-ups.
 // - Response: one vendor's answers (with files), submitted once, plus vendor questions asked
 //   before submitting and follow-up questions asked after.
 // - Assessment: a human rating per scope criterion with a comment, and an overall verdict.
@@ -46,7 +46,6 @@ window.OUTSOURCE_FIXTURE = {
           {text: 'First subject dosed', date: '2027-04-15'},
           {text: 'Clinical study report', date: '2027-11-30'},
         ],
-        pricing: 'each',
         deliverables: [
           {id: 'd1', text: 'Ethics and CTIS submission', level: 'Optional'},
           {id: 'd2', text: 'Clinical conduct and safety reporting', level: 'Required'},
@@ -72,16 +71,16 @@ window.OUTSOURCE_FIXTURE = {
           contacts: [{id: 'c1', name: 'Dana Whitfield', title: 'Director, Proposals', email: 'dana.whitfield@northbridge.example'}, {id: 'c2', name: 'Tomas Reiner', title: 'Lab Operations Lead', email: 't.reiner@northbridge.example'}],
           fit: {q1: ['Meets', 'TrialAgents Intel · 14 Phase I trials 2021–2026, 1 site'], q2: ['Meets', 'TrialAgents Intel · 6 FIH trials'], q3: ['Meets', 'Response · in-house GLP lab'], q4: ['Meets', 'TrialAgents Intel · 5 CTIS applications'], q5: ['Partly meets', 'Alex Example · biologics only, call on 14 Nov']},
           comments: [{date: '2026-11-18', by: 'Alex Example', text: 'Strongest unit and in-house lab. Confirm MAD cohort overlap.'}],
-          checklist: {Qualification: [['Quality questionnaire returned', true, '2026-11-20'], ['Qualification visit', true, '2026-11-26'], ['Financial stability check', false, '']], 'Bid defence': [['Meeting scheduled', true, '2026-12-08'], ['Questions sent in advance', false, ''], ['Scorecard completed', false, '']]}},
+          log: [{date: '2026-11-20', kind: 'Received', text: 'Quality questionnaire', by: 'Alex Example'}, {date: '2026-11-26', kind: 'Meeting', text: 'Qualification visit at the Berlin unit', by: 'Alex Example'}, {date: '2026-12-08', kind: 'Scheduled', text: 'Bid defence meeting, 10:00 CET', by: 'Alex Example'}]},
         {id: 'o2', name: 'Aster Research Partners', country: 'NL', hq: 'Leiden, Netherlands', services: 'Phase I clinical conduct · Data management', stage: 'Finalist', rank: 2,
           contacts: [{id: 'c3', name: 'Mira Jansen', title: 'Proposal Manager', email: 'mira.jansen@aster.example'}, {id: 'c4', name: 'Pieter Vos', title: 'Head of Clinical Pharmacology', email: 'p.vos@aster.example'}],
           fit: {q1: ['Meets', 'TrialAgents Intel · 9 Phase I trials, 1 site'], q2: ['Meets', 'TrialAgents Intel · 3 FIH trials'], q3: ['Partly meets', 'Response · partner lab, validation pending'], q4: ['Unknown', ''], q5: ['Meets', 'Response · two immunology programmes']},
           comments: [{date: '2026-11-27', by: 'Priya Example', text: 'Good price. Bioanalysis partner needs qualification.'}],
-          checklist: {Qualification: [['Quality questionnaire returned', true, '2026-11-21'], ['Qualification visit', false, '2026-12-03'], ['Financial stability check', false, '']], 'Bid defence': [['Meeting scheduled', true, '2026-12-09'], ['Questions sent in advance', false, ''], ['Scorecard completed', false, '']]}},
+          log: [{date: '2026-11-21', kind: 'Received', text: 'Quality questionnaire', by: 'Priya Example'}, {date: '2026-12-03', kind: 'Scheduled', text: 'Qualification visit in Leiden', by: 'Priya Example'}, {date: '2026-12-09', kind: 'Scheduled', text: 'Bid defence meeting, 14:00 CET', by: 'Alex Example'}]},
         {id: 'o6', name: 'Kestrel Trials', country: 'DE', hq: 'Munich, Germany', services: 'Phase I clinical conduct · Bioanalysis', stage: 'Finalist', rank: 3,
           contacts: [{id: 'c8', name: 'Jonas Albrecht', title: 'Senior Proposal Lead', email: 'jonas.albrecht@kestrel.example'}],
           fit: {q1: ['Meets', 'TrialAgents Intel · 11 Phase I trials, 1 site'], q2: ['Partly meets', 'TrialAgents Intel · 1 FIH trial'], q3: ['Meets', 'Response · in-house GLP lab'], q4: ['Meets', 'TrialAgents Intel · 4 CTIS applications'], q5: ['Unknown', '']},
-          comments: [], checklist: {Qualification: [['Quality questionnaire returned', false, ''], ['Qualification visit', false, ''], ['Financial stability check', false, '']], 'Bid defence': [['Meeting scheduled', false, ''], ['Questions sent in advance', false, ''], ['Scorecard completed', false, '']]}},
+          comments: [], log: [{date: '2026-12-10', kind: 'Scheduled', text: 'Bid defence meeting, 11:00 CET', by: 'Alex Example'}]},
         {id: 'o3', name: 'Halden Phase I Unit', country: 'BE', hq: 'Antwerp, Belgium', services: 'Phase I clinical conduct', stage: 'Shortlist', rank: 4,
           contacts: [{id: 'c5', name: 'Sofie Claes', title: 'Unit Director', email: 'sofie.claes@halden.example'}],
           fit: {q1: ['Partly meets', 'Response · 48 beds'], q2: ['Meets', 'TrialAgents Intel · 4 FIH trials'], q3: ['Does not meet', 'Response · no GLP lab or partner'], q4: ['Unknown', ''], q5: ['Unknown', '']},
@@ -111,9 +110,8 @@ window.OUTSOURCE_FIXTURE = {
             ]},
             {id: 'sb', name: 'Approach', questions: [
               {id: 'k3', type: 'long_text', text: 'Describe your proposed cohort schedule and dose-escalation approach.', required: true},
-              {id: 'k4', type: 'number', text: 'How many beds can you dedicate while SAD and MAD cohorts overlap?', min: 0, max: 200, unit: 'beds', required: true, change: ['Edited', '2026-11-18', 'Alex Example']},
+              {id: 'k4', type: 'number', text: 'How many beds can you dedicate while SAD and MAD cohorts overlap?', min: 0, max: 200, unit: 'beds', required: true},
               {id: 'k5', type: 'single_choice', text: 'Where would dosing take place?', options: ['Our own unit', 'A partner unit', 'Both'], display: 'dropdown', required: true},
-              {id: 'k9', type: 'long_text', text: 'Describe your data management approach.', required: true, change: ['Removed', '2026-11-16', 'Priya Example']},
             ]},
             {id: 'sc', name: 'Team', questions: [
               {id: 'k6', type: 'short_text', text: 'Name your principal investigator and project manager.', required: true},
@@ -202,7 +200,7 @@ window.OUTSOURCE_FIXTURE = {
       name: 'Central laboratory for EX-101',
       description: 'Safety labs and kit logistics for the EX-101 Phase I study.',
       owner: 'Priya Example', status: 'Awarded', template: 'Central laboratory services',
-      scope: {summary: 'Safety laboratory testing, kit build and sample logistics for one EU site.', geography: 'EU', milestones: [{text: 'Kits on site', date: '2027-04-01'}], pricing: 'one',
+      scope: {summary: 'Safety laboratory testing, kit build and sample logistics for one EU site.', geography: 'EU', milestones: [{text: 'Kits on site', date: '2027-04-01'}],
         deliverables: [{id: 'd1', text: 'Kit build and logistics', level: 'Required'}, {id: 'd2', text: 'Safety laboratory panels', level: 'Required'}, {id: 'd3', text: 'Data transfer to the study database', level: 'Optional'}],
         qualifications: [{id: 'q1', text: 'ISO 15189 accredited', level: 'Required'}],
         criteria: [{id: 'c1', text: 'Turnaround time'}, {id: 'c2', text: 'Price'}],
@@ -227,7 +225,7 @@ window.OUTSOURCE_FIXTURE = {
     },
     {
       id: 'p3', created: '2026-11-27', name: 'Fill-finish partner for EX-101 drug product', description: 'Sterile fill-finish for clinical supply.', owner: 'Alex Example', status: 'Scoping', template: '',
-      scope: {summary: '', geography: '', milestones: [], pricing: 'one', deliverables: [], qualifications: [], criteria: [], assumptions: '', notes: []},
+      scope: {summary: '', geography: '', milestones: [], deliverables: [], qualifications: [], criteria: [], assumptions: '', notes: []},
       vendors: [], requests: [], responses: [], assessments: {}, verdicts: {}, views: [],
     },
   ],
