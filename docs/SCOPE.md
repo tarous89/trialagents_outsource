@@ -1,39 +1,66 @@
 # TrialAgents Outsourcing — scope and interface decisions
 
-Status: interface prototype for review, revision 3 (2 Dec 2026).
+Status: interface prototype for review, revision 4 (2 Dec 2026).
 
 ## Structure
 
-**Sidebar:** Projects · Overview · Scope · Vendors · Requests · Responses · Assessment · Settings. The current project's name sits above its pages.
+**Sidebar:** Projects · Overview · Scope · Vendors · Requests · Responses · Assessment · Settings. The project name appears only in the main page.
 
 | Object | Rules |
 | --- | --- |
-| Project | One vendor selection decision. Only a new project can start from a template (Blank, Clinical CRO, Central lab, CMC, Facility). The template fills in the scope, assessment criteria and a first request. After that, no template is offered again. |
-| Scope (one per project) | Contains the work summary, geography and timeline, and deliverables added one at a time, each marked Required or Optional. Pricing is either a price for each deliverable or one price for everything. Vendor qualifications are each Required or Optional. The owner is chosen from team members or typed in. **Internal only:** assessment criteria, assumptions, and internal notes, each saved with the author's name and date. |
-| Vendor | Has contacts and a **stage**, which you or an assistant set: Longlist, Shortlist, Finalist, On hold, Selected, Not selected. The **request status** is a single tag computed from the vendor's request and response: No request, Sent, Opened, In progress, Submitted, Declined, Expired, Deactivated. Clicking the vendor's name opens a side panel with the request, response and assessment summary, qualifications, contacts, comments and finalist checklists. |
-| Request | A set of questions in sections, sent to a group of vendors. **A vendor receives at most one request per project.** A project can hold several requests for different groups, for example a duplicate edited for a bioanalysis-only vendor. Before a vendor submits, you can add, edit or remove questions. The vendor sees each change with its date ("Edited by Example Bio on 18 Nov", "Removed … — no answer needed"). A request stays open a set number of weeks after sending (default 4, set per request), then expires. You can remind a vendor or deactivate the request for one vendor at any time. Requests show questions and recipients only, never answers. |
-| Response | One vendor's answers, submitted once, with no versions. Before submitting, the vendor can ask clarifying questions; you answer them and can share an answer with every vendor on the request without the asker's name. After submitting, you can ask follow-up questions, to one vendor or to all who submitted. The vendor can also decline the request with a reason. |
-| Assessment | You or an assistant rate each submitted response against the scope's criteria: Strong, Viable, Weak or Needs clarification (otherwise Not assessed). Each rating records who made it and when, with an optional reason. A criterion can draw on any answers. Ratings are made on the Responses page, in a side panel beside the answers. The Assessment page compares them in a table (price from the pricing answers, each criterion, and a summary of counts) and holds custom views. *Record award* starts there. |
-| Team | Settings › Team, on the Team plan at €249 per month. Unlimited editors and read-only members; owners and approvers are chosen from members. Without the plan, the tab shows Pipeline's upgrade offer. |
+| Project | One vendor selection decision. Only a new project starts from a template; templates are not offered again afterwards. |
+| Scope (one per project) | Work summary and geography. Timeline milestones, each with a date. Deliverables, each Required or Optional, priced either one by one or as one total. Vendor qualifications, each Required or Preferred. Owner and contact, picked from the team or typed in. **Internal only:** assessment criteria, assumptions, and notes saved with name and date. |
+| Vendor | Contacts. A **stage** set by you or an assistant: Longlist, Shortlist, Finalist, On hold, Selected, Not selected. One **request tag** computed from what happened: No request, Sent, Opened, In progress, Submitted, Vendor declined, Expired, Deactivated. Clicking the name opens a side panel. |
+| Request | Overview (built automatically from Scope and the contact), optional instructions, then sections of typed questions ([schema](REQUEST_SCHEMA.md)). A project can have several requests for different vendors, but **each vendor receives one request per project**. Requests stay open a set number of weeks after sending. |
+| Response | One vendor's answers and files, submitted once. Vendor questions are asked before submitting and answered by you; you can share an answer with every vendor without the asker's name. Follow-up questions are asked of the whole response after submitting, with files on both sides. |
+| Assessment | A team member rates each criterion (Strong, Viable, Weak, Needs clarification) with a comment, and gives an **overall verdict** informed by the ratings and by how complete the response is (required questions answered). An assistant can draft ratings on request; drafts carry its name. There is no weighting and no blind review. |
 
-## Computed, not written by an assistant
+## Pages
 
-Overview, the vendor request tags and the Assessment summary are all computed from records:
+- **Requests (list):** one card per request with its section and question count. A collapsible status line, such as "6 vendors · 4 submitted · 1 in progress · 1 vendor declined", expands to the vendor rows. *Duplicate and edit* and *Send to more vendors* sit on the card.
+- **Per-vendor actions** depend on the request tag, one or two buttons each:
+  - Submitted: *View response*
+  - Sent, Opened or In progress: *Remind*, *Deactivate*
+  - Vendor declined, Expired or Deactivated: *Resend*
 
-- Overview counts: responses to assess, vendor questions to answer, requests open.
-- *Needs your attention*: unanswered vendor questions, responses with criteria not yet rated, follow-ups without a reply, open requests without a response, and shortlisted vendors without a request.
-- *Recent activity*: an event list built from requests sent, opened, declined or deactivated; question changes; vendor questions and answers; submissions; follow-ups; ratings; internal notes; vendor suggestions; and the award.
+  Each opens a prefilled, editable email.
+- **Request (view):** tabs for Overview · Instructions · each section, with *Edit request* and *Preview as vendor*.
+- **Edit request:** a separate page with name, open period, the automatic overview with its files, optional instructions, and sections whose questions are edited by type. Changes are recorded with author and date.
+- **Responses:** a list of vendors with status, required questions answered, overall verdict and open vendor questions. Each response page shows the answers by section, vendor questions, follow-up questions (with a composer and file upload) and all files. The assessment side panel holds the overall verdict and the criteria.
+- **Assessment:** a Table / Custom views toggle. The table rows are completion, price (from the pricing answers), each criterion and the overall verdict. *Record award* starts here.
 
-An assistant can add records, such as a suggested vendor, a rating or a draft. These appear under its name like any other record. It never writes the summaries.
+## What a request contains (from industry guidance)
+
+The sections most often recommended for CRO and other outsourcing RFPs and RFIs are:
+
+- background or overview;
+- scope, deliverables and assumptions;
+- timelines and milestones;
+- a protocol or synopsis;
+- submission instructions and deadlines, often with a question window and an intent-to-respond step;
+- a contact person;
+- key questions for the vendor;
+- a standard pricing template;
+- references;
+- sometimes the key selection criteria.
+
+RFIs are shorter: company background, capabilities and experience, with a response date.
+
+The prototype covers these as follows:
+- **Automatic overview:** background, scope, deliverables, milestones, contact and files.
+- **Optional instructions:** submission rules, question window and confidentiality.
+- **Sections:** the questions, pricing and references.
+- **Criteria:** kept internal by your decision. Templates could add a short "How responses are judged" instructions paragraph where the sponsor wants to share them.
+
+Sources: [Rho, RFP tips for clinical trial services](https://www.rhoworld.com/5-tips-for-creating-a-request-for-proposal-rfp-for-clinical-trial-services/), [Vial, how to write an RFP for CRO services](https://vial.com/white-papers/how-to-write-an-rfp-for-cro-services/), [Applied Clinical Trials, top 5 RFP mistakes](https://www.appliedclinicaltrialsonline.com/view/top-5-mistakes-rfp-writing), [Clinical Trials Arena on RFIs](https://www.clinicaltrialsarena.com/news/writing-the-best-rfp-to-attract-the-relevant-service-providers-5881131-2/), [Biostat, preparing an RFP](https://www.biostat.com.pl/rfp_in_a_clinical_trial_how_to_prepare_it_to_choose_the_right_cro_partner.php), [Harvard GPL RFI template](https://gplpen.hks.harvard.edu/wp-content/uploads/2022/11/Request-for-Information-RFI-Template.pdf).
+
+## Overview is computed
+
+Overview counts, *Needs your attention* and *Recent activity* are calculated from records: requests sent, opened, reminded, declined, deactivated or resent; question changes; vendor questions and answers; submissions; follow-ups; ratings and verdicts; notes; and the award. No assistant writes them.
 
 ## Open for discussion
 
-1. **Several requests per project.** Each vendor still gets only one. Is that right, or should a project have exactly one request?
-2. **Assistant ratings.** Should they count in the summary right away, or only after a team member confirms them?
-3. **Overall result.** The summary currently counts ratings. Do you want an explicit overall rating per vendor, or weights on criteria?
-4. **Blind review** is kept on the Assessment table. Keep it?
-5. **Expiry.** Can you extend or reopen a request for one vendor after it expires or is deactivated?
-6. **Stage after a decline.** Should a declined request move the vendor to On hold automatically, or stay manual?
-7. **Qualifications** now use Required/Optional, like deliverables. The original scope said Required/Preferred.
-8. **Templates.** Can a finished project be saved as a template, and who maintains the starter set?
-9. **Owners outside the team.** A typed name without an account has no access or notifications. Allow it, or require a member?
+1. Should an intent-to-respond step ("We plan to respond") come before the vendor starts?
+2. Should there be a question deadline separate from the response deadline?
+3. Should a shared answer to a vendor question also go to vendors who have not opened the request yet?
+4. When a vendor is resent a request after a decline, should its earlier draft answers be kept?

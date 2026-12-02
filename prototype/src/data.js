@@ -2,17 +2,16 @@
 // email address is invented. Dates are fixed so screenshots are reproducible.
 //
 // Model
-// - A project has one scope, many vendors, requests, responses and assessments.
-// - Scope: work, deliverables (required/optional), vendor qualifications (required/optional),
-//   and internal-only assessment criteria, assumptions and dated notes.
-// - Request: a set of questions in sections, sent to a group of vendors. A vendor receives at
-//   most one request per project. Before a vendor submits, questions can be added, edited or
-//   removed; each change is dated and shown to the vendor. A request stays open for a set
-//   number of weeks, then expires.
-// - Response: one vendor's answers to its request, submitted once. Before submitting the vendor
-//   can ask clarifying questions; after submitting, the sponsor can ask follow-up questions.
-// - Assessment: a rating per scope criterion for each response (Strong, Viable, Weak,
-//   Needs clarification, or not assessed), by a team member or an assistant.
+// - Project: one scope, many vendors, requests, responses, assessments and verdicts.
+// - Scope: work summary, geography, dated milestones, deliverables (required/optional),
+//   vendor qualifications (required/preferred) and internal-only criteria, assumptions and notes.
+// - Request: an overview built from the scope and the project contact, optional instructions,
+//   then sections of typed questions (see docs/REQUEST_SCHEMA.md). Sent to a group of vendors;
+//   each vendor receives at most one request per project. Questions can be added, edited or
+//   removed until a vendor submits; each change records who made it and when.
+// - Response: one vendor's answers (with files), submitted once, plus vendor questions asked
+//   before submitting and follow-up questions asked after.
+// - Assessment: a human rating per scope criterion with a comment, and an overall verdict.
 window.OUTSOURCE_FIXTURE = {
   user: {name: 'Alex Example', email: 'alex@example.com', initials: 'AE'},
   sponsor: 'Example Bio',
@@ -24,9 +23,10 @@ window.OUTSOURCE_FIXTURE = {
     {name: 'Jordan Example', email: 'jordan@example.com', role: 'Read only'},
   ],
   invitations: [{email: 'sam@example.com', role: 'Editor', sent: '2026-11-30'}],
+  // Built-in template repository. Assistants can add templates using the same request schema.
   templates: [
-    {id: 'blank', name: 'Blank project', description: 'Start with an empty scope.'},
-    {id: 't1', name: 'Clinical CRO services', description: 'Deliverables, qualifications, assessment criteria and a proposal request for a clinical study.'},
+    {id: 'blank', name: 'Blank project', description: 'Start with an empty scope and no request.'},
+    {id: 't1', name: 'Clinical CRO services', description: 'Deliverables, milestones, qualifications, criteria and a proposal request for a clinical study.'},
     {id: 't2', name: 'Central laboratory services', description: 'Test menu, kit logistics, sample stability, turnaround and lab pricing.'},
     {id: 't3', name: 'Biotech manufacturing / CMC', description: 'Process, scale, release testing, regulatory history and batch pricing.'},
     {id: 't4', name: 'Laboratory or facility real estate', description: 'Location, fit-out, containment level, availability and lease terms.'},
@@ -40,7 +40,12 @@ window.OUTSOURCE_FIXTURE = {
       scope: {
         summary: 'Full-service conduct of a SAD/MAD study (72 healthy volunteers, 9 cohorts) including recruitment, dosing, safety monitoring, PK sampling and the clinical study report.',
         geography: 'Single site in the EU (DE, NL or BE preferred)',
-        timeline: 'First subject dosed by 15 Apr 2027 · clinical study report by 30 Nov 2027',
+        milestones: [
+          {text: 'Vendor selected', date: '2027-01-15'},
+          {text: 'Contract signed', date: '2027-02-15'},
+          {text: 'First subject dosed', date: '2027-04-15'},
+          {text: 'Clinical study report', date: '2027-11-30'},
+        ],
         pricing: 'each',
         deliverables: [
           {id: 'd1', text: 'Ethics and CTIS submission', level: 'Optional'},
@@ -52,16 +57,10 @@ window.OUTSOURCE_FIXTURE = {
           {id: 'q1', text: 'Own EU Phase I unit with at least 60 beds', level: 'Required'},
           {id: 'q2', text: 'First-in-human SAD/MAD experience in the last 5 years', level: 'Required'},
           {id: 'q3', text: 'GLP bioanalytical laboratory or validated partner', level: 'Required'},
-          {id: 'q4', text: 'CTIS submissions as sponsor delegate', level: 'Optional'},
-          {id: 'q5', text: 'Small-molecule immunology experience', level: 'Optional'},
+          {id: 'q4', text: 'CTIS submissions as sponsor delegate', level: 'Preferred'},
+          {id: 'q5', text: 'Small-molecule immunology experience', level: 'Preferred'},
         ],
-        criteria: [
-          {id: 'c1', text: 'Study approach', hint: 'Cohort schedule, sentinel dosing, SAD/MAD overlap'},
-          {id: 'c2', text: 'Team', hint: 'PI and project manager experience'},
-          {id: 'c3', text: 'Timeline', hint: 'First subject dosed by 15 Apr 2027'},
-          {id: 'c4', text: 'Quality record', hint: 'Recent inspections and their outcomes'},
-          {id: 'c5', text: 'Price and budget fit', hint: 'Against the internal budget in the notes'},
-        ],
+        criteria: [{id: 'c1', text: 'Study approach'}, {id: 'c2', text: 'Team experience'}, {id: 'c3', text: 'Timeline to first dosing'}, {id: 'c4', text: 'Quality record'}, {id: 'c5', text: 'Price and budget fit'}],
         assumptions: 'Sponsor provides IMP, protocol draft and IB. Pass-through costs reimbursed at cost.',
         notes: [
           {by: 'Alex Example', date: '2026-10-21', text: 'Steering committee approved up to €2.9M in total; bioanalysis should stay below €450k.'},
@@ -103,17 +102,32 @@ window.OUTSOURCE_FIXTURE = {
       ],
       requests: [
         {id: 'r1', title: 'Proposal request', created: '2026-11-10', weeks: 4,
-          instructions: 'Answer each question. For pricing, enter a total for each deliverable and add the cost breakdown below it, or attach your budget file.',
-          shared: ['Summary', 'Deliverables', 'Geography', 'Timeline', 'Qualifications'],
-          attachments: ['EX-101 protocol synopsis v0.4.pdf', 'EX-101 schedule of assessments.xlsx'],
-          questions: [
-            {id: 'k1', section: 'Approach', text: 'Describe your proposed cohort schedule and dose-escalation approach.', type: 'Text'},
-            {id: 'k2', section: 'Approach', text: 'How many cohorts can run in parallel between SAD and MAD, and with how many beds?', type: 'Text', change: ['Edited', '2026-11-18']},
-            {id: 'k9', section: 'Approach', text: 'Describe your data management approach.', type: 'Text', change: ['Removed', '2026-11-16']},
-            {id: 'k3', section: 'Team', text: 'Name the principal investigator and project manager and attach their CVs.', type: 'Text and files'},
-            {id: 'k4', section: 'Timeline', text: 'Confirm the earliest date you can dose the first subject.', type: 'Date'},
-            {id: 'k5', section: 'Quality', text: 'Summarise your last two regulatory inspections and their outcomes.', type: 'Text'},
-            {id: 'k6', section: 'Pricing', text: 'Price for each deliverable, with a cost breakdown.', type: 'Pricing'},
+          instructions: 'Ask any questions through this page; we answer within two working days and may share answers with all vendors without your name. Submit one response per organization. Give prices in EUR, excluding VAT. Everything in this request is confidential under the CDA you signed.',
+          attachments: [{name: 'EX-101 protocol synopsis v0.4.pdf', size: '1.2 MB'}, {name: 'EX-101 schedule of assessments.xlsx', size: '84 KB'}],
+          sections: [
+            {id: 'sa', name: 'Company and experience', questions: [
+              {id: 'k1', type: 'long_text', text: 'Describe your Phase I unit: beds, location and ownership.', required: true},
+              {id: 'k2', type: 'number', text: 'How many first-in-human studies have you run since 2021?', min: 0, max: 100, unit: 'studies', required: true},
+            ]},
+            {id: 'sb', name: 'Approach', questions: [
+              {id: 'k3', type: 'long_text', text: 'Describe your proposed cohort schedule and dose-escalation approach.', required: true},
+              {id: 'k4', type: 'number', text: 'How many beds can you dedicate while SAD and MAD cohorts overlap?', min: 0, max: 200, unit: 'beds', required: true, change: ['Edited', '2026-11-18', 'Alex Example']},
+              {id: 'k5', type: 'single_choice', text: 'Where would dosing take place?', options: ['Our own unit', 'A partner unit', 'Both'], display: 'dropdown', required: true},
+              {id: 'k9', type: 'long_text', text: 'Describe your data management approach.', required: true, change: ['Removed', '2026-11-16', 'Priya Example']},
+            ]},
+            {id: 'sc', name: 'Team', questions: [
+              {id: 'k6', type: 'short_text', text: 'Name your principal investigator and project manager.', required: true},
+              {id: 'k7', type: 'file', text: 'Attach their CVs.', multiple: true, required: true},
+            ]},
+            {id: 'sd', name: 'Timeline and quality', questions: [
+              {id: 'k8', type: 'date', text: 'Earliest date you can dose the first subject.', required: true},
+              {id: 'k10', type: 'yes_no', text: 'Any critical inspection findings in the last three years?', required: true},
+              {id: 'k11', type: 'long_text', text: 'Summarise your last two regulatory inspections and their outcomes.', required: true},
+            ]},
+            {id: 'se', name: 'Pricing', questions: [
+              {id: 'k12', type: 'pricing', text: 'Price for each deliverable, with a cost breakdown.', per: 'deliverable', required: true},
+              {id: 'k13', type: 'multi_choice', text: 'Which deliverables would you deliver in-house?', options: ['Ethics and CTIS submission', 'Clinical conduct and safety reporting', 'PK sample bioanalysis', 'Clinical study report'], required: false},
+            ]},
           ],
           recipients: [
             {vendorId: 'o1', to: ['c1', 'c2'], sent: '2026-11-12', opened: '2026-11-12'},
@@ -124,49 +138,58 @@ window.OUTSOURCE_FIXTURE = {
             {vendorId: 'o5', to: ['c7'], sent: '2026-11-20', opened: '2026-11-22'},
           ]},
         {id: 'r2', title: 'Bioanalysis proposal', created: '2026-11-24', weeks: 3, from: 'Proposal request',
-          instructions: 'This request covers PK sample bioanalysis only.',
-          shared: ['Summary', 'Deliverables', 'Timeline'], attachments: ['EX-101 schedule of assessments.xlsx'],
-          questions: [
-            {id: 'b1', section: 'Capability', text: 'Describe your validated assay platforms for small-molecule PK.', type: 'Text'},
-            {id: 'b2', section: 'Capability', text: 'Confirm your sample turnaround time per cohort.', type: 'Text'},
-            {id: 'b3', section: 'Pricing', text: 'Price for PK sample bioanalysis, with a cost breakdown.', type: 'Pricing', deliverables: ['d3']},
+          instructions: 'This request covers PK sample bioanalysis only. Prices in EUR, excluding VAT.', attachments: [{name: 'EX-101 schedule of assessments.xlsx', size: '84 KB'}],
+          sections: [
+            {id: 'sa', name: 'Capability', questions: [
+              {id: 'b1', type: 'long_text', text: 'Describe your validated assay platforms for small-molecule PK.', required: true},
+              {id: 'b2', type: 'number', text: 'Sample turnaround per cohort.', min: 1, max: 60, unit: 'days', required: true},
+            ]},
+            {id: 'sb', name: 'Pricing', questions: [{id: 'b3', type: 'pricing', text: 'Price for PK sample bioanalysis, with a cost breakdown.', per: 'deliverable', deliverables: ['d3'], required: true}]},
           ],
           recipients: [{vendorId: 'o4', to: ['c6'], sent: '2026-11-25', opened: '2026-11-26'}]},
       ],
       responses: [
         {id: 's1', requestId: 'r1', vendorId: 'o1', submitted: '2026-11-24', by: 'Dana Whitfield',
-          answers: {k1: 'Sentinel dosing in every SAD cohort with a 7-day safety review; MAD starts after SAD cohort 4.', k2: 'Two cohorts in parallel: MAD cohort 1 overlaps SAD cohorts 5–6, using up to 52 of our 64 beds.', k3: 'Dr H. Albers (PI) and K. Meyer (project manager). CVs attached.', k4: '2 Apr 2027', k5: 'BfArM 2024: no critical findings. EMA GCP 2022: two minor findings, closed.',
-            k6: {d1: [60000, 'Ethics and CTIS fees €18k · preparation €42k'], d2: [1780000, 'Start-up €180k · conduct €1.38M · pass-through estimate €140k · close-out €80k'], d3: [385000, 'Method validation €80k · sample analysis €268k · reporting €37k'], d4: [210000, 'Medical writing €150k · QC and publishing €60k']}},
-          files: ['Albers CV.pdf', 'Meyer CV.pdf', 'Northbridge budget EX-101.xlsx'],
-          clarifications: [{id: 'q-a', question: 'k6', q: 'Should the bioanalysis price cover plasma only, or urine PK as well?', by: 'Tomas Reiner', date: '2026-11-18', a: 'Plasma only for this study.', aBy: 'Alex Example', aDate: '2026-11-19'}],
+          answers: {k1: '64-bed unit in Berlin, wholly owned, opened in 2014.', k2: 6, k3: 'Sentinel dosing in every SAD cohort with a 7-day safety review; MAD starts after SAD cohort 4.', k4: 52, k5: 'Our own unit', k6: 'Dr H. Albers (PI) and K. Meyer (project manager)', k8: '2027-04-02', k10: 'No', k11: 'BfArM 2024: no critical findings. EMA GCP 2022: two minor findings, closed.',
+            k12: {d1: [60000, 'Ethics and CTIS fees €18k · preparation €42k'], d2: [1780000, 'Start-up €180k · conduct €1.38M · pass-through estimate €140k · close-out €80k'], d3: [385000, 'Method validation €80k · sample analysis €268k · reporting €37k'], d4: [210000, 'Medical writing €150k · QC and publishing €60k']},
+            k13: ['Clinical conduct and safety reporting', 'PK sample bioanalysis', 'Clinical study report']},
+          files: {k7: [{name: 'Albers CV.pdf', size: '220 KB'}, {name: 'Meyer CV.pdf', size: '180 KB'}], k12: [{name: 'Northbridge budget EX-101.xlsx', size: '96 KB'}], extra: [{name: 'Northbridge unit brochure.pdf', size: '3.4 MB'}, {name: 'GLP certificate 2025.pdf', size: '410 KB'}]},
+          vendorQuestions: [{id: 'vq1', q: 'Should the bioanalysis price cover plasma only, or urine PK as well?', by: 'Tomas Reiner', date: '2026-11-18', a: 'Plasma only for this study.', aBy: 'Alex Example', aDate: '2026-11-19', files: []}],
           followups: [
-            {id: 'f1', question: 'k2', q: 'Can you confirm bed capacity during the weeks when SAD and MAD overlap?', by: 'Alex Example', date: '2026-11-25', a: 'Peak occupancy is 52 of 64 beds; no external studies are booked in those weeks.', aBy: 'Dana Whitfield', aDate: '2026-11-26'},
-            {id: 'f2', group: 'g1', question: 'k6', q: 'Does the bioanalysis price include incurred sample reanalysis and stability testing?', by: 'Alex Example', date: '2026-11-28', a: 'Yes, both are included in sample analysis.', aBy: 'Tomas Reiner', aDate: '2026-11-29'},
+            {id: 'f1', q: 'Can you confirm bed capacity during the weeks when SAD and MAD overlap?', by: 'Alex Example', date: '2026-11-25', files: [], a: 'Peak occupancy is 52 of 64 beds; no external studies are booked in those weeks.', aBy: 'Dana Whitfield', aDate: '2026-11-26', aFiles: [{name: 'Bed plan Q2 2027.pdf', size: '150 KB'}]},
+            {id: 'f2', group: 'g1', q: 'Does the bioanalysis price include incurred sample reanalysis and stability testing?', by: 'Alex Example', date: '2026-11-28', files: [], a: 'Yes, both are included in sample analysis.', aBy: 'Tomas Reiner', aDate: '2026-11-29', aFiles: []},
           ]},
         {id: 's2', requestId: 'r1', vendorId: 'o2', submitted: '2026-11-26', by: 'Mira Jansen',
-          answers: {k1: 'Sentinel dosing for SAD cohorts 1–3 only; 10-day safety review.', k2: 'One — SAD and MAD run in sequence on 72 beds.', k3: 'Dr E. de Wit (PI) and R. Smit (project manager).', k4: '28 Apr 2027', k5: 'IGJ 2023: no findings.',
-            k6: {d1: [55000, 'Ethics and CTIS €55k'], d2: [1635000, 'Start-up €160k · conduct €1.29M · pass-through estimate €120k · close-out €65k'], d3: [455000, 'Partner laboratory quote attached; includes €60k method transfer'], d4: [190000, 'Medical writing €190k']}},
-          files: ['Aster proposal EX-101.pdf'],
-          clarifications: [{id: 'q-b', question: 'k6', q: 'Should pass-through costs be included in the conduct total?', by: 'Mira Jansen', date: '2026-11-15', a: 'Yes, as an estimate, itemised in the breakdown.', aBy: 'Alex Example', aDate: '2026-11-16'}],
-          followups: [{id: 'f3', group: 'g1', question: 'k6', q: 'Does the bioanalysis price include incurred sample reanalysis and stability testing?', by: 'Alex Example', date: '2026-11-28'}]},
+          answers: {k1: '72-bed unit in Leiden, owned.', k2: 3, k3: 'Sentinel dosing for SAD cohorts 1–3 only; 10-day safety review.', k4: 40, k5: 'Our own unit', k6: 'Dr E. de Wit (PI) and R. Smit (project manager)', k8: '2027-04-28', k10: 'No', k11: 'IGJ 2023: no findings.',
+            k12: {d1: [55000, 'Ethics and CTIS €55k'], d2: [1635000, 'Start-up €160k · conduct €1.29M · pass-through estimate €120k · close-out €65k'], d3: [455000, 'Partner laboratory quote attached; includes €60k method transfer'], d4: [190000, 'Medical writing €190k']},
+            k13: ['Clinical conduct and safety reporting', 'Clinical study report']},
+          files: {k7: [{name: 'de Wit CV.pdf', size: '200 KB'}, {name: 'Smit CV.pdf', size: '160 KB'}], k12: [{name: 'Partner lab quote.pdf', size: '300 KB'}], extra: [{name: 'Aster proposal EX-101.pdf', size: '2.1 MB'}]},
+          vendorQuestions: [{id: 'vq2', q: 'Should pass-through costs be included in the conduct total?', by: 'Mira Jansen', date: '2026-11-15', a: 'Yes, as an estimate, itemised in the breakdown.', aBy: 'Alex Example', aDate: '2026-11-16', files: []}],
+          followups: [{id: 'f3', group: 'g1', q: 'Does the bioanalysis price include incurred sample reanalysis and stability testing?', by: 'Alex Example', date: '2026-11-28', files: []}]},
         {id: 's3', requestId: 'r1', vendorId: 'o6', submitted: '2026-11-27', by: 'Jonas Albrecht',
-          answers: {k1: 'Sentinel dosing in all cohorts with a 7-day review and adaptive cohort sizes.', k2: 'Two, from SAD cohort 5, using 60 of 66 beds.', k3: 'Dr L. Brandt (PI) and S. Huber (project manager).', k4: '9 Apr 2027', k5: 'BfArM 2025: one major finding, resolved in March 2025.',
-            k6: {d1: [70000, 'Ethics and CTIS €70k'], d2: [1890000, 'Start-up €200k · conduct €1.47M · pass-through estimate €150k · close-out €70k'], d3: [398000, 'Validation €90k · analysis €270k · reporting €38k'], d4: [230000, 'Medical writing €230k']}},
-          files: ['Kestrel budget.xlsx'],
-          clarifications: [{id: 'q-c', question: 'k2', q: 'Is a single site mandatory, or may we run MAD cohorts at our second unit?', by: 'Jonas Albrecht', date: '2026-11-20', a: 'A single site is required.', aBy: 'Priya Example', aDate: '2026-11-21'}],
-          followups: [{id: 'f4', group: 'g1', question: 'k6', q: 'Does the bioanalysis price include incurred sample reanalysis and stability testing?', by: 'Alex Example', date: '2026-11-28', a: 'Reanalysis is included; long-term stability adds €22k.', aBy: 'Jonas Albrecht', aDate: '2026-11-30'}]},
+          answers: {k1: '66-bed unit in Munich, owned since 2011.', k2: 1, k3: 'Sentinel dosing in all cohorts with a 7-day review and adaptive cohort sizes.', k4: 60, k5: 'Our own unit', k6: 'Dr L. Brandt (PI) and S. Huber (project manager)', k8: '2027-04-09', k10: 'No', k11: 'BfArM 2025: one major finding, resolved in March 2025.',
+            k12: {d1: [70000, 'Ethics and CTIS €70k'], d2: [1890000, 'Start-up €200k · conduct €1.47M · pass-through estimate €150k · close-out €70k'], d3: [398000, 'Validation €90k · analysis €270k · reporting €38k'], d4: [230000, 'Medical writing €230k']},
+            k13: ['Ethics and CTIS submission', 'Clinical conduct and safety reporting', 'PK sample bioanalysis', 'Clinical study report']},
+          files: {k7: [{name: 'Brandt CV.pdf', size: '190 KB'}, {name: 'Huber CV.pdf', size: '170 KB'}], k12: [{name: 'Kestrel budget.xlsx', size: '70 KB'}], extra: []},
+          vendorQuestions: [{id: 'vq3', q: 'Is a single site mandatory, or may we run MAD cohorts at our second unit?', by: 'Jonas Albrecht', date: '2026-11-20', a: 'A single site is required.', aBy: 'Priya Example', aDate: '2026-11-21', files: []}],
+          followups: [{id: 'f4', group: 'g1', q: 'Does the bioanalysis price include incurred sample reanalysis and stability testing?', by: 'Alex Example', date: '2026-11-28', files: [], a: 'Reanalysis is included; long-term stability adds €22k.', aBy: 'Jonas Albrecht', aDate: '2026-11-30', aFiles: [{name: 'Stability quote.pdf', size: '90 KB'}]}]},
         {id: 's4', requestId: 'r1', vendorId: 'o3', submitted: '2026-11-28', by: 'Sofie Claes',
-          answers: {k1: 'Standard sentinel design with a 14-day review.', k2: 'One.', k3: 'Dr P. Maes (PI). CV to follow.', k4: '20 May 2027', k5: 'FAMHP 2024: three minor findings.',
-            k6: {d1: [50000, 'Ethics and CTIS €50k'], d2: [1510000, 'Start-up €150k · conduct €1.2M · pass-through €90k · close-out €70k'], d3: [null, 'Not offered'], d4: [160000, 'Medical writing €160k']}},
-          files: [], clarifications: [], followups: []},
-        {id: 's5', requestId: 'r1', vendorId: 'o5', draft: {k1: 'Sentinel dosing in every cohort; 7-day review.', k4: '15 Apr 2027'}, started: '2026-11-23',
-          clarifications: [{id: 'q-d', question: 'k2', q: 'May we propose our partner unit in Lisbon for the MAD part?', by: 'Lucía Ferrer', date: '2026-11-29'}],
+          answers: {k1: '48 beds in Antwerp.', k2: 4, k3: 'Standard sentinel design with a 14-day review.', k4: 30, k5: 'Our own unit', k6: 'Dr P. Maes (PI). Project manager to be confirmed.', k8: '2027-05-20', k10: 'No', k11: 'FAMHP 2024: three minor findings.',
+            k12: {d1: [50000, 'Ethics and CTIS €50k'], d2: [1510000, 'Start-up €150k · conduct €1.2M · pass-through €90k · close-out €70k'], d3: [null, 'Not offered'], d4: [160000, 'Medical writing €160k']},
+            k13: ['Clinical conduct and safety reporting']},
+          files: {k12: [{name: 'Halden price sheet.pdf', size: '120 KB'}], extra: []}, vendorQuestions: [], followups: []},
+        {id: 's5', requestId: 'r1', vendorId: 'o5', started: '2026-11-23', draft: {k3: 'Sentinel dosing in every cohort; 7-day review.', k8: '2027-04-15'}, files: {},
+          vendorQuestions: [{id: 'vq4', q: 'May we propose our partner unit in Lisbon for the MAD part?', by: 'Lucía Ferrer', date: '2026-11-29', files: [{name: 'Lisbon unit profile.pdf', size: '800 KB'}]}],
           followups: []},
       ],
       assessments: {
-        s1: {c1: ['Strong', 'Sentinel dosing in every cohort; overlap confirmed in follow-up.', 'Alex Example', '2026-11-30'], c2: ['Strong', '', 'Alex Example', '2026-11-30'], c3: ['Strong', 'Dosing 2 Apr 2027, inside the target.', 'Claude', '2026-11-30'], c4: ['Viable', 'Two minor findings in 2022, closed.', 'Alex Example', '2026-11-30'], c5: ['Viable', '€2.44M in total; bioanalysis €385k.', 'Claude', '2026-11-30']},
-        s2: {c1: ['Needs clarification', 'Sentinel dosing only for the first three cohorts.', 'Alex Example', '2026-11-27'], c2: ['Viable', '', 'Priya Example', '2026-11-27'], c3: ['Weak', 'Dosing 28 Apr 2027 misses the 15 Apr target.', 'Claude', '2026-11-30'], c5: ['Strong', 'Lowest complete total, €2.34M.', 'Claude', '2026-11-30']},
-        s3: {c1: ['Strong', '', 'Alex Example', '2026-11-29'], c3: ['Strong', 'Dosing 9 Apr 2027.', 'Claude', '2026-11-30'], c4: ['Needs clarification', 'Ask for evidence the 2025 major finding is closed.', 'Alex Example', '2026-11-29'], c5: ['Viable', '€2.59M in total.', 'Claude', '2026-11-30']},
+        s1: {c1: ['Strong', 'Sentinel dosing in every cohort; overlap capacity confirmed in follow-up.', 'Alex Example', '2026-11-30'], c2: ['Strong', 'PI has led six FIH studies; PM experienced with SAD/MAD.', 'Alex Example', '2026-11-30'], c3: ['Strong', 'First dosing 2 Apr 2027, inside the target.', 'Alex Example', '2026-11-30'], c4: ['Viable', 'Two minor findings in 2022, closed.', 'Alex Example', '2026-11-30'], c5: ['Viable', '€2.44M in total; bioanalysis €385k is within the limit.', 'Claude', '2026-11-30']},
+        s2: {c1: ['Needs clarification', 'Sentinel dosing only for the first three cohorts.', 'Alex Example', '2026-11-27'], c2: ['Viable', 'Experienced PI; PM new to FIH.', 'Priya Example', '2026-11-27'], c3: ['Weak', 'First dosing 28 Apr 2027 misses the 15 Apr target.', 'Alex Example', '2026-11-30'], c5: ['Strong', 'Lowest complete total, €2.34M.', 'Alex Example', '2026-11-30']},
+        s3: {c1: ['Strong', 'Adaptive cohort sizes with sentinel dosing throughout.', 'Alex Example', '2026-11-29'], c3: ['Strong', 'First dosing 9 Apr 2027.', 'Alex Example', '2026-11-29'], c4: ['Needs clarification', 'Ask for evidence the 2025 major finding is closed.', 'Alex Example', '2026-11-29'], c5: ['Viable', '€2.59M in total, near the top of the budget.', 'Alex Example', '2026-11-29']},
+      },
+      verdicts: {
+        s1: ['Strong', 'Complete response, best fit on approach, team and timeline; price within budget.', 'Alex Example', '2026-11-30'],
+        s2: ['Viable', 'Cheapest, but timeline misses the target and the approach needs clarification.', 'Alex Example', '2026-11-30'],
       },
       views: [
         {id: 'v1', title: 'Price by deliverable', by: 'Claude', date: '2026-11-30', kind: 'Chart', summary: 'Submitted totals for each deliverable, by vendor.'},
@@ -179,23 +202,24 @@ window.OUTSOURCE_FIXTURE = {
       name: 'Central laboratory for EX-101',
       description: 'Safety labs and kit logistics for the EX-101 Phase I study.',
       owner: 'Priya Example', status: 'Awarded', template: 'Central laboratory services',
-      scope: {summary: 'Safety laboratory testing, kit build and sample logistics for one EU site.', geography: 'EU', timeline: 'Kits on site by 1 Apr 2027', pricing: 'one',
+      scope: {summary: 'Safety laboratory testing, kit build and sample logistics for one EU site.', geography: 'EU', milestones: [{text: 'Kits on site', date: '2027-04-01'}], pricing: 'one',
         deliverables: [{id: 'd1', text: 'Kit build and logistics', level: 'Required'}, {id: 'd2', text: 'Safety laboratory panels', level: 'Required'}, {id: 'd3', text: 'Data transfer to the study database', level: 'Optional'}],
         qualifications: [{id: 'q1', text: 'ISO 15189 accredited', level: 'Required'}],
-        criteria: [{id: 'c1', text: 'Turnaround time', hint: ''}, {id: 'c2', text: 'Price', hint: ''}],
+        criteria: [{id: 'c1', text: 'Turnaround time'}, {id: 'c2', text: 'Price'}],
         assumptions: '', notes: [{by: 'Priya Example', date: '2026-11-02', text: 'Budget up to €180k.'}]},
       vendors: [
         {id: 'o9', name: 'Solent Labs', country: 'GB', hq: 'Southampton, UK', services: 'Central laboratory', stage: 'Selected', rank: 1, contacts: [{id: 'c10', name: 'Owen Price', title: 'Commercial Lead', email: 'owen.price@solent.example'}], fit: {q1: ['Meets', 'Response · certificate attached']}, comments: []},
         {id: 'o4', name: 'Corvid Bioservices', country: 'PL', hq: 'Kraków, Poland', services: 'Central laboratory', stage: 'Not selected', rank: 2, contacts: [{id: 'c6', name: 'Marek Nowicki', title: 'Account Director', email: 'm.nowicki@corvid.example'}], fit: {q1: ['Meets', 'TrialAgents Intel']}, comments: []},
       ],
-      requests: [{id: 'r1', title: 'Laboratory quote', created: '2026-11-03', weeks: 2, instructions: '', shared: ['Summary', 'Deliverables'], attachments: [],
-        questions: [{id: 'l1', section: 'Service', text: 'Confirm turnaround time for safety panels.', type: 'Text'}, {id: 'l2', section: 'Pricing', text: 'Total price, with a cost breakdown.', type: 'Pricing'}],
+      requests: [{id: 'r1', title: 'Laboratory quote', created: '2026-11-03', weeks: 2, instructions: '', attachments: [],
+        sections: [{id: 'sa', name: 'Service', questions: [{id: 'l1', type: 'number', text: 'Turnaround time for safety panels.', min: 1, max: 96, unit: 'hours', required: true}]}, {id: 'sb', name: 'Pricing', questions: [{id: 'l2', type: 'pricing', text: 'Total price, with a cost breakdown.', per: 'total', required: true}]}],
         recipients: [{vendorId: 'o9', to: ['c10'], sent: '2026-11-03', opened: '2026-11-03'}, {vendorId: 'o4', to: ['c6'], sent: '2026-11-03', opened: '2026-11-04'}]}],
       responses: [
-        {id: 's1', requestId: 'r1', vendorId: 'o9', submitted: '2026-11-12', by: 'Owen Price', answers: {l1: 'Same day for samples received before 14:00.', l2: {all: [148000, 'Kits €42k · panels €88k · logistics €18k']}}, files: [], clarifications: [], followups: []},
-        {id: 's2', requestId: 'r1', vendorId: 'o4', submitted: '2026-11-13', by: 'Marek Nowicki', answers: {l1: 'Within 48 hours.', l2: {all: [139000, 'Kits €38k · panels €84k · logistics €17k']}}, files: [], clarifications: [], followups: []},
+        {id: 's1', requestId: 'r1', vendorId: 'o9', submitted: '2026-11-12', by: 'Owen Price', answers: {l1: 8, l2: {all: [148000, 'Kits €42k · panels €88k · logistics €18k']}}, files: {extra: []}, vendorQuestions: [], followups: []},
+        {id: 's2', requestId: 'r1', vendorId: 'o4', submitted: '2026-11-13', by: 'Marek Nowicki', answers: {l1: 48, l2: {all: [139000, 'Kits €38k · panels €84k · logistics €17k']}}, files: {extra: []}, vendorQuestions: [], followups: []},
       ],
-      assessments: {s1: {c1: ['Strong', 'Same-day results.', 'Priya Example', '2026-11-18'], c2: ['Viable', '€148k', 'Priya Example', '2026-11-18']}, s2: {c1: ['Viable', '48 hours.', 'Priya Example', '2026-11-18'], c2: ['Strong', '€139k', 'Priya Example', '2026-11-18']}},
+      assessments: {s1: {c1: ['Strong', 'Same-day results.', 'Priya Example', '2026-11-18'], c2: ['Viable', '€148k, within budget.', 'Priya Example', '2026-11-18']}, s2: {c1: ['Viable', '48 hours.', 'Priya Example', '2026-11-18'], c2: ['Strong', '€139k, the lowest.', 'Priya Example', '2026-11-18']}},
+      verdicts: {s1: ['Strong', 'Same-day turnaround outweighs a 7% higher price.', 'Priya Example', '2026-11-18'], s2: ['Viable', '', 'Priya Example', '2026-11-18']},
       award: {vendorId: 'o9', responseId: 's1', rationale: 'Same-day turnaround and courier to the site; price difference within 7%.', approver: 'Head of Clinical Operations', date: '2026-11-20',
         notices: {o9: ['Award', '2026-11-21'], o4: ['Non-selection', '2026-11-21']},
         onboarding: [['Award and non-selection notices sent', true, '2026-11-21'], ['Contract and quality agreement executed', true, '2026-11-28'], ['Vendor set up in finance system', false, ''], ['Kick-off meeting', false, '2026-12-10'], ['Data transfer agreement', false, ''], ['Hand off to the study team in TrialAgents Pipeline', false, '']]},
@@ -203,8 +227,8 @@ window.OUTSOURCE_FIXTURE = {
     },
     {
       id: 'p3', created: '2026-11-27', name: 'Fill-finish partner for EX-101 drug product', description: 'Sterile fill-finish for clinical supply.', owner: 'Alex Example', status: 'Scoping', template: '',
-      scope: {summary: '', geography: '', timeline: '', pricing: 'one', deliverables: [], qualifications: [], criteria: [], assumptions: '', notes: []},
-      vendors: [], requests: [], responses: [], assessments: {}, views: [],
+      scope: {summary: '', geography: '', milestones: [], pricing: 'one', deliverables: [], qualifications: [], criteria: [], assumptions: '', notes: []},
+      vendors: [], requests: [], responses: [], assessments: {}, verdicts: {}, views: [],
     },
   ],
 };
