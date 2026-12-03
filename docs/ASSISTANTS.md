@@ -1,6 +1,6 @@
 # Outsource in Claude and ChatGPT: plugin scope
 
-Status: scoped and agreed, 3 Dec 2026. Steps 1 (server) and 2 (MCP server, `mcp/`, tested in `tests/mcp.test.mjs`) are built. Claude end to end first; ChatGPT then reuses the same server.
+Status: scoped and agreed, 3 Dec 2026. Steps 1 (server), 2 (MCP server, `mcp/`, `tests/mcp.test.mjs`) and 3 (Claude panel, `app/web/claude.js` → `dist/outsource-claude.html`, `tests/claude-widget.test.mjs`) are built. Claude end to end first; ChatGPT then reuses the same server.
 
 ## What the user gets
 

@@ -1,9 +1,11 @@
 // Builds the production web app into dist/:
-//   dist/outsource.html  the page served at https://outsource.trialagents.com/ and /r/<token>
-//   dist/outsource.js    the script it loads from /outsource-assets/outsource.js
+//   dist/outsource.html         the page served at https://outsource.trialagents.com/ and /r/<token>
+//   dist/outsource.js           the script it loads from /outsource-assets/outsource.js
+//   dist/outsource-claude.html  the same app as one self-contained MCP App view for Claude (app/web/claude.js)
 // The page has no inline script, so the app route can serve it with script-src 'self'.
 // Styles and the header are the prototype's vendored Pipeline shell and Intel workspace styles.
 import {readFile, writeFile, mkdir} from 'node:fs/promises'
+import {build} from 'esbuild'
 const here = p => new URL(p, import.meta.url)
 const read = p => readFile(here(p), 'utf8')
 const dataUri = async p => 'data:image/png;base64,' + (await readFile(here(p))).toString('base64')
@@ -20,7 +22,12 @@ const html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
 if (/<script(?![^>]*\ssrc=)/i.test(html)) throw new Error('The page must not contain inline scripts')
 const js = '// TrialAgents Outsource web app. Built by scripts/build.mjs from app/shared/emails.js, app/shared/views.js, app/web/client.js and app/web/app.js.\n' +
   'window.OUTSOURCE_MARKS=' + JSON.stringify({ChatGPT: mark(chatgpt), Claude: mark(claude)}) + ';\n' + [emails, views, client, app].join('\n;\n') + '\n'
+// Claude: the page with its scripts inline (an MCP App view is one HTML document and loads nothing), the host bridge first.
+const bridge = (await build({entryPoints: [here('../app/web/claude.js').pathname], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, legalComments: 'none'})).outputFiles[0].text
+const inline = code => '<script>' + code.replace(/<\/script/gi, '<\\/script') + '</script>'
+const claudeHtml = html.replace('<script src="/outsource-assets/outsource.js" defer></script>', () => inline(bridge) + inline(js))
 await mkdir(here('../dist/'), {recursive: true})
+await writeFile(here('../dist/outsource-claude.html'), claudeHtml)
 await writeFile(here('../dist/outsource.html'), html)
 await writeFile(here('../dist/outsource.js'), js)
-console.log('dist/outsource.html', Math.round(html.length / 1024) + ' KB · dist/outsource.js', Math.round(js.length / 1024) + ' KB')
+console.log('dist/outsource.html', Math.round(html.length / 1024) + ' KB · dist/outsource.js', Math.round(js.length / 1024) + ' KB · dist/outsource-claude.html', Math.round(claudeHtml.length / 1024) + ' KB')

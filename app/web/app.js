@@ -21,7 +21,7 @@ const plural = (n, w, ws) => n + ' ' + (n === 1 ? w : (ws || w + 's'));
 const icon = (d, sw) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.7) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"></path></svg>';
 const i15 = d => '<svg aria-hidden="true" fill="none" height="15" viewBox="0 0 24 24" width="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="' + d + '"></path></svg>';
 const I = {
-  projects: 'M3 6h6l2 2h10v11H3z', overview: 'M3 4h7v16H3z M14 4h7v6h-7z M14 14h7v6h-7z', scope: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7m-7 4h5',
+  external: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6', projects: 'M3 6h6l2 2h10v11H3z', overview: 'M3 4h7v16H3z M14 4h7v6h-7z M14 14h7v6h-7z', scope: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7m-7 4h5',
   mail: 'M3 5h18v14H3z M3 6l9 7 9-7',
   vendors: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 10h1m4 0h1M9 14h1m4 0h1', requests: 'M22 2 11 13 M22 2l-7 20-4-9-9-4z',
   responses: 'M3 13h5l2 3h4l2-3h5 M5 5h14l2 8v6H3v-6z', assessment: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
@@ -44,6 +44,9 @@ const KIND = {request: ['#3354ac', 'requests'], response: ['#14644e', 'responses
   award: ['#14644e', 'award'], milestone: ['#536478', 'flag'], meeting: ['#536478', 'calendar'], vendor: ['#536478', 'vendors']};
 const SEG_COLOR = {Longlist: '#a3b1bf', Shortlist: '#6f95c9', 'Finalist': '#3354ac', 'On hold': '#e0a72e', Selected: '#2f8a64', 'Not selected': '#c8553f'};
 const A = window.OUTSOURCE_MARKS || {ChatGPT: '', Claude: ''};
+// Inside Claude (app/web/claude.js sets this): one Open app link instead of the assistant links, Ask Claude sends a
+// message into the chat, and checkout, the billing portal and other workspaces open through the host.
+const HOST = window.outsourceHost || null;
 const PAGES = [['overview', 'Overview'], ['scope', 'Scope'], ['vendors', 'Vendors'], ['requests', 'Requests'], ['assessment', 'Assessment']];
 const SEGMENTS = ['Longlist', 'Shortlist', 'Finalist', 'On hold', 'Selected', 'Not selected'];
 const RATINGS = ['Strong', 'Viable', 'Weak', 'Needs clarification'];
@@ -188,8 +191,8 @@ const segDot = sg => '<i class="seg-dot" style="--s:' + SEG_COLOR[sg] + '"></i>'
 const segSelect = (v, attr) => '<select class="stage-select seg" style="--s:' + SEG_COLOR[v.segment] + '" ' + attr + '="' + v.id + '" aria-label="Segment for ' + E(v.name) + '">' + SEGMENTS.map(sg => '<option' + (v.segment === sg ? ' selected' : '') + '>' + sg + '</option>').join('') + '</select>';
 const meter = (pct, color) => '<span class="meter"><i style="width:' + Math.round(pct) + '%' + (color ? ';background:' + color : '') + '"></i></span>';
 function notify(msg) { const n = $('#notice'); n.textContent = msg; clearTimeout(notify.t); notify.t = setTimeout(() => n.textContent = '', 2800); }
-const assistantButton = (name, verb, kind) => '<button type="button" class="assistant-link" data-handoff="' + name + '" data-kind="' + E(kind || '') + '">' + (A[name] || '') + '<span>' + E(verb) + ' ' + name + '</span></button>';
-const assistants = (verb, kind) => '<div class="assistant-actions">' + assistantButton('ChatGPT', verb, kind) + assistantButton('Claude', verb, kind) + '</div>';
+const assistantButton = (name, verb, kind) => HOST ? '<button type="button" class="assistant-link" data-handoff="' + HOST.assistant + '" data-kind="' + E(kind || '') + '">' + (A[HOST.assistant] || '') + '<span>Ask ' + HOST.assistant + '</span></button>' : '<button type="button" class="assistant-link" data-handoff="' + name + '" data-kind="' + E(kind || '') + '">' + (A[name] || '') + '<span>' + E(verb) + ' ' + name + '</span></button>';
+const assistants = (verb, kind) => '<div class="assistant-actions">' + (HOST ? assistantButton(HOST.assistant, 'Ask', kind) : assistantButton('ChatGPT', verb, kind) + assistantButton('Claude', verb, kind)) + '</div>';
 const panel = (heading, body, cls = '') => '<section class="panel' + (cls ? ' ' + cls : '') + '">' + (heading ? '<h2>' + heading + '</h2>' : '') + body + '</section>';
 const table = (heads, rows, cls = '') => '<div class="scroll"><table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' + heads.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
 const intel = html => '<div class="intel-app root combined-workspace combined-extension-surface project-scope">' + html + '</div>';
@@ -262,8 +265,18 @@ function renderHeader() {
   const nav = root.querySelector('.assistant-actions');
   nav.innerHTML = S.surface === 'supplier'
     ? (S.preview ? '' : (VX ? '<span style="color:#d8e6dd;font-size:14px">' + E(VX.contact.name) + ' · ' + E(VX.vendor) + '</span>' : '') + '<button type="button" class="assistant-link" data-sup-signout>Sign out</button>')
+    : HOST ? '<a class="assistant-link" href="#" data-open-app style="white-space:nowrap">' + icon(I.external, 2).replace('<svg ', '<svg class="assistant-mark" width="18" height="18" ') + '<span>Open app</span></a>'
     : ['ChatGPT', 'Claude'].map(n => '<a class="assistant-link" href="#" data-handoff="' + n + '">' + (A[n] || '') + '<span>Open in ' + n + '</span></a>').join('');
-  nav.onclick = e => { const b = e.target.closest('[data-handoff],[data-sup-signout]'); if (!b) return; e.preventDefault(); if (b.dataset.supSignout != null) C.signOut(); else handoff(b.dataset.handoff, ''); };
+  nav.onclick = e => { const b = e.target.closest('[data-handoff],[data-sup-signout],[data-open-app]'); if (!b) return; e.preventDefault(); if (b.dataset.openApp != null) HOST.openLink(appUrl()); else if (b.dataset.supSignout != null) C.signOut(); else handoff(b.dataset.handoff, ''); };
+}
+// The screen as an in-app link (see fromHash), so Open app lands where the user is.
+function currentHash() {
+  if (S.view === 'settings') return 'settings/' + S.settingsTab;
+  if (S.view === 'projects' || !S.projectId) return 'projects';
+  const tail = S.view === 'requests' ? S.reqId || S.building : S.view === 'responses' ? S.respId : S.view === 'assessment' && S.atab === 'Custom views' ? 'views' + (S.viewId ? '/' + S.viewId : '') : '';
+  return [S.projectId, S.view, tail].filter(Boolean).join('/');
+}
+function appUrl() { return 'https://outsource.trialagents.com/?workspace=' + encodeURIComponent(D.workspace) + '#' + currentHash();
 }
 function renderRail() {
   const p = P();
@@ -378,6 +391,7 @@ function vendorDrawer(vid) {
     '<details open><summary>Contacts · ' + v.contacts.length + '</summary>' + v.contacts.map(c => '<div class="contact-line"><span>' + E(c.name) + '<small>' + E(c.title) + '</small></span><span>' + E(c.email) + '</span></div>').join('') + '<div class="inline-add"><button type="button" data-add-contact="' + vid + '">＋ Add contact</button></div></details>' +
     '<details open><summary>Comments</summary>' + comments + '<div class="inline-add"><input placeholder="Add a comment" id="new-comment"><button type="button" data-comment="' + vid + '">Add</button></div></details>' +
     '<details open><summary>Communication log</summary>' + (logRows || '<p class="muted">Nothing yet.</p>') + '<div class="inline-add log-add"><input type="date" id="log-date" value="' + D.today + '" aria-label="Date"><select id="log-kind" aria-label="Kind"><option>Scheduled</option><option>Meeting</option><option>Call</option><option>Received</option><option>Note</option></select><input id="log-text" placeholder="e.g. Bid defence meeting"><button type="button" data-log="' + vid + '">Add</button></div></details>', '');
+  $('#drawer').dataset.vendor = vid;
 }
 
 /* ---------- Requests: a list of requests (vendors are managed on Vendors) ---------- */
@@ -780,7 +794,7 @@ function emailPreview(key, vid, rid) {
 
 /* ---------- Drawers ---------- */
 function drawer(heading, body, actions) {
-  const d = $('#drawer');
+  const d = $('#drawer'); d.dataset.vendor = '';
   d.innerHTML = '<div class="grip"></div><form id="editform"><div class="line"><h2>' + heading + '</h2><button type="button" data-close aria-label="Close">✕</button></div>' + body + (actions ? '<div class="save"><button type="button" class="cancel" data-close>Cancel</button>' + actions + '</div>' : '') + '</form>';
   if (!d.open) d.showModal();
 }
@@ -816,12 +830,13 @@ function planGate(what) {
 function handoff(name, kind) {
   const p = P();
   const prompts = {
-    vendors: 'Using TrialAgents Intel, suggest vendors for “' + p.name + '”. Check each against the scope’s qualifications, cite the source for every check and mark gaps Unknown. Add them to Vendors on the longlist for my review.',
+    vendors: 'Suggest vendors for “' + p.name + '”, using the TrialAgents CRO directory where it covers the scope and other sources for the rest. Check each against the scope’s qualifications, cite the source for every check and mark gaps Unknown. Add them to Vendors on the longlist for my review.',
     scope: 'Review the scope for “' + p.name + '” and draft missing milestones, deliverables, qualifications and assessment criteria. Save it as a draft for my review.',
     assess: 'Draft ratings for the responses in “' + p.name + '” against the scope’s criteria, each with a one-line comment. Leave ratings I have already made unchanged; I will review yours.',
     view: 'Create a custom view for “' + p.name + '” and save it to the project.',
     request: 'Draft a request for “' + p.name + '” using the request schema: sections of typed questions (text, number with range, date, choose one or several, yes/no, file, pricing). Save it as a draft for my review; do not send it.',
   };
+  if (HOST) return HOST.ask(prompts[kind] || 'Help me with “' + p.name + '” in TrialAgents Outsource.');
   drawer('Continue in ' + (name || 'an assistant'), '<p style="font-size:14px">Copy this request into ' + (name || 'ChatGPT or Claude') + ' with TrialAgents connected. What it drafts or rates comes back here under its name for your review. Nothing is sent to vendors without your confirmation.</p><label class="field">Prepared request<textarea rows="6">' + E(prompts[kind] || 'Open TrialAgents Outsource for “' + p.name + '”.') + '</textarea></label>', '<button type="button" class="primary" data-copy>Copy</button>');
 }
 // From a request: choose vendors. From a vendor (only): choose which request to send it.
@@ -931,7 +946,7 @@ document.addEventListener('click', e => {
 async function onClick(t, d) {
   const p = P();
   // Anything that emails a vendor needs Premium or Business.
-  const gate = {sendVendor: 'Requests are sent', send: 'Requests are sent', message: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', followup: 'Follow-ups are sent', answer: 'Answers to vendor questions are sent', confirmSend: 'Requests are sent', sendNotice: 'Award and outcome notices are sent'};
+  const gate = {sendVendor: 'Requests are sent', send: 'Requests are sent', message: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', followup: 'Follow-ups are sent', answer: 'Answers to vendor questions are sent', confirmSend: 'Requests are sent', sendMessage: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', sendNotice: 'Award and outcome notices are sent'};
   const gated = Object.keys(gate).find(k => d[k] != null);
   if (gated && p?.example) return exampleGate(p);
   if (gated && !canSend()) return planGate(gate[gated] + ' from Premium or Business.');
@@ -982,8 +997,8 @@ async function onClick(t, d) {
   if (d.afReset != null) { S.af = {segment: '', show: '', verdict: ''}; return render(); }
   if (d.settingsSection) return go({settingsTab: d.settingsSection});
   if (d.settingsGo) { closeDrawer(); return go({view: 'settings', settingsTab: d.settingsGo}); }
-  if (d.plan) { if (D.role !== 'owner') return notify('Only the workspace owner changes the plan'); return act(t, async () => { const {url} = await C.query('billing.checkout', {plan: d.plan.toLowerCase()}); location.assign(url); }); }
-  if (d.billingPortal != null) return act(t, async () => { const {url} = await C.query('billing.portal'); location.assign(url); });
+  if (d.plan) { if (D.role !== 'owner') return notify('Only the workspace owner changes the plan'); return act(t, async () => { const {url} = await C.query('billing.checkout', {plan: d.plan.toLowerCase()}); HOST ? HOST.openLink(url) : location.assign(url); }); }
+  if (d.billingPortal != null) return act(t, async () => { const {url} = await C.query('billing.portal'); HOST ? HOST.openLink(url) : location.assign(url); });
   if (d.logsMore != null) return loadLogs(true);
   if (d.revoke) return act(t, async () => { await C.write('team.revoke', {id: d.revoke}); await C.team(); render(); }, 'Invitation revoked');
   if (d.returnApp != null) { const back = S.returnTo || {view: 'requests'}; S.surface = 'sponsor'; S.preview = false; S.returnTo = null; return go(back); }
@@ -1117,7 +1132,7 @@ document.addEventListener('change', e => {
     return;
   }
   const p = P();
-  if (d.workspace) { location.assign('/?workspace=' + encodeURIComponent(t.value)); return; }
+  if (d.workspace) { if (HOST) return act(null, () => navigate({workspace: t.value, hash: 'projects'})); location.assign('/?workspace=' + encodeURIComponent(t.value)); return; }
   if (d.vf && t.tagName === 'SELECT') { S.vf[d.vf] = t.value; return render(); }
   if (d.segment) {
     const v = V(p, d.segment), target = t.value;
@@ -1173,8 +1188,8 @@ $('#drawer').addEventListener('click', e => { if (e.target === $('#drawer')) clo
 
 // In-app links, e.g. #<project>/overview, #<project>/vendors/<vendor>, #<project>/requests/<request>,
 // #<project>/responses/<vendor>, #<project>/assessment, #projects, #settings/Billing.
-function fromHash() {
-  const [a, b, c, x] = decodeURIComponent(location.hash.slice(1)).split('/');
+function fromHash(h = decodeURIComponent(location.hash.slice(1))) {
+  const [a, b, c, x] = h.split('/');
   if (!a || S.surface === 'supplier') return;
   closeDrawer();
   if (a === 'projects') { S.view = a; return; }
@@ -1187,6 +1202,47 @@ function fromHash() {
   if (S.view === 'vendors' && c) setTimeout(() => V(P(), c) && vendorDrawer(c));
 }
 window.addEventListener('hashchange', () => { fromHash(); render(); });
+
+/* ---------- Assistant panel ---------- */
+// Where a tool result points: another workspace, a screen (an in-app link, as fromHash reads) and a send drawer
+// with the assistant's draft.
+async function navigate(t) {
+  if (!D) return;
+  if (t.workspace && t.workspace !== D.workspace) { D = await C.load(t.workspace); Object.assign(S, {projectId: D.projects[0]?.id || null, view: 'projects'}); }
+  else if (t.refresh) await refresh(false);
+  if (t.hash) fromHash(t.hash);
+  render();
+  if (t.drawer) openDraft(t.drawer);
+}
+// Reload the records after changes made in the chat, keeping the screen.
+async function refresh(draw = true) {
+  D = await C.load(D.workspace);
+  if (S.projectId && !D.projects.some(p => p.id === S.projectId)) Object.assign(S, {projectId: D.projects[0]?.id || null, view: 'projects'});
+  if (draw) render();
+}
+function openDraft(x) {
+  const p = P(); if (!p) return;
+  const fill = (sel, text) => { const el = $(sel); if (el && text) { el.value = text; el.focus(); } };
+  const rec = x.vendor && recipientOf(p, x.vendor);
+  if (x.kind === 'send_request' && R(p, x.request)) { sendDrawer(x.request, x.vendors || []); fill('#send-msg', x.message); }
+  else if ((x.kind === 'remind' || x.kind === 'resend') && rec) { messageDrawer(x.kind, rec.r.id, x.vendor); fill('#msg-body', x.message); }
+  else if (x.kind === 'award_notice' && rec) { outcomeDrawer(x.vendor, p.award?.vendorId === x.vendor ? 'Selected' : 'Not selected', true); fill('#msg-body', x.message); }
+  else if (x.kind === 'answer_question') fill('#ans-' + x.question, x.message);
+  else if (x.kind === 'send_followup') fill('#new-followup', x.message);
+}
+// What the user is looking at, for the assistant: project, screen, selection, filters and an open drawer's draft.
+function screen() {
+  if (!D) return {loading: true};
+  const p = P(), dr = $('#drawer'), fields = {};
+  if (dr.open) for (const e of dr.querySelectorAll('textarea[id],input[id],select[id]')) fields[e.id] = e.type === 'checkbox' ? e.checked : e.value;
+  for (const e of $$('#app textarea[id]')) if (e.value) fields[e.id] = e.value;
+  return {workspace: D.workspace, project: p ? {id: p.id, name: p.name, example: p.example || undefined} : null, screen: S.view, link: currentHash(),
+    request: S.view === 'requests' ? S.reqId || S.building || null : null, response_vendor: S.view === 'responses' ? S.respId : null,
+    assessment: S.view === 'assessment' ? {tab: S.atab, view: S.viewId || null} : undefined, vendor_filters: S.view === 'vendors' ? S.vf : undefined,
+    open_vendor: dr.open && dr.dataset.vendor || null,
+    drawer: dr.open ? {title: dr.querySelector('h2')?.textContent || '', ticked_vendors: $$('[data-send-v]:checked').map(e => e.dataset.sendV), ticked_contacts: $$('[data-send-c]:checked').map(e => e.dataset.sendC)} : null,
+    text: Object.keys(fields).length ? fields : undefined};
+}
 
 /* ---------- Start ---------- */
 // Sponsors open https://outsource.trialagents.com/ (links in emails add ?workspace, ?project and
@@ -1201,6 +1257,7 @@ if (token) {
 } else {
   try {
     let workspace = params.get('workspace');
+    if (HOST) workspace = (await HOST.start)?.workspace || null;
     if (params.get('invite')) { workspace = (await C.accept(params.get('invite'))).workspace; notify('Welcome to the team'); }
     D = await C.load(workspace);
   } catch (e) {
@@ -1212,10 +1269,13 @@ if (token) {
   else if (!S.projectId) S.view = 'projects';
   const openVendor = params.get('project') && params.get('vendor');
   if (openVendor) S.view = 'vendors';
-  history.replaceState(null, '', '/' + (D.workspaces.length > 1 && params.get('workspace') ? '?workspace=' + encodeURIComponent(D.workspace) : '') + location.hash);
-  fromHash();
-  render();
-  if (openVendor && V(P(), params.get('vendor'))) vendorDrawer(params.get('vendor'));
+  if (HOST) { const first = await HOST.start; fromHash(first?.hash || ''); render(); if (first?.drawer) openDraft(first.drawer); }
+  else {
+    history.replaceState(null, '', '/' + (D.workspaces.length > 1 && params.get('workspace') ? '?workspace=' + encodeURIComponent(D.workspace) : '') + location.hash);
+    fromHash();
+    render();
+    if (openVendor && V(P(), params.get('vendor'))) vendorDrawer(params.get('vendor'));
+  }
 }
-window.outsourcing = {S, get D() { return D; }, get VX() { return VX; }, render};
+window.outsourcing = {S, get D() { return D; }, get VX() { return VX; }, render, navigate, screen, refresh, currentHash};
 })();

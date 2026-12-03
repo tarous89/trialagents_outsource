@@ -54,14 +54,17 @@ const requestBody = z.object({
 }).describe('Follows the request schema: questions have id, type, text, required (default true), help; number: min, max, unit; scale: min, max, labels; date: min, max; single_choice: options (2+), display dropdown|radio; multi_choice: options; file: multiple; pricing: per deliverable|total and deliverables (scope deliverable ids). Ids are short keys, unique within the request.')
 
 // The panel the result shows: project, screen and the selected item, or a send drawer with a draft.
-export function link(w, {project: p, screen, id, tab} = {}) {
-  let hash = ''
-  if (screen === 'projects') hash = 'projects'
-  else if (screen === 'settings') hash = 'settings' + (tab ? '/' + tab : '')
-  else if (p) hash = [p, screen === 'views' ? 'assessment/views' : screen || 'overview', id].filter(Boolean).join('/')
+// The in-app link the web app routes by (fromHash in app/web/app.js): #<project>/<screen>/<id>, #projects, #settings/<tab>.
+export function hashFor({project: p, screen, id, tab} = {}) {
+  if (screen === 'projects') return 'projects'
+  if (screen === 'settings') return 'settings' + (tab ? '/' + tab : '')
+  return p ? [p, screen === 'views' ? 'assessment/views' : screen || 'overview', id].filter(Boolean).join('/') : ''
+}
+export function link(w, where = {}) {
+  const hash = hashFor(where)
   return origin + '/?workspace=' + w + (hash ? '#' + encodeURIComponent(hash).replaceAll('%2F', '/') : '')
 }
-const target = (w, where = {}) => ({workspace: w, ...where, url: link(w, where)})
+const target = (w, where = {}) => ({workspace: w, ...where, hash: hashFor(where), url: link(w, where)})
 
 const schemas = {
   open_outsource: z.strictObject({workspace, project: project.optional(), screen: z.enum(SCREENS).optional(),

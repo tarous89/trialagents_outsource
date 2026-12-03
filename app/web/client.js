@@ -25,6 +25,9 @@ const TEMPLATES = [
 
 class ApiError extends Error { constructor(status, message) { super(message); this.status = status } }
 async function post(path, body) {
+  // Inside Claude, requests run through the panel's own tool on the MCP connection (app/web/claude.js).
+  const T = window.outsourceTransport
+  if (T) { try { return await T(body) } catch (e) { throw new ApiError(e.status ?? 0, e.message || 'Something went wrong. Try again.') } }
   let res
   try { res = await fetch(path, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}) }
   catch { throw new ApiError(0, 'You appear to be offline. Try again.') }
@@ -34,6 +37,7 @@ async function post(path, body) {
   return data
 }
 function signIn() {
+  if (window.outsourceTransport) return
   const back = location.pathname + location.search
   // Vendors usually arrive without an account; sponsors usually have one.
   location.assign('/auth?mode=' + (back.startsWith('/r/') ? 'signup' : 'login') + '&outsource=1' + (back !== '/' ? '&return=' + encodeURIComponent(back) : ''))
