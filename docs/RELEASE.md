@@ -13,8 +13,12 @@ Outsource runs inside the Intel web service on Render, as Pipeline (pipeline.tri
 | Worker | `scripts/outsource-worker.mjs`, started by `scripts/start-render.mjs`: applies `schema.sql` under an advisory lock, then sends due email every 15 s | `integration/intel-app/worker.mjs` |
 | Billing | The Stripe webhook route hands events with `outsource_workspace` metadata to Outsource | `host.patch` |
 | Sign-in | `/auth` on the Outsource host returns to the app or to the vendor's `/r/<token>` | `host.patch` |
+| Claude MCP | `app/outsource/claude/route.ts` (MCP, stateless) and `app/.well-known/oauth-protected-resource/outsource/claude/route.ts`, on `app/lib/outsource/mcp/` | `mcp/`, `integration/intel-app/app/` |
+| Claude OAuth | The audience `https://mcp.trialagents.com/outsource/claude` in OAuth validation and the account lock, and Outsource wording on the consent page | `host.patch` |
+| Claude view | `public/outsource-assets/outsource-claude.html`: the whole web app in one document, served as the MCP App resource | `npm run build` → `dist/` |
+| `mcp.trialagents.com` | In `intel_mcp`, `OutsourceIngress` forwards `/outsource/...` and its discovery paths to the web service, as `CtisIngress` does | `integration/shared-mcp/` |
 
-Outsource is on by default, as CTIS is; `OUTSOURCE_ENABLED=false` turns off the page, the API, the worker and the webhook branch.
+Outsource is on by default, as CTIS is; `OUTSOURCE_ENABLED=false` turns off the page, the API, the worker, the webhook branch, the Claude endpoint and its OAuth audience.
 
 ## Staging a revision
 
@@ -27,6 +31,8 @@ npm run build && node scripts/stage-app.mjs /path/to/intel_agent_app
 ```
 
 Then commit in `intel_agent_app` and open its pull request. The stage script applies `host.patch` only if it is not already applied, replaces `app/lib/outsource/` and writes `SOURCE.md` with this repository's commit.
+
+The ingress changes only when `integration/shared-mcp/` does. Copy `outsource_ingress.py` to `intel_mcp/src/intel_mcp/` and `test_outsource_ingress.py` to `intel_mcp/tests/`; `bootstrap.py` wraps the app as `CtisIngress(OutsourceIngress(app))`. Deploy `intel_mcp` after the web service, so the forwarded paths exist.
 
 ## One-time setup
 
@@ -50,9 +56,26 @@ Then commit in `intel_agent_app` and open its pull request. The stage script app
 6. As the sponsor, answer the question, rate, and record the award with a notice ticked. Settings › Logs lists each step and every email sent.
 7. Resend the request from Vendors. The old link stops working.
 
+## Claude plugin
+
+The package is `plugins/claude/` (manifest, `.mcp.json` pointing at `https://mcp.trialagents.com/outsource/claude`, the `run-vendor-selection` skill, README) with the marketplace at `.claude-plugin/marketplace.json`. Check it with `claude plugin validate plugins/claude` and `claude plugin validate .`.
+
+Private test before listing it:
+
+1. In Claude (web or desktop), Settings › Connectors › Add custom connector: `https://mcp.trialagents.com/outsource/claude`. Sign in; the consent page names TrialAgents Outsource.
+2. Ask "Open my Outsource workspace". The panel opens beside the chat on the example project. Open app opens outsource.trialagents.com at the same screen.
+3. Open a vendor and ask "What is this vendor's status?". Claude reads the screen.
+4. On Assessment › Custom views, click Ask Claude; the request lands in the chat. Ask for a price comparison; the view is saved and verified.
+5. Ask Claude to add a vendor; it appears in the panel within a few seconds.
+6. Ask Claude to draft a reminder; the send drawer opens with the draft. Edit it; sending from the example project is refused.
+7. In your own project (paid plan, your own second email as the vendor), approve one email from Claude and check it arrives and is logged as Claude.
+
+In Claude Code: `/plugin install trialagents-outsource --marketplace tarous89/trialagents_outsource`.
+
 ## Known limits of this release
 
 - **Vendor sign-in does not prove the email yet.** Intel accounts are not email-verified today, so anyone who has a vendor's link could create an account with that vendor's address. Until Intel verifies email, the 192-bit link is what protects a request. Requiring `users.email_verified` for vendors is a small change once Intel sends verification emails.
 - **Files** are stored in Postgres, up to 8 MB each and 24 MB per call.
-- **Assistants** (MCP tools, ChatGPT and Claude plugins) are milestone 4. Until then, the "Open in ChatGPT / Claude" buttons prepare a prompt to copy.
-- **Custom views** and the weekly summary email are milestone 6.
+- **ChatGPT** is not connected yet (step 5 in `docs/ASSISTANTS.md`). On the website, "Open in ChatGPT / Claude" prepares a prompt to copy.
+- **Disconnecting Claude** is done in Claude's connector settings; Outsource Settings has no connect or disconnect button yet.
+- **The weekly summary email** is milestone 6.

@@ -1,0 +1,19 @@
+{
+  "name": "trialagents-outsource",
+  "owner": {
+    "name": "Atlas Consulting",
+    "email": "contact@trialagents.com",
+    "url": "https://trialagents.com"
+  },
+  "metadata": {
+    "description": "TrialAgents Outsource plugin for Claude: vendor selection for biotech sponsors, in a workspace beside the chat."
+  },
+  "plugins": [
+    {
+      "name": "trialagents-outsource",
+      "source": "./plugins/claude",
+      "description": "Run vendor selection for clinical trials from Claude: scope, vendor lists, proposal requests, responses, ratings and custom views in your TrialAgents Outsource workspace.",
+      "version": "0.1.0"
+    }
+  ]
+}
