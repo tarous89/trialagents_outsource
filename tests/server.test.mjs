@@ -7,6 +7,7 @@ import {outsource} from '../app/server/store.mjs'
 import {respond} from '../app/server/respond.mjs'
 import {deliverMail, resendSender} from '../app/server/mail.mjs'
 import {stripeBilling} from '../app/server/billing.mjs'
+import {index} from '../app/server/directory.mjs'
 
 const pg = new PGlite()
 const db = {transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))}
@@ -290,4 +291,59 @@ test('mail goes from the deployment sender with the organization display name', 
   await resendSender({apiKey: 'k', from: 'notify@trialagents.com', fetch})(mail)
   await resendSender({apiKey: 'k', fetch})(mail)
   assert.deepEqual(sent, ['"Example Bio via TrialAgents" <hello@trialagents.com>', '"Example Bio via TrialAgents" <notify@trialagents.com>', '"Example Bio via TrialAgents" <outsource@trialagents.com>'])
+})
+
+test('custom views: live queries, authored markup guardrails, versions and control state', async () => {
+  const u = {id: 'u:views', email: 'kim@example.com', firstName: 'Kim', lastName: 'Example'}
+  const ws = (await run(u, {op: 'bootstrap'})).workspace, ex = (await run(u, {op: 'bootstrap'})).projects[0].id
+  const call = (op, input, source) => run(u, {op, workspace: ws, requestId: randomUUID(), input: {project: ex, ...input}}, source)
+  const prep = await call('view.prepare')
+  assert.equal(prep.datasets.vendors.rows, 7); assert.equal(prep.datasets.prices.rows, 16); assert.match(prep.theme, /Inter/); assert.match(prep.procedure, /interactive/)
+  await assert.rejects(call('view.save', {view: {title: 'Bad', renderer: 'live', query: {dataset: 'prices', fields: ['price']}}}), /Unknown field "price".*amount/)
+  const live = await call('view.save', {view: {title: 'Price by deliverable', summary: 'Submitted prices', kind: 'Chart', renderer: 'live', query: {dataset: 'prices', group: 'vendor', sum: 'amount'}}}, 'Claude')
+  const read = await call('view.read', {view: live.id})
+  assert.deepEqual(read.data.groups.map(g => [g.key, g.sum]).sort(), [['ICON', 2540000], ['Medpace', 2135000]])
+  assert.equal(read.source, 'Claude')
+  await assert.rejects(call('view.save', {view: {title: 'X', renderer: 'static', presentation: '<p>Hi</p><script>alert(1)</script>'}}), /scripts/)
+  await assert.rejects(call('view.save', {view: {title: 'X', renderer: 'static', presentation: '<img src="https://evil.example/x.png">'}}), /external/)
+  await assert.rejects(call('view.save', {view: {title: 'X', renderer: 'static', presentation: '<p onclick="x()">Hi</p>'}}), /event handlers/)
+  const form = await call('view.save', {view: {title: 'Bid defence scorecard', kind: 'Scorecard', renderer: 'interactive', presentation: '<label>ICON <select id="icon"><option>Strong</option><option>Weak</option></select></label>'}})
+  const state = await call('view.state', {view: form.id, version: 1, state: {icon: 'Weak'}})
+  assert.equal(state.version, 2)
+  await assert.rejects(call('view.state', {view: form.id, version: 1, state: {icon: 'Strong'}}), {status: 409})
+  await assert.rejects(call('view.save', {view: {id: form.id, version: 1, title: 'Stale', renderer: 'interactive', presentation: '<p>x</p>'}}), {status: 409})
+  const revised = await call('view.save', {view: {id: form.id, version: 2, title: 'Scorecard v2', kind: 'Scorecard', renderer: 'interactive', presentation: '<input id="note">'}})
+  assert.equal(revised.version, 3)
+  const project = await call('project.read')
+  assert.deepEqual(project.views.map(v => v.title).sort(), ['Price by deliverable', 'Scorecard v2']); assert.deepEqual(project.views.find(v => v.id === form.id).state, {})
+  await call('view.remove', {view: live.id})
+  assert.equal((await call('project.read')).views.length, 1)
+  const logs = await run(u, {op: 'logs', workspace: ws, input: {}})
+  assert.ok(['view.created', 'view.state', 'view.updated', 'view.remove'].every(a => logs.entries.some(e => e.action === a)))
+})
+
+test('assistant suggestions and draft ratings carry the assistant name; vendor search uses the CRO directory', async () => {
+  const u = {id: 'u:ai', email: 'lee@example.com', firstName: 'Lee', lastName: 'Example'}
+  const fixture = {updated: '2026-10-09', fields: {services: ['Clinical monitoring', 'Data management', 'Central imaging'], country_codes: ['ES', 'FR', 'US'], therapeutic_areas: ['Solid Tumor Oncology', 'Neurology'], modalities: ['Small molecule'], phase: ['2', '3']},
+    trials: [{country_codes: [0], therapeutic_areas: [0], modalities: [0], phase: [0]}, {country_codes: [1], therapeutic_areas: [0], modalities: [0], phase: [0]}, {country_codes: [0], therapeutic_areas: [1], modalities: [0], phase: [1]}],
+    companies: [{name: 'Alpha CRO', slug: 'alpha', aliases: [], entries: [[0, [0]], [1, [0, 1]], [2, [0]]]}, {name: 'Beta Research', slug: 'beta', aliases: [], entries: [[1, [0]], [2, [2]]]}]}
+  const runAi = outsource(db, {directory: async () => index(fixture)})
+  const ws = (await runAi(u, {op: 'bootstrap'})).workspace, ex = (await runAi(u, {op: 'bootstrap'})).projects[0].id
+  const call = (op, input, source) => runAi(u, {op, workspace: ws, requestId: randomUUID(), input: {project: ex, ...input}}, source)
+  const found = await call('directory.search', {services: ['monitoring'], therapeutic_areas: ['oncology'], phases: ['Phase 2']})
+  assert.deepEqual(found.results.map(r => [r.name, r.matching_trials]), [['Alpha CRO', 2], ['Beta Research', 1]])
+  assert.equal(found.results[0].url, 'https://trialagents.com/cros/alpha'); assert.match(found.coverage, /does not cover/)
+  const miss = await call('directory.search', {therapeutic_areas: ['cardiology']})
+  assert.deepEqual(miss.unmatched, ['therapeutic_areas']); assert.ok(miss.options.therapeutic_areas.includes('Neurology'))
+  const added = await call('vendor.save', {vendor: {name: 'Alpha CRO', suggested: {by: 'Claude', sources: ['https://trialagents.com/cros/alpha']}}}, 'Claude')
+  let read = await call('project.read')
+  assert.deepEqual(read.vendors.find(v => v.id === added.id).suggested.sources, ['https://trialagents.com/cros/alpha'])
+  assert.equal(read.vendors.find(v => v.id === added.id).suggested.by, 'Claude')
+  const medpace = read.vendors.find(v => v.name === 'Medpace').id
+  await call('rating.save', {vendor: medpace, criterion: 'c1', rating: 'Viable', comment: 'Plausible timeline'}, 'Claude')
+  read = await call('project.read')
+  assert.equal(read.ratings.find(r => r.vendor_id === medpace).draft_by, 'Claude')
+  await call('rating.save', {vendor: medpace, criterion: 'c1', rating: 'Strong', comment: 'Agreed after review'})
+  assert.equal((await call('project.read')).ratings.find(r => r.vendor_id === medpace).draft_by, null)
+  await assert.rejects(run(u, {op: 'directory.search', workspace: ws, input: {}}), {status: 503})
 })

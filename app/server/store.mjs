@@ -7,6 +7,14 @@
 import {createHash, randomBytes, randomUUID} from 'node:crypto'
 import * as R from './rules.mjs'
 import {seedExample} from './example.mjs'
+import {findVendors} from './directory.mjs'
+import '../shared/views.js'
+const V = globalThis.OUTSOURCE_VIEWS
+// Stable JSON (sorted keys): jsonb reorders keys, so hashes are taken over this form.
+const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x)
+const viewHash = (renderer, query, presentation) => createHash('sha256').update(canon([renderer, query ?? null, presentation])).digest('hex')
+const ASSISTANTS = ['ChatGPT', 'Claude']
+const checked = fn => { try { return fn() } catch (e) { check(false, e.message) } }
 const {check, uuid, key, title, text} = R
 
 export const hash = value => createHash('sha256').update(value).digest('hex')
@@ -71,14 +79,14 @@ async function ensureHome(q, u) {
   return inserted?.id ?? (await one(q, 'SELECT id FROM outsource.workspace WHERE owner_id=$1', [u.id])).id
 }
 
-const readOps = new Set(['bootstrap', 'project.read', 'logs', 'file.get', 'team.list', 'billing.checkout', 'billing.portal'])
+const readOps = new Set(['bootstrap', 'project.read', 'view.prepare', 'view.read', 'directory.search', 'logs', 'file.get', 'team.list', 'billing.checkout', 'billing.portal'])
 const ownerOps = new Set(['settings.save', 'team.invite', 'team.revoke', 'team.member', 'team.list', 'billing.checkout', 'billing.portal'])
-const anyMemberOps = new Set(['bootstrap', 'project.read', 'logs', 'file.get', 'preferences.save'])
+const anyMemberOps = new Set(['bootstrap', 'project.read', 'view.prepare', 'view.read', 'directory.search', 'logs', 'file.get', 'preferences.save'])
 // Anything that emails a vendor needs Premium or Business at the time of the action.
 export const ONBOARDING = ['Award and non-selection notices sent', 'Contract and work order executed', 'Quality agreement signed', 'Kick-off meeting', 'Vendor set up in finance system', 'Hand off to the study team in TrialAgents Pipeline']
 const sendOps = new Set(['request.send', 'recipient.remind', 'recipient.deactivate', 'recipient.resend', 'question.answer', 'followup.send', 'award.notice'])
 
-export function outsource(db, {origin = 'https://outsource.trialagents.com', billing} = {}) {
+export function outsource(db, {origin = 'https://outsource.trialagents.com', billing, directory} = {}) {
   const vendorLink = token => origin + '/r/' + token
   const appLink = (w, p, v) => origin + '/?workspace=' + w + (p ? '&project=' + p : '') + (v ? '&vendor=' + v : '')
 
@@ -160,6 +168,20 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
               projects}
           }
           case 'project.read': return readProject(q, w, (await project(input.project)).id)
+          // Custom views: data bindings, theme and procedure for authoring; one view with its live data.
+          case 'view.prepare': {
+            const s = await readProject(q, w, (await project(input.project)).id), datasets = V.datasets()
+            for (const k of Object.keys(datasets)) datasets[k].rows = V.DATASETS[k].rows(s).length
+            const current = input.view ? s.views.find(v => v.id === input.view) : undefined
+            check(!input.view || current, 'View unavailable', 404)
+            return {project: s.project.id, revision: s.project.revision, datasets, kinds: V.KINDS, theme: V.THEME, procedure: V.PROCEDURE, current}
+          }
+          case 'view.read': {
+            const s = await readProject(q, w, (await project(input.project)).id), v = s.views.find(x => x.id === input.view)
+            check(v, 'View unavailable', 404)
+            return {...v, data: v.renderer === 'live' ? V.run(s, v.query) : undefined}
+          }
+          case 'directory.search': check(directory, 'Vendor search is unavailable', 503); return findVendors(await directory(), input)
           case 'logs': {
             const before = String(input.before || '9223372036854775807'), search = String(input.search ?? '').trim().slice(0, 200)
             check(/^\d{1,19}$/.test(before), 'Invalid cursor')
@@ -242,6 +264,8 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
 
         case 'vendor.save': {
           const p = await project(input.project), body = R.vendor(input.vendor ?? {}), id = input.vendor.id || randomUUID()
+          // A vendor an assistant adds is marked as its suggestion until a person keeps it.
+          if (!input.vendor.id && ASSISTANTS.includes(source)) body.suggested = {by: source, date: new Date().toISOString().slice(0, 10), sources: body.suggested?.sources ?? []}
           check(uuid(id), 'Invalid vendor')
           const was = await one(q, 'SELECT * FROM outsource.vendor WHERE workspace_id=$1 AND project_id=$2 AND id=$3 FOR UPDATE', [w, p.id, id])
           if (was) {
@@ -401,10 +425,58 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           check(criterion === 'overall' || p.body.scope.criteria.some(c => c.id === criterion), 'Unknown criterion')
           check(input.rating === null || R.RATINGS.includes(input.rating), 'Unknown rating'); check(text(input.comment, 4000), 'The comment is too long')
           if (input.rating === null) await q('DELETE FROM outsource.rating WHERE workspace_id=$1 AND project_id=$2 AND vendor_id=$3 AND criterion=$4', [w, p.id, v.id, criterion])
-          else await q(`INSERT INTO outsource.rating(workspace_id,project_id,vendor_id,criterion,rating,comment,by_user,by_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8)
-            ON CONFLICT(workspace_id,project_id,vendor_id,criterion) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,by_user=excluded.by_user,by_name=excluded.by_name,at=now()`,
-            [w, p.id, v.id, criterion, input.rating, input.comment || '', user.id, person(user)])
+          else await q(`INSERT INTO outsource.rating(workspace_id,project_id,vendor_id,criterion,rating,comment,by_user,by_name,draft_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
+            ON CONFLICT(workspace_id,project_id,vendor_id,criterion) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,by_user=excluded.by_user,by_name=excluded.by_name,draft_by=excluded.draft_by,at=now()`,
+            [w, p.id, v.id, criterion, input.rating, input.comment || '', user.id, person(user), ASSISTANTS.includes(source) ? source : null])
           await audit(q, w, p.id, user, source, op, v.id, {vendor: v.body.name, criterion, rating: input.rating, comment: input.comment || ''}); break
+        }
+        case 'view.save': {
+          const p = await project(input.project), v = input.view ?? {}
+          check(title(v.title, 120) && text(v.summary, 300) && V.KINDS.includes(v.kind ?? 'Table') && ['live', 'static', 'interactive'].includes(v.renderer),
+            'A view needs a title (up to 120 characters), a one-line summary, a kind (' + V.KINDS.join(', ') + ') and a renderer (live, static or interactive)')
+          let query = null, presentation = ''
+          if (v.renderer === 'live') {
+            check(!v.presentation, 'A live view saves a query, not HTML')
+            query = checked(() => V.checkQuery(v.query))
+          } else {
+            const bad = V.checkMarkup(v.presentation); check(!bad, bad); presentation = v.presentation
+            if (v.query != null) query = checked(() => V.checkQuery(v.query))
+          }
+          const hash = viewHash(v.renderer, query, presentation)
+          let id = v.id, version = 1
+          if (id) {
+            check(uuid(id) && Number.isInteger(v.version), 'Revise a view with its id and version')
+            const row = await one(q, `UPDATE outsource.view SET title=$4,summary=$5,kind=$6,renderer=$7,query=$8,presentation=$9,hash=$10,state='{}',version=version+1,updated_at=now()
+              WHERE workspace_id=$1 AND project_id=$2 AND id=$3 AND version=$11 RETURNING version`, [w, p.id, id, v.title.trim(), v.summary || '', v.kind ?? 'Table', v.renderer, query && json(query), presentation, hash, v.version])
+            check(row, 'This view changed since you read it; read it again before revising', 409); version = row.version
+          } else {
+            id = randomUUID()
+            await q('INSERT INTO outsource.view(workspace_id,project_id,id,title,summary,kind,renderer,query,presentation,hash,author_id,author_name,source) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+              [w, p.id, id, v.title.trim(), v.summary || '', v.kind ?? 'Table', v.renderer, query && json(query), presentation, hash, user.id, person(user), source])
+          }
+          const saved = await one(q, 'SELECT renderer,query,presentation,hash FROM outsource.view WHERE workspace_id=$1 AND id=$2', [w, id])
+          check(saved.hash === hash && viewHash(saved.renderer, saved.query, saved.presentation) === hash, 'The view could not be verified after saving', 500)
+          await audit(q, w, p.id, user, source, v.id ? 'view.updated' : 'view.created', id, {title: v.title.trim(), renderer: v.renderer}); result = {id, version, hash}; break
+        }
+        // Values of an interactive view's controls, shared by the team.
+        case 'view.state': {
+          const p = await project(input.project), st = input.state
+          check(uuid(input.view) && Number.isInteger(input.version), 'Invalid view')
+          check(st && typeof st === 'object' && !Array.isArray(st) && Object.keys(st).length <= 300 && json(st).length <= 24000 &&
+            Object.entries(st).every(([k, x]) => key(k) && ['string', 'number', 'boolean'].includes(typeof x)), 'Invalid control values')
+          const row = await one(q, "UPDATE outsource.view SET state=$5,version=version+1,updated_at=now() WHERE workspace_id=$1 AND project_id=$2 AND id=$3 AND version=$4 AND renderer='interactive' RETURNING version,title",
+            [w, p.id, input.view, input.version, json(st)])
+          check(row, 'This view changed; reopen it before saving', 409)
+          await audit(q, w, p.id, user, source, op, input.view, {title: row.title}); result = {id: input.view, version: row.version}; break
+        }
+        case 'view.remove': {
+          const p = await project(input.project)
+          check(uuid(input.view), 'Invalid view')
+          const v = await one(q, 'SELECT title,author_id FROM outsource.view WHERE workspace_id=$1 AND project_id=$2 AND id=$3', [w, p.id, input.view])
+          check(v, 'View unavailable', 404)
+          check(m.role === 'owner' || v.author_id === user.id || p.owner_id === user.id, 'Only its author, the project owner or the workspace owner can delete a view', 403)
+          await q('DELETE FROM outsource.view WHERE workspace_id=$1 AND id=$2', [w, input.view])
+          await audit(q, w, p.id, user, source, op, input.view, {title: v.title}); break
         }
         // Recording an award sends nothing unless notices are ticked; each is opt-in per vendor.
         case 'award.save': {
@@ -478,15 +550,16 @@ const sequence = async fns => { const out = []; for (const f of fns) out.push(aw
 export async function readProject(q, w, id) {
   const p = await one(q, 'SELECT * FROM outsource.project WHERE workspace_id=$1 AND id=$2', [w, id])
   const where = [w, id]
-  const [vendors, requests, recipients, responses, messages, ratings, award, files] = await sequence([
+  const [vendors, requests, recipients, responses, messages, ratings, award, files, views] = await sequence([
     () => q('SELECT id,body,segment,comments,log,qualified,notice FROM outsource.vendor WHERE workspace_id=$1 AND project_id=$2 ORDER BY (body->>\'rank\')::int NULLS LAST,body->>\'name\'', where),
     () => q('SELECT id,body,revision,created_at,sent_at FROM outsource.request WHERE workspace_id=$1 AND project_id=$2 ORDER BY created_at,id', where),
     () => q('SELECT vendor_id,request_id,contacts,sent_by_name,sent_at,due_at,opened_at,reminded_at,resent_at,declined_at,decline_reason,deactivated_at FROM outsource.recipient WHERE workspace_id=$1 AND project_id=$2', where),
     () => q('SELECT vendor_id,request_id,answers,comments,files,started_at,submitted_at,submitted_by_name FROM outsource.response WHERE workspace_id=$1 AND project_id=$2', where),
     () => q('SELECT id,vendor_id,kind,body,files,by_name,at,answer,answer_files,answer_name,answer_at FROM outsource.message WHERE workspace_id=$1 AND project_id=$2 ORDER BY at,id', where),
-    () => q('SELECT vendor_id,criterion,rating,comment,by_name,at FROM outsource.rating WHERE workspace_id=$1 AND project_id=$2', where),
+    () => q('SELECT vendor_id,criterion,rating,comment,by_name,draft_by,at FROM outsource.rating WHERE workspace_id=$1 AND project_id=$2', where),
     () => q('SELECT vendor_id,rationale,approver,by_name,decided_at,onboarding FROM outsource.award WHERE workspace_id=$1 AND project_id=$2', where),
     () => q('SELECT id,vendor_id,side,name,size FROM outsource.file WHERE workspace_id=$1 AND project_id=$2', where),
+    () => q('SELECT id,title,summary,kind,renderer,query,presentation,state,version,author_id,author_name,source,created_at,updated_at FROM outsource.view WHERE workspace_id=$1 AND project_id=$2 ORDER BY created_at DESC,id', where),
   ])
   const now = new Date()
   return {
@@ -494,7 +567,7 @@ export async function readProject(q, w, id) {
     vendors: vendors.map(v => ({id: v.id, ...v.body, segment: v.segment, comments: v.comments, log: v.log, qualified: v.qualified, notice: v.notice})),
     requests: requests.map(r => ({id: r.id, ...r.body, revision: r.revision, created: r.created_at, sent: r.sent_at})),
     recipients: recipients.map(r => ({...r, state: recipientState(r, responses.find(s => s.vendor_id === r.vendor_id)), expired: !r.deactivated_at && new Date(r.due_at) <= now})),
-    responses, messages, ratings, award: award[0] ?? null, files,
+    responses, messages, ratings, award: award[0] ?? null, files, views,
   }
 }
 

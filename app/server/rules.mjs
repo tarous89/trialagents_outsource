@@ -89,7 +89,8 @@ export function vendor(input) {
   const fit = input.fit ?? {}
   check(plain(fit) && Object.entries(fit).every(([k, v]) => key(k) && Array.isArray(v) && FIT.includes(v[0]) && text(v[1], 1000)), 'Invalid qualification check')
   const suggested = input.suggested ?? null
-  check(suggested === null || (plain(suggested) && ['ChatGPT', 'Claude'].includes(suggested.by)), 'Invalid suggestion')
+  check(suggested === null || (plain(suggested) && ['ChatGPT', 'Claude'].includes(suggested.by) && (!suggested.date || isoDate(suggested.date)) &&
+    (suggested.sources === undefined || (list(suggested.sources, 10) && suggested.sources.every(x => title(x, 300))))), 'A suggestion has the assistant, a date and up to 10 sources')
   return {name: input.name.trim(), country: input.country || '', hq: input.hq || '', services: input.services || '', contacts: contacts(input.contacts ?? []), fit, rank: input.rank ?? null, suggested}
 }
 

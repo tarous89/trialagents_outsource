@@ -6,3 +6,8 @@ a.button{display:inline-flex;align-items:center;text-decoration:none}
 button:disabled{opacity:.6;cursor:progress}
 .workspace-access-docked button+button{margin-left:8px}
 .workspace-access-docked p{margin-right:auto}
+.view-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+.view-bars{display:grid;gap:10px}
+.view-bar{display:grid;grid-template-columns:minmax(120px,220px) 1fr minmax(90px,auto);gap:12px;align-items:center;font-size:14px}
+.view-bar strong{text-align:right;font-variant-numeric:tabular-nums}
+.view-table td.num{text-align:right;font-variant-numeric:tabular-nums}

@@ -371,7 +371,7 @@ function vendorDrawer(vid) {
   const logKind = k => ({Scheduled: 'meeting', Meeting: 'meeting', Call: 'meeting', Note: 'note', Sent: 'request', Received: 'response'}[k] || 'note');
   const log = [...events(p, vid).map(([d, k, t]) => [d, k, t, '']), ...(v.log || []).map(l => [l.date, logKind(l.kind), l.text, l.by])].sort((a, b) => b[0].localeCompare(a[0]));
   const logRows = log.map(([d, k, t, by]) => '<div class="log-row' + (d > D.today ? ' future' : '') + '"><span class="log-date">' + dayY(d) + '</span><span class="latest">' + kindIcon(k, 'sm') + '<span>' + (d > D.today ? tag('Scheduled', 'info') + ' ' : '') + E(t) + (by ? ' ' + meta(by) : '') + '</span></span></div>').join('');
-  drawer(E(v.name), (v.suggested ? '<div class="banner info"><span>' + E(v.suggested.by) + ' suggested this vendor from TrialAgents Intel on ' + day(v.suggested.date) + '. Check the cited qualifications.</span><span class="example-actions"><button type="button" class="primary" data-accept="' + vid + '">Keep</button><button type="button" data-dismiss="' + vid + '">Remove</button></span></div>' : '') +
+  drawer(E(v.name), (v.suggested ? '<div class="banner info"><span>' + E(v.suggested.by) + ' suggested this vendor on ' + day(v.suggested.date) + '. Check the cited qualifications.' + (v.suggested.sources?.length ? '<br><small>Sources: ' + v.suggested.sources.map(E).join(' · ') + '</small>' : '') + '</span><span class="example-actions"><button type="button" class="primary" data-accept="' + vid + '">Keep</button><button type="button" data-dismiss="' + vid + '">Remove</button></span></div>' : '') +
     '<p class="muted" style="margin:0 0 14px">' + E(v.hq) + ' · ' + E(v.services) + '</p><label class="field">Segment' + segSelect(v, 'data-segment') + '</label>' +
     '<div class="risk-summary">' + progress + '</div>' +
     '<details open><summary>Qualifications</summary><p class="muted" style="font-size:13px;margin:0 0 6px">Checked before sending a request, to decide the shortlist.' + (v.qualDone ? ' All checked by ' + E(v.qualDone.by) + ' on ' + day(v.qualDone.date) + '.' : '') + '</p>' + fitRows + '</details>' +
@@ -555,14 +555,52 @@ function awardPanel(p) {
 function renderViews(p) {
   if (S.viewId) {
     const v = p.views.find(x => x.id === S.viewId);
-    return '<div style="margin:0 0 12px"><button class="link crumb" data-view-back>All custom views</button><h2 style="font-size:20px;margin:0">' + E(v.title) + '</h2>' + meta(v.by, v.date, 'data as of ' + dayY(v.date)) + '</div>' + panel('', '<div class="view-frame">' + viewBody(p, v) + '</div>');
+    if (!v) { S.viewId = null; return renderViews(p); }
+    const mine = D.role === 'owner' || v.authorId === D.user.id || p.ownerId === D.user.id;
+    return '<div class="view-head"><div><button class="link crumb" data-view-back>All custom views</button><h2 style="font-size:20px;margin:0">' + E(v.title) + '</h2>' + meta(v.by, v.date, v.renderer === 'live' ? 'live data' : 'data as of ' + dayY(v.date)) + '</div><div class="title-actions">' +
+      (v.renderer === 'interactive' && D.role !== 'reader' ? '<button class="primary" data-view-state="' + v.id + '">Save values</button>' : '') + (mine && D.role !== 'reader' ? '<button data-view-remove="' + v.id + '">Delete view</button>' : '') + '</div></div>' +
+      (v.summary ? '<p class="muted" style="margin:0 0 12px;font-size:14px">' + E(v.summary) + '</p>' : '') + panel('', '<div class="view-frame">' + viewBody(p, v) + '</div>');
   }
   const cols = 'grid-template-columns: minmax(240px, 2fr) 110px minmax(160px, 1fr);';
-  return list(cols, ['View', 'Type', 'Created'], p.views.map(v => row(cols, ['<button type="button" class="item-link" data-open-view="' + v.id + '">' + E(v.title) + '</button><small class="row-sub">' + E(v.summary) + '</small>', E(v.kind), meta(v.by, v.date)])), 600) +
+  if (!p.views.length) return '<section class="panel empty-panel"><div><h2>No custom views yet</h2><p>Ask an assistant for any view of this project, such as a CDA tracker, a bid-defence scorecard or a price chart. It is saved here for the team.</p></div>' + assistants('Create with', 'view') + '</section>';
+  return list(cols, ['View', 'Type', 'Updated'], p.views.map(v => row(cols, ['<button type="button" class="item-link" data-open-view="' + v.id + '">' + E(v.title) + '</button><small class="row-sub">' + E(v.summary) + '</small>', E(v.kind), meta(v.by, v.date)])), 600) +
     '<section class="panel" style="margin-top:16px"><div class="pad"><p style="margin:0 0 10px;font-size:14px">Ask an assistant for any view of this project, such as a CDA tracker, a bid-defence scorecard or a price chart, and save it here.</p>' + assistants('Create with', 'view') + '</div></section>';
 }
 // Custom views come with the assistants (milestone 6); saved views render here.
-function viewBody(p, v) { return '<p class="pad">' + E(v.summary || 'This view has no content yet.') + '</p>'; }
+// Live views render their query as a table, or as bars when grouped. Authored views (static and
+// interactive) are sanitised and mounted in a shadow root by mountView() after each render.
+const VIEWS = () => window.OUTSOURCE_VIEWS;
+const cell = (k, x) => typeof x === 'number' ? (k === 'amount' || k === 'sum' ? money(x) : x.toLocaleString('en-GB')) : E(x ?? '');
+function viewBody(p, v) {
+  if (v.renderer !== 'live') return '<div class="view-host" data-view-host="' + v.id + '"></div>';
+  let out;
+  try { out = VIEWS().run(p.raw, v.query); } catch (e) { return '<p class="pad">This view’s query no longer works: ' + E(e.message) + '</p>'; }
+  const label = k => E(k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()));
+  if (out.groups) {
+    const val = g => out.sum ? g.sum : g.count, max = Math.max(1, ...out.groups.map(val));
+    return out.groups.length ? '<div class="pad view-bars">' + out.groups.map(g => '<div class="view-bar"><span>' + E(g.key || '—') + '</span>' + meter(val(g) / max * 100) + '<strong>' + cell(out.sum ? out.sum : 'count', val(g)) + '</strong></div>').join('') + '</div>' : '<p class="pad muted">No data yet.</p>';
+  }
+  return out.rows.length ? '<div class="scroll"><table class="cmp view-table"><thead><tr>' + out.fields.map(f => '<th>' + label(f) + '</th>').join('') + '</tr></thead><tbody>' +
+    out.rows.map(r => '<tr>' + out.fields.map(f => '<td' + (typeof r[f] === 'number' ? ' class="num"' : '') + '>' + cell(f, r[f]) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' : '<p class="pad muted">No data yet.</p>';
+}
+function mountView() {
+  const host = $('[data-view-host]'); if (!host) return;
+  const v = P().views.find(x => x.id === host.dataset.viewHost); if (!v) return;
+  const root = host.attachShadow({mode: 'open'});
+  const style = document.createElement('style');
+  style.textContent = ':host{display:block;font:14px/1.5 Inter,system-ui,sans-serif;color:#172638;padding:16px;overflow:auto}table{border-collapse:collapse}';
+  root.append(style, VIEWS().sanitize(v.presentation, document));
+  for (const el of root.querySelectorAll('input[id],select[id],textarea[id]')) {
+    const x = v.state[el.id]; if (x === undefined) continue;
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = Boolean(x); else el.value = x;
+  }
+  if (v.renderer !== 'interactive' || D.role === 'reader') root.querySelectorAll('input,select,textarea').forEach(el => { el.disabled = v.renderer === 'interactive'; });
+}
+function viewValues() {
+  const root = $('[data-view-host]')?.shadowRoot, out = {};
+  for (const el of root ? root.querySelectorAll('input[id],select[id],textarea[id]') : []) out[el.id] = el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.type === 'number' && el.value !== '' ? Number(el.value) : el.value;
+  return out;
+}
 /* ---------- Settings: the same sections, markup and icons as TrialAgents Pipeline ---------- */
 const SETTINGS = ['Personal', 'App', 'Team', 'Logs', 'Billing', 'Notifications', 'Support'];
 const SETTINGS_ICONS = {"Personal": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M3 21h18\"></path><path d=\"M6 21V7l6-4 6 4v14\"></path><path d=\"M9 9h1\"></path><path d=\"M14 9h1\"></path><path d=\"M9 13h1\"></path><path d=\"M14 13h1\"></path><path d=\"M10 21v-4h4v4\"></path></svg>", "App": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6 1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z\"></path></svg>", "Team": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><circle cx=\"9\" cy=\"8\" r=\"3\"></circle><path d=\"M3.5 20a5.5 5.5 0 0 1 11 0\"></path><path d=\"M16 5.5a3 3 0 0 1 0 5.8\"></path><path d=\"M18 20a5 5 0 0 0-3.2-4.7\"></path></svg>", "Logs": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M3 12h4l2-7 4 14 2-7h6\"></path></svg>", "Billing": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"></rect><path d=\"M3 10h18\"></path><path d=\"M7 15h3\"></path></svg>", "Notifications": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9\"></path><path d=\"M10 21h4\"></path></svg>", "Support": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.5 9a2.7 2.7 0 0 1 5.2 1c0 2-2.7 2.2-2.7 4\"></path><path d=\"M12 18h.01\"></path></svg>"};
@@ -853,6 +891,7 @@ function render() {
   const p = P();
   if (!p && !['projects', 'settings'].includes(S.view)) S.view = 'projects';
   $('#app').innerHTML = {projects: renderProjects, overview: () => renderOverview(p), scope: () => renderScope(p), vendors: () => renderVendors(p), requests: () => renderRequests(p), responses: () => S.respId && respOf(p, S.respId) ? renderResponse(p, S.respId) : renderVendors(p), assessment: () => renderAssessment(p), settings: renderSettings}[S.view]();
+  if (S.view === 'assessment' && S.atab === 'Custom views' && S.viewId) mountView();
 }
 function go(patch) { Object.assign(S, patch); render(); $('#app').scrollTop = 0; }
 const draftQ = k => { const [si, qi] = k.split(':').map(Number); return [S.draft.sections[si], qi]; };
@@ -1020,6 +1059,8 @@ async function onClick(t, d) {
   }
   if (d.openView) return go({viewId: d.openView});
   if (d.viewBack != null) return go({viewId: null});
+  if (d.viewState) { const v = p.views.find(x => x.id === d.viewState); return act(t, async () => { await W('view.state', {view: v.id, version: v.version, state: viewValues()}); render(); }, 'Values saved', true); }
+  if (d.viewRemove) { const v = p.views.find(x => x.id === d.viewRemove); if (!confirm('Delete the view “' + v.title + '”?')) return; return act(t, async () => { await W('view.remove', {view: v.id}); go({viewId: null}); }, 'View deleted'); }
   if (d.addVendor != null) return addVendorDrawer();
   if (d.addContactRow != null) { $('#av-contacts').insertAdjacentHTML('beforeend', contactRow()); return; }
   if (d.createVendor != null) {

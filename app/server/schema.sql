@@ -123,3 +123,16 @@ CREATE TABLE IF NOT EXISTS outsource.mail (
  due_at timestamptz NOT NULL DEFAULT now(), attempts integer NOT NULL DEFAULT 0, sent_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS outsource_due_mail ON outsource.mail(due_at) WHERE sent_at IS NULL;
+-- Custom views of a project (Assessment › Custom views), as in TrialAgents Pipeline: app/shared/views.js.
+CREATE TABLE IF NOT EXISTS outsource.view (
+ workspace_id uuid NOT NULL, project_id uuid NOT NULL, id uuid NOT NULL,
+ title text NOT NULL, summary text NOT NULL DEFAULT '', kind text NOT NULL DEFAULT 'Table',
+ renderer text NOT NULL CHECK(renderer IN ('live','static','interactive')), query jsonb, presentation text NOT NULL DEFAULT '',
+ state jsonb NOT NULL DEFAULT '{}', hash text NOT NULL, version integer NOT NULL DEFAULT 1,
+ author_id text NOT NULL, author_name text NOT NULL, source text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(workspace_id,id),
+ FOREIGN KEY(workspace_id,project_id) REFERENCES outsource.project ON DELETE CASCADE
+);
+-- Ratings an assistant drafted keep its name until a person saves the rating again.
+ALTER TABLE outsource.rating ADD COLUMN IF NOT EXISTS draft_by text;

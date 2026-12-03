@@ -16,7 +16,7 @@ const lib = host + '/app/lib/outsource'
 await rm(lib, {recursive: true, force: true})
 await cp('app/server', lib + '/server', {recursive: true})
 await cp('app/shared', lib + '/shared', {recursive: true})
-for (const f of ['types.d.mts', 'store.d.mts', 'respond.d.mts', 'billing.d.mts']) await cp(src + '/types/' + f, lib + '/server/' + f)
+for (const f of ['types.d.mts', 'store.d.mts', 'respond.d.mts', 'billing.d.mts', 'directory.d.mts']) await cp(src + '/types/' + f, lib + '/server/' + f)
 await cp(src + '/adapter.ts', lib + '/adapter.ts')
 await writeFile(lib + '/SOURCE.md', 'Vendored from https://github.com/tarous89/trialagents_outsource at ' + git('rev-parse', 'HEAD') + ' by scripts/stage-app.mjs. Edit it there, not here.\n')
 await cp(src + '/app', host + '/app', {recursive: true})

@@ -54,14 +54,14 @@ function toProject(s, settings) {
     responses.push({id: rc.vendor_id, requestId: rc.request_id, vendorId: rc.vendor_id, started: iso(msgs(rc.vendor_id)[0].at), submitted: '', by: '', draft: {}, comments: {}, files: {}, vendorQuestions: qs(rc.vendor_id), followups: fus(rc.vendor_id)})
   const assessments = {}, verdicts = {}
   for (const x of s.ratings) {
-    const v = [x.rating, x.comment, x.by_name, iso(x.at)]
+    const v = [x.rating, x.comment, x.draft_by ? x.draft_by + ' (draft)' : x.by_name, iso(x.at), x.draft_by || '']
     if (x.criterion === 'overall') verdicts[x.vendor_id] = v; else (assessments[x.vendor_id] ??= {})[x.criterion] = v
   }
   const vendors = s.vendors.map((v, i) => ({...v, raw: {name: v.name, country: v.country || '', hq: v.hq || '', services: v.services || '', contacts: v.contacts, fit: v.fit || {}, rank: v.rank ?? null, suggested: v.suggested ?? null}, rank: v.rank ?? i + 1, hq: v.hq || v.country || '', fit: v.fit || {},
     qualDone: v.qualified ? {by: v.qualified.by, date: iso(v.qualified.date)} : undefined,
     comments: v.comments.map(c => ({...c, date: iso(c.date)})),
     log: [...v.log.map(l => ({...l, date: l.date.slice(0, 10)})), ...(v.notice && !s.award ? [{date: iso(v.notice.at), kind: 'Sent', text: (v.notice.kind === 'award' ? 'Selection' : 'Non-selection') + ' notice emailed', by: v.notice.by}] : [])],
-    suggested: v.suggested ? {by: v.suggested.by, date: v.suggested.date || iso(P.created)} : undefined}))
+    suggested: v.suggested ? {by: v.suggested.by, date: v.suggested.date || iso(P.created), sources: v.suggested.sources || []} : undefined}))
   const requests = s.requests.map(r => ({id: r.id, title: r.title, created: iso(r.created), weeks: weeks(r), instructions: r.instructions, attachments: r.attachments.map(chip), sections: r.sections, revision: r.revision, sent: iso(r.sent),
     recipients: s.recipients.filter(x => x.request_id === r.id).map(x => ({vendorId: x.vendor_id, to: x.contacts, by: x.sent_by_name, sent: iso(x.resent_at || x.sent_at), due: iso(x.due_at), opened: iso(x.opened_at), reminded: iso(x.reminded_at), resent: Boolean(x.resent_at),
       declined: x.declined_at ? [iso(x.declined_at), x.decline_reason] : undefined, deactivated: x.deactivated_at ? [iso(x.deactivated_at), ''] : undefined}))}))
@@ -71,7 +71,9 @@ function toProject(s, settings) {
     onboarding: a.onboarding.map(o => [o.text, o.done, o.date || ''])}
   return {id: P.id, name: P.name, description: P.description || '', owner: P.owner, ownerId: P.ownerId, status: P.status, template: P.template, created: iso(P.created), revision: P.revision, example: Boolean(P.example),
     scope: {summary: '', geography: '', milestones: [], deliverables: [], qualifications: [], criteria: [], assumptions: '', ...P.scope, notes: (P.notes || []).map(n => ({...n, date: iso(n.date)}))},
-    vendors, requests, responses, assessments, verdicts, award: award || undefined, views: []}
+    vendors, requests, responses, assessments, verdicts, award: award || undefined, raw: s,
+    views: (s.views || []).map(v => ({id: v.id, title: v.title, summary: v.summary, kind: v.kind, renderer: v.renderer, query: v.query, presentation: v.presentation, state: v.state || {}, version: v.version,
+      by: v.source === 'ChatGPT' || v.source === 'Claude' ? v.source : v.author_name, authorId: v.author_id, date: iso(v.updated_at), created: iso(v.created_at)}))}
 }
 
 const C = {

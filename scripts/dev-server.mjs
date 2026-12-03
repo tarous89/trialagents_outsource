@@ -10,6 +10,7 @@ import {readFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {PGlite} from '@electric-sql/pglite'
 import {outsource} from '../app/server/store.mjs'
+import {directoryLoader} from '../app/server/directory.mjs'
 import {respond} from '../app/server/respond.mjs'
 import {deliverMail} from '../app/server/mail.mjs'
 
@@ -19,7 +20,7 @@ export async function startDevServer(port = 4317) {
   await pg.exec(await readFile(here('../app/server/schema.sql'), 'utf8'))
   const db = {transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))}
   const origin = 'http://localhost:' + port
-  const sponsor = outsource(db, {origin}), vendor = respond(db, {origin})
+  const sponsor = outsource(db, {origin, directory: directoryLoader()}), vendor = respond(db, {origin})
   const mail = []
   const timer = setInterval(() => deliverMail(db, async m => { mail.push(m) }).catch(() => {}), 500)
   const userOf = req => {
