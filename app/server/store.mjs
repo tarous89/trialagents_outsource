@@ -71,6 +71,7 @@ const readOps = new Set(['bootstrap', 'project.read', 'logs', 'file.get', 'team.
 const ownerOps = new Set(['settings.save', 'team.invite', 'team.revoke', 'team.member', 'team.list', 'billing.checkout', 'billing.portal'])
 const anyMemberOps = new Set(['bootstrap', 'project.read', 'logs', 'file.get', 'preferences.save'])
 // Anything that emails a vendor needs Premium or Business at the time of the action.
+export const ONBOARDING = ['Award and non-selection notices sent', 'Contract and work order executed', 'Quality agreement signed', 'Kick-off meeting', 'Vendor set up in finance system', 'Hand off to the study team in TrialAgents Pipeline']
 const sendOps = new Set(['request.send', 'recipient.remind', 'recipient.deactivate', 'recipient.resend', 'question.answer', 'followup.send', 'award.notice'])
 
 export function outsource(db, {origin = 'https://outsource.trialagents.com', billing} = {}) {
@@ -282,7 +283,8 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           const p = await project(input.project), v = await vendor(p, input.vendor)
           const body = R.vendor({...v.body, fit: input.fit}), quals = new Set(p.body.scope.qualifications.map(x => x.id))
           check(Object.keys(body.fit).every(k => quals.has(k)), 'Unknown qualification')
-          const qualified = {by: person(user), byId: user.id, date: new Date().toISOString()}
+          // Checked once every qualification has a value other than Unknown.
+          const qualified = p.body.scope.qualifications.every(x => body.fit[x.id] && body.fit[x.id][0] !== 'Unknown') ? v.qualified ?? {by: person(user), byId: user.id, date: new Date().toISOString()} : null
           await q('UPDATE outsource.vendor SET body=$4,qualified=$5 WHERE workspace_id=$1 AND project_id=$2 AND id=$3', [w, p.id, v.id, json(body), json(qualified)])
           await audit(q, w, p.id, user, source, op, v.id, {vendor: v.body.name, before: v.body.fit, after: body.fit}); break
         }
@@ -316,7 +318,8 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           check(R.questions(rq.body).length > 0, 'Add at least one question before sending')
           check(Array.isArray(input.recipients) && input.recipients.length > 0 && input.recipients.length <= 100, 'Choose the vendors to send to')
           check(text(input.message, 10000), 'The message is too long')
-          const weeks = rq.body.weeks ?? settings.weeks, due = new Date(Date.now() + weeks * 7 * 86400000), seen = new Set()
+          check(input.weeks === undefined || (Number.isInteger(input.weeks) && input.weeks >= 1 && input.weeks <= 26), 'Requests stay open 1 to 26 weeks')
+          const weeks = input.weeks ?? rq.body.weeks ?? settings.weeks, due = new Date(Date.now() + weeks * 7 * 86400000), seen = new Set()
           for (const x of input.recipients) {
             check(x && uuid(x.vendor) && !seen.has(x.vendor), 'Invalid vendor'); seen.add(x.vendor)
             const v = await vendor(p, x.vendor)
@@ -407,6 +410,10 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
             ON CONFLICT(workspace_id,project_id) DO UPDATE SET vendor_id=excluded.vendor_id,rationale=excluded.rationale,approver=excluded.approver,by_user=excluded.by_user,by_name=excluded.by_name,decided_at=now()`,
             [w, p.id, v.id, input.rationale || '', input.approver || '', user.id, person(user)])
           await q("UPDATE outsource.vendor SET segment='Selected' WHERE workspace_id=$1 AND project_id=$2 AND id=$3", [w, p.id, v.id])
+          // Other vendors that responded move to Not selected; nothing is emailed unless ticked.
+          await q(`UPDATE outsource.vendor x SET segment='Not selected' WHERE x.workspace_id=$1 AND x.project_id=$2 AND x.id<>$3
+            AND EXISTS (SELECT 1 FROM outsource.response s WHERE s.workspace_id=x.workspace_id AND s.project_id=x.project_id AND s.vendor_id=x.id AND s.submitted_at IS NOT NULL)`, [w, p.id, v.id])
+          await q("UPDATE outsource.award SET onboarding=$3 WHERE workspace_id=$1 AND project_id=$2 AND onboarding='[]'::jsonb", [w, p.id, json(ONBOARDING.map(text => ({text, done: false, date: null})))])
           await q("UPDATE outsource.project SET status='Awarded' WHERE workspace_id=$1 AND id=$2", [w, p.id])
           await audit(q, w, p.id, user, source, op, v.id, {vendor: v.body.name, rationale: input.rationale || '', approver: input.approver || ''})
           for (const n of notices) await sendNotice(p, n.vendor === v.id ? v : await vendor(p, n.vendor), n.vendor === v.id ? 'award' : 'nonSelection', n.message)

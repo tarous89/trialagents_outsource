@@ -140,12 +140,14 @@ export function answer(q, v) {
     case 'multi_choice': return Array.isArray(v) && new Set(v).size === v.length && v.every(x => q.options.includes(x)) && !(v.length > q.max_selected)
     case 'yes_no': return v === 'Yes' || v === 'No'
     case 'file': return Array.isArray(v) && v.every(uuid) && (q.multiple || v.length <= 1)
-    case 'pricing': return plain(v) && Object.entries(v).every(([k, n]) => (k === 'total' || key(k)) && (n === null || (typeof n === 'number' && Number.isFinite(n) && n >= 0)))
+    // {deliverableId | 'all': [amount or null, breakdown text]}
+    case 'pricing': return plain(v) && Object.entries(v).every(([k, n]) => key(k) && Array.isArray(n) && n.length === 2 && (n[0] === null || (typeof n[0] === 'number' && Number.isFinite(n[0]) && n[0] >= 0)) && typeof n[1] === 'string' && n[1].length <= 2000)
   }
   return false
 }
+// As the interface counts it: a pricing answer needs at least one amount.
 export const answered = (q, v) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length) &&
-  !(q.type === 'pricing' && (q.per === 'deliverable' ? !(q.deliverables ?? []).every(d => Number.isFinite(v[d])) : !Number.isFinite(v.total)))
+  !(q.type === 'pricing' && !Object.values(v).some(([n]) => n !== null))
 
 // Files arrive as data URLs. Stored separately and referenced by ID.
 export function upload(f) {

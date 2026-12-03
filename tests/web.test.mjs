@@ -1,0 +1,126 @@
+// Browser test of the production web app against the real server code (scripts/dev-server.mjs):
+// a sponsor plans a project on Free, upgrades, sends a request; the vendor opens the emailed link,
+// asks a question, answers and submits; the sponsor answers, rates and records the award.
+// Skipped when Playwright is not installed.
+import {test, before, after} from 'node:test'
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {execFileSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+import {startDevServer} from '../scripts/dev-server.mjs'
+
+let chromium = null
+try { chromium = createRequire(import.meta.url)('playwright').chromium } catch {
+  try { chromium = createRequire(execFileSync('npm', ['root', '-g']).toString().trim() + '/')('playwright').chromium } catch {}
+}
+let server, browser
+const errors = []
+before(async () => {
+  if (!chromium) return
+  execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/build.mjs', import.meta.url))])
+  server = await startDevServer(4391)
+  browser = await chromium.launch()
+})
+after(async () => { await browser?.close(); await server?.close() })
+
+async function as(email) {
+  const ctx = await browser.newContext({viewport: {width: 1440, height: 1000}})
+  await ctx.addCookies([{name: 'dev_user', value: encodeURIComponent(email), url: server.origin}])
+  const page = await ctx.newPage()
+  page.on('pageerror', e => errors.push(email + ': ' + e.message))
+  page.on('console', m => { if (m.type() === 'error') errors.push(email + ': ' + m.text()) })
+  page.on('dialog', d => d.accept())
+  return page
+}
+const notice = (page, text) => page.waitForFunction(t => document.querySelector('#notice').textContent.includes(t), text, {timeout: 8000})
+const idle = page => page.waitForFunction(() => !window.outsourcing.S.busy)
+const mail = async () => (await fetch(server.origin + '/dev/mail')).json()
+const until = async (fn, tries = 40) => { for (let i = 0; i < tries; i++) { const v = await fn(); if (v) return v; await new Promise(r => setTimeout(r, 250)) } }
+
+test('sponsor and vendor complete a selection in the browser', {skip: !chromium && 'Playwright is not installed'}, async () => {
+  const alex = await as('alex@example.com')
+  await alex.goto(server.origin + '/')
+  await alex.getByText('Start your first project').waitFor()
+  await alex.click('.title-actions [data-new-project]')
+  await alex.fill('#np-name', 'Phase I CRO for EX-101')
+  await alex.click('[data-create-project]')
+  await notice(alex, 'Project created')
+  await alex.getByRole('heading', {name: 'Scope'}).waitFor()
+
+  // A vendor and a draft request on Free; sending asks for a plan.
+  await alex.click('[data-nav="vendors"]')
+  await alex.click('.title-actions [data-add-vendor]')
+  await alex.fill('#av-name', 'Northbridge Clinical Research')
+  await alex.fill('#av-contacts [data-c="name"]', 'Dana Whitfield')
+  await alex.fill('#av-contacts [data-c="email"]', 'dana@northbridge.example')
+  await alex.click('[data-create-vendor]')
+  await notice(alex, 'added to the longlist')
+  await alex.click('[data-nav="requests"]')
+  await alex.click('.title-actions [data-new-request]')
+  await alex.click('[data-start="new"]')
+  await alex.fill('[data-d="title"]', 'Proposal request')
+  await alex.dispatchEvent('[data-d="title"]', 'change')
+  await alex.click('[data-qadd="0"]')
+  await alex.fill('[data-qc="0:1"][data-k="text"]', 'Describe your Phase I unit.')
+  await alex.dispatchEvent('[data-qc="0:1"][data-k="text"]', 'change')
+  await alex.click('[data-save-draft]')
+  await notice(alex, 'Draft saved')
+  await alex.click('[data-send]')
+  await alex.getByRole('heading', {name: 'Sending needs a paid plan'}).waitFor()
+
+  // Premium: send.
+  await alex.goto(server.origin + '/dev/plan?plan=premium')
+  await alex.goto(server.origin + '/')
+  await alex.click('[data-nav="requests"]')
+  await alex.click('[data-send]')
+  await alex.check('[data-send-v]')
+  await alex.click('[data-confirm-send]')
+  await notice(alex, 'Sent to 1 vendor')
+
+  // The vendor opens the emailed link, asks a question, answers and submits.
+  const link = await until(async () => (await mail()).find(m => m.to === 'dana@northbridge.example')?.link)
+  assert.ok(link, 'invitation delivered with a link')
+  const dana = await as('dana@northbridge.example')
+  await dana.goto(link)
+  await dana.getByText('Responding as Northbridge Clinical Research').waitFor()
+  await dana.click('[data-sup-tab="questions"]')
+  await dana.fill('#ask-text', 'Can the report come in two parts?')
+  await dana.click('[data-sup-ask]')
+  await notice(dana, 'Question sent')
+  await dana.click('[data-sup-tab="s1"]')
+  for (const input of await dana.$$('[data-price]')) await input.fill('120000')
+  await dana.fill('textarea[data-ans]', 'A 48-bed unit in Berlin.')
+  await dana.click('[data-sup-submit]')
+  await notice(dana, 'Response submitted')
+  await dana.getByText('can now see your answers').waitFor()
+
+  // The sponsor answers the question, rates, and records the award with a notice.
+  await alex.goto(server.origin + '/')
+  await alex.getByText('Vendor question', {exact: false}).first().waitFor()
+  await alex.click('[data-nav="vendors"]')
+  await alex.click('.vendor-table [data-open-resp]')
+  await alex.fill('[id^="ans-"]', 'Yes, describe both parts in your timeline.')
+  await alex.click('[data-answer]')
+  await notice(alex, 'Answer sent')
+  const n = (await alex.$$('[data-rate]')).length
+  for (let i = 0; i < n; i++) { await alex.locator('[data-rate]').nth(i).selectOption('Strong'); await idle(alex) }
+  await alex.selectOption('[data-verdict]', 'Strong')
+  await idle(alex)
+  await alex.click('[data-nav="assessment"]')
+  await alex.click('.title-actions [data-award]')
+  await alex.fill('#award-why', 'Best approach and price.')
+  await alex.fill('#award-approver', 'Head of Clinical Operations')
+  await alex.check('[data-notice-send]')
+  await alex.click('[data-confirm-award]')
+  await notice(alex, 'Award recorded')
+  await alex.getByText('Awarded to Northbridge Clinical Research').first().waitFor()
+  await alex.click('[data-nav="settings"]')
+  await alex.click('[data-settings-section="Logs"]')
+  await alex.getByText('award.save').first().waitFor()
+
+  const subjects = await until(async () => { const l = (await mail()).map(m => m.to + ': ' + m.subject); return l.some(s => /^dana@northbridge\.example: .*selected/i.test(s)) && l })
+  assert.ok(subjects, 'award notice delivered')
+  const dana2 = (await mail()).filter(m => m.to === 'dana@northbridge.example').map(m => m.subject)
+  assert.ok(dana2.length >= 4, dana2.join('\n'))
+  assert.deepEqual(errors, [])
+})

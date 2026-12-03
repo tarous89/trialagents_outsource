@@ -1,0 +1,8 @@
+/* Production additions to the prototype styles (prototype/src/outsourcing.css). */
+.account-frame{display:block;width:100%;min-height:780px;border:0;border-radius:12px;background:#fff}
+.contact-edit{border-top:1px solid #e1e6ec;padding-top:8px;margin-top:8px}
+.contact-edit:first-child{border-top:0;margin-top:0;padding-top:0}
+a.button{display:inline-flex;align-items:center;text-decoration:none}
+button:disabled{opacity:.6;cursor:progress}
+.workspace-access-docked button+button{margin-left:8px}
+.workspace-access-docked p{margin-right:auto}
