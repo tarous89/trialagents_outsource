@@ -48,7 +48,9 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
 
   const host = await build({stdin: {resolveDir: process.cwd(), contents: `
     import {AppBridge, PostMessageTransport} from '@modelcontextprotocol/ext-apps/app-bridge';
-    const iframe = document.querySelector('iframe'), bridge = new AppBridge(null, {name: 'test', version: '1'}, {serverTools: {}, openLinks: {}, message: {text: {}}});
+    const iframe = document.querySelector('iframe'), modes = ['inline', 'fullscreen'];
+    const bridge = new AppBridge(null, {name: 'test', version: '1'}, {serverTools: {}, openLinks: {}, message: {text: {}}}, {hostContext: {displayMode: 'inline', availableDisplayModes: modes}});
+    bridge.onrequestdisplaymode = async ({mode}) => { await window.modeRequested(mode); bridge.setHostContext({displayMode: mode, availableDisplayModes: modes}); return {mode} };
     bridge.oncalltool = p => window.dispatch(p);
     bridge.onopenlink = p => window.opened(p.url).then(() => ({}));
     bridge.onmessage = p => window.sent(p).then(() => ({}));
@@ -56,10 +58,11 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
     bridge.oninitialized = () => bridge.sendToolResult(${JSON.stringify({content: opened.content, structuredContent: opened.structuredContent, _meta: opened._meta})});
     bridge.connect(new PostMessageTransport(iframe.contentWindow, iframe.contentWindow)).then(() => iframe.src = '/widget');`}, bundle: true, write: false, format: 'iife'})
   const browser = await chromium.launch(); t.after(() => browser.close())
-  const page = await browser.newPage({viewport: {width: 1300, height: 900}}), links = [], messages = [], calls = [], errors = []
+  const page = await browser.newPage({viewport: {width: 1300, height: 900}}), links = [], messages = [], calls = [], errors = [], modes = []
   page.on('pageerror', e => errors.push(e.message))
   await page.exposeFunction('sent', p => { messages.push(p) })
   await page.exposeFunction('opened', u => { links.push(u) })
+  await page.exposeFunction('modeRequested', m => { modes.push(m) })
   await page.exposeFunction('dispatch', async p => { calls.push(p.arguments?.request?.op ?? p.name); return claude(p.name, p.arguments) })
   // Claude's sandbox: no external origins.
   const csp = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src data:; connect-src 'none'; frame-src blob: data:"
@@ -75,6 +78,9 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   assert.deepEqual(calls.slice(0, 2), ['activity.latest', 'bootstrap'])
   assert.ok(calls.every(c => c === 'bootstrap' || c === 'project.read' || c === 'screen.save' || c === 'activity.latest'), calls.join())
   assert.ok(await frame.getByText('PSI CRO').first().isVisible())
+  // Once it has rendered, the workspace asks to open beside the chat, once.
+  for (let i = 0; i < 20 && !modes.length; i++) await new Promise(r => setTimeout(r, 100))
+  assert.deepEqual(modes, ['fullscreen'])
   const shot = async name => { if (process.env.SHOTS) await new Promise(r => setTimeout(r, 600)), await page.screenshot({path: process.env.SHOTS + '/' + name + '.png'}) }
   await shot('claude-vendors')
   await inFrame().evaluate(() => window.outsourcing.navigate({hash: 'settings/App'}))
@@ -131,6 +137,7 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   await frame.getByText('Emails are off in the example project').waitFor()
 
   assert.deepEqual(errors, [])
+  assert.deepEqual(modes, ['fullscreen'])
   assert.ok(sources.includes('Claude workspace') && sources.includes('Claude'))
   assert.equal((await pg.query('SELECT count(*)::int AS n FROM outsource.mail')).rows[0].n, 0)
 })
