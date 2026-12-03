@@ -2,7 +2,7 @@
 // Served by the Intel web service at /outsource/claude and /outsource/chatgpt, forwarded from mcp.trialagents.com.
 import {createHash, createHmac, randomUUID} from 'node:crypto'
 import {Server, createMcpHandler} from '@modelcontextprotocol/server'
-import {toolList, invoke, invokeWorkspaceRequest, describe, instructions, origin, claudeWidgetUri, workspaceRequestTool} from './tools.mjs'
+import {toolList, invoke, invokeWorkspaceRequest, describe, instructions, origin, claudeWidgetUri, legacyWidgetUris, workspaceRequestTool} from './tools.mjs'
 
 export const claudeResource = 'https://mcp.trialagents.com/outsource/claude'
 export const chatgptResource = 'https://mcp.trialagents.com/outsource/chatgpt'
@@ -61,8 +61,8 @@ export function outsourceHttp({authorize, run, readWidget, audience = claudeReso
       })
       server.setRequestHandler('resources/list', () => ({resources: [{uri: view.uri, name: 'TrialAgents Outsource workspace', mimeType: mime, _meta: view.meta}]}))
       server.setRequestHandler('resources/read', async ({params}) => {
-        if (params.uri !== view.uri || !readWidget) throw new Error('Unknown TrialAgents Outsource resource')
-        return {contents: [{uri: view.uri, mimeType: mime, text: await readWidget(), _meta: view.meta}]}
+        if (![view.uri, ...legacyWidgetUris].includes(params.uri) || !readWidget) throw new Error('Unknown TrialAgents Outsource resource')
+        return {contents: [{uri: params.uri, mimeType: mime, text: await readWidget(), _meta: view.meta}]}
       })
       return server
     }, {legacy: 'stateless', maxRequestBodySize: 32_000_000}) // panel uploads: up to 24 MB of files per call, as on the web

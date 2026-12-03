@@ -6,7 +6,7 @@
 // saved for read_outsource (what: screen); changes Claude makes in the chat appear without a reload.
 import {App} from '@modelcontextprotocol/ext-apps'
 
-const app = new App({name: 'TrialAgents Outsource', version: '0.1.0'}, {tools: {}, availableDisplayModes: ['inline', 'fullscreen']}, {autoResize: false})
+const app = new App({name: 'TrialAgents Outsource', version: '0.1.0'}, {tools: {}, availableDisplayModes: ['fullscreen']}, {autoResize: false})
 let instance = null, latest = null, watched = null, ownWrite = false, saved = ''
 let resolveStart
 const start = new Promise(r => { resolveStart = r })

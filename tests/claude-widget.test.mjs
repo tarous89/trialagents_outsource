@@ -12,6 +12,7 @@ import {build} from 'esbuild'
 import {PGlite} from '@electric-sql/pglite'
 import {outsource} from '../app/server/store.mjs'
 import {outsourceHttp, claudeResource} from '../mcp/http.mjs'
+import {claudeWidgetUri} from '../mcp/tools.mjs'
 
 let chromium = null
 try { chromium = createRequire(import.meta.url)('playwright').chromium } catch {
@@ -36,8 +37,11 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
     assert.ifError(json.error); return json.result
   }
   const claude = (name, args) => mcp('tools/call', {name, arguments: args})
-  const {contents: [resource]} = await mcp('resources/read', {uri: 'ui://trialagents-outsource/claude-workspace-v1.html'})
+  // A new address for this panel, so Claude fetches it again; the old one still opens older conversations.
+  assert.equal(claudeWidgetUri, 'ui://trialagents-outsource/claude-workspace-v2.html')
+  const {contents: [resource]} = await mcp('resources/read', {uri: claudeWidgetUri})
   assert.equal(resource.text, widget)
+  assert.equal((await mcp('resources/read', {uri: 'ui://trialagents-outsource/claude-workspace-v1.html'})).contents[0].text, widget)
 
   // Claude opens the example project's vendors.
   const first = await claude('open_outsource', {})
