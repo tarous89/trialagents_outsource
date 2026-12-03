@@ -6,7 +6,7 @@
 // saved for read_outsource (what: screen); changes Claude makes in the chat appear without a reload.
 import {App} from '@modelcontextprotocol/ext-apps'
 
-const app = new App({name: 'TrialAgents Outsource', version: '0.1.0'}, {tools: {}, availableDisplayModes: ['fullscreen']}, {autoResize: false})
+const app = new App({name: 'TrialAgents Outsource', version: '0.1.0'}, {tools: {}, availableDisplayModes: ['inline', 'fullscreen']}, {autoResize: false})
 let instance = null, latest = null, watched = null, ownWrite = false, saved = ''
 let resolveStart
 const start = new Promise(r => { resolveStart = r })
@@ -21,20 +21,9 @@ window.outsourceTransport = async body => {
   return reply.structuredContent?.result
 }
 
-// The workspace opens beside the chat: once it has rendered, ask Claude once for its side panel (fullscreen display
-// mode), as CTIS does. Hosts without it keep the inline view; a user who closes the panel is not asked again.
-let mounted = false, asked = false, asking = false
-async function besideChat(ctx) {
-  if (ctx?.displayMode === 'fullscreen') { asked = true; return }
-  if (!mounted || asked || asking || !ctx?.availableDisplayModes?.includes('fullscreen')) return
-  asked = asking = true
-  try { await app.requestDisplayMode({mode: 'fullscreen'}) } catch {} finally { asking = false }
-}
-
 window.outsourceHost = {
   assistant: 'Claude',
   start,
-  mounted() { mounted = true; void besideChat(app.getHostContext()) },
   async openLink(url) {
     const r = await app.openLink({url})
     if (r?.isError) throw new Error('The link could not be opened.')
@@ -103,6 +92,6 @@ function resize(ctx) {
   if (d?.height || ctx?.displayMode === 'fullscreen') return
   void app.sendSizeChanged({height: Math.min(d?.maxHeight || 760, 760)}).catch(() => {})
 }
-app.onhostcontextchanged = ctx => { resize(ctx); void besideChat(ctx) }
+app.onhostcontextchanged = resize
 app.onteardown = async () => ({})
-app.connect().then(() => { const ctx = app.getHostContext(); resize(ctx); void besideChat(ctx) }).catch(() => resolveStart(null))
+app.connect().then(() => resize(app.getHostContext())).catch(() => resolveStart(null))

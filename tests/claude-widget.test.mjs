@@ -38,10 +38,12 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   }
   const claude = (name, args) => mcp('tools/call', {name, arguments: args})
   // A new address for this panel, so Claude fetches it again; the old one still opens older conversations.
-  assert.equal(claudeWidgetUri, 'ui://trialagents-outsource/claude-workspace-v2.html')
+  assert.equal(claudeWidgetUri, 'ui://trialagents-outsource/claude-workspace-v3.html')
   const {contents: [resource]} = await mcp('resources/read', {uri: claudeWidgetUri})
   assert.equal(resource.text, widget)
-  assert.equal((await mcp('resources/read', {uri: 'ui://trialagents-outsource/claude-workspace-v1.html'})).contents[0].text, widget)
+  // Claude opens it in the side panel by itself: the preference is on the resources/read item.
+  assert.equal(resource._meta.ui.preferredDisplayMode, 'fullscreen')
+  for (const old of ['v1', 'v2']) assert.equal((await mcp('resources/read', {uri: 'ui://trialagents-outsource/claude-workspace-' + old + '.html'})).contents[0].text, widget)
 
   // Claude opens the example project's vendors.
   const first = await claude('open_outsource', {})
@@ -82,9 +84,6 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   assert.deepEqual(calls.slice(0, 2), ['activity.latest', 'bootstrap'])
   assert.ok(calls.every(c => c === 'bootstrap' || c === 'project.read' || c === 'screen.save' || c === 'activity.latest'), calls.join())
   assert.ok(await frame.getByText('PSI CRO').first().isVisible())
-  // Once it has rendered, the workspace asks to open beside the chat, once.
-  for (let i = 0; i < 20 && !modes.length; i++) await new Promise(r => setTimeout(r, 100))
-  assert.deepEqual(modes, ['fullscreen'])
   const shot = async name => { if (process.env.SHOTS) await new Promise(r => setTimeout(r, 600)), await page.screenshot({path: process.env.SHOTS + '/' + name + '.png'}) }
   await shot('claude-vendors')
   await inFrame().evaluate(() => window.outsourcing.navigate({hash: 'settings/App'}))
@@ -141,7 +140,8 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   await frame.getByText('Emails are off in the example project').waitFor()
 
   assert.deepEqual(errors, [])
-  assert.deepEqual(modes, ['fullscreen'])
+  // Claude refuses a mode request without a click, so the view makes none; the resource's preference does it.
+  assert.deepEqual(modes, [])
   assert.ok(sources.includes('Claude workspace') && sources.includes('Claude'))
   assert.equal((await pg.query('SELECT count(*)::int AS n FROM outsource.mail')).rows[0].n, 0)
 })

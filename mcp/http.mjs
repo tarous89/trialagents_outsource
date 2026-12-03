@@ -26,7 +26,9 @@ export function protectedResource(issuer = 'https://intel.trialagents.com/oauth/
 // contextKey: a server secret for workspace_context and panel instances.
 export function outsourceHttp({authorize, run, readWidget, audience = claudeResource, version = '0.1.0', contextKey = 'trialagents-outsource-workspace'}) {
   const assistant = assistantFor(audience)
-  const view = {uri: claudeWidgetUri, meta: {ui: {domain: claudeDomain(audience), csp: {connectDomains: [], resourceDomains: []}}}}
+  // preferredDisplayMode (a Claude extension to _meta.ui, read from the resources/read item): Claude moves the view to the
+  // side panel by itself once the tool call returns. A request from the view without a click is refused.
+  const view = {uri: claudeWidgetUri, meta: {ui: {domain: claudeDomain(audience), csp: {connectDomains: [], resourceDomains: []}, preferredDisplayMode: 'fullscreen'}}}
   return async request => {
     if (new URL(request.url).pathname !== new URL(audience).pathname) return new Response(null, {status: 404})
     const token = /^Bearer (\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]

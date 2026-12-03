@@ -9,9 +9,9 @@ import '../app/shared/views.js'
 const V = globalThis.OUTSOURCE_VIEWS
 export const origin = 'https://outsource.trialagents.com'
 // A new address whenever the view's metadata changes: Claude keeps what it first read for an address.
-export const claudeWidgetUri = 'ui://trialagents-outsource/claude-workspace-v2.html'
-// Earlier addresses stay readable, so conversations that showed them still open (v1: the panel stayed inline).
-export const legacyWidgetUris = ['ui://trialagents-outsource/claude-workspace-v1.html']
+export const claudeWidgetUri = 'ui://trialagents-outsource/claude-workspace-v3.html'
+// Earlier addresses stay readable, so conversations that showed them still open (v1, v2: no side-panel preference).
+export const legacyWidgetUris = ['ui://trialagents-outsource/claude-workspace-v1.html', 'ui://trialagents-outsource/claude-workspace-v2.html']
 export const workspaceRequestTool = 'outsource_workspace_request'
 
 export const instructions = 'TrialAgents Outsource runs vendor selection for biotech sponsors: projects with a scope (deliverables, milestones, qualifications, criteria), vendors in segments (Longlist, Shortlist, Finalist, On hold, Selected, Not selected), proposal requests sent to vendors, their responses, ratings, custom views and the award. '

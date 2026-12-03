@@ -1292,7 +1292,7 @@ if (token) {
   else if (!S.projectId) S.view = 'projects';
   const openVendor = params.get('project') && params.get('vendor');
   if (openVendor) S.view = 'vendors';
-  if (HOST) { const first = await HOST.start; fromHash(first?.hash || ''); render(); if (first?.drawer) openDraft(first.drawer); HOST.mounted?.(); }
+  if (HOST) { const first = await HOST.start; fromHash(first?.hash || ''); render(); if (first?.drawer) openDraft(first.drawer); }
   else {
     history.replaceState(null, '', '/' + (D.workspaces.length > 1 && params.get('workspace') ? '?workspace=' + encodeURIComponent(D.workspace) : '') + location.hash);
     fromHash();
