@@ -67,11 +67,11 @@ async function membership(q, w, u, lock = false) {
   check(m && (m.role === 'owner' || paidPlan(m) === 'business'), 'Workspace access unavailable', 403)
   return m
 }
-async function ensureHome(q, u) {
+async function ensureHome(q, u, source = 'web') {
   const inserted = await one(q, 'INSERT INTO outsource.workspace(id,owner_id,title) VALUES($1,$2,$3) ON CONFLICT(owner_id) DO NOTHING RETURNING id', [randomUUID(), u.id, person(u)])
   if (inserted) {
     await q("INSERT INTO outsource.member(workspace_id,user_id,email,display_name,role) VALUES($1,$2,$3,$4,'owner')", [inserted.id, u.id, u.email.toLowerCase(), person(u)])
-    await audit(q, inserted.id, null, u, 'web', 'workspace.created', inserted.id)
+    await audit(q, inserted.id, null, u, source, 'workspace.created', inserted.id)
     // New workspaces start with the example project; existing ones are never seeded again.
     const example = await seedExample(q, inserted.id, u, person(u))
     await audit(q, inserted.id, example, u, 'system', 'project.example', example)
@@ -79,9 +79,9 @@ async function ensureHome(q, u) {
   return inserted?.id ?? (await one(q, 'SELECT id FROM outsource.workspace WHERE owner_id=$1', [u.id])).id
 }
 
-const readOps = new Set(['bootstrap', 'project.read', 'view.prepare', 'view.read', 'directory.search', 'logs', 'file.get', 'team.list', 'billing.checkout', 'billing.portal'])
+const readOps = new Set(['bootstrap', 'project.read', 'view.prepare', 'view.read', 'directory.search', 'activity.latest', 'screen.save', 'screen.read', 'logs', 'file.get', 'team.list', 'billing.checkout', 'billing.portal'])
 const ownerOps = new Set(['settings.save', 'team.invite', 'team.revoke', 'team.member', 'team.list', 'billing.checkout', 'billing.portal'])
-const anyMemberOps = new Set(['bootstrap', 'project.read', 'view.prepare', 'view.read', 'directory.search', 'logs', 'file.get', 'preferences.save'])
+const anyMemberOps = new Set(['bootstrap', 'project.read', 'view.prepare', 'view.read', 'directory.search', 'activity.latest', 'screen.save', 'screen.read', 'logs', 'file.get', 'preferences.save'])
 // Anything that emails a vendor needs Premium or Business at the time of the action.
 export const ONBOARDING = ['Award and non-selection notices sent', 'Contract and work order executed', 'Quality agreement signed', 'Kick-off meeting', 'Vendor set up in finance system', 'Hand off to the study team in TrialAgents Pipeline']
 const sendOps = new Set(['request.send', 'recipient.remind', 'recipient.deactivate', 'recipient.resend', 'question.answer', 'followup.send', 'award.notice'])
@@ -97,7 +97,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
     check(input && typeof input === 'object' && !Array.isArray(input), 'Invalid input')
     return db.transaction(async q => {
       if (op === 'team.accept') return accept(q, user, input, source)
-      const w = request.workspace || (op === 'bootstrap' && await ensureHome(q, user))
+      const w = request.workspace || (op === 'bootstrap' && await ensureHome(q, user, source))
       const write = !readOps.has(op)
       const m = await membership(q, w, user, write || op.startsWith('billing.'))
       if (ownerOps.has(op)) check(m.role === 'owner', 'Workspace owner required', 403)
@@ -182,6 +182,24 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
             return {...v, data: v.renderer === 'live' ? V.run(s, v.query) : undefined}
           }
           case 'directory.search': check(directory, 'Vendor search is unavailable', 503); return findVendors(await directory(), input)
+          // The newest audit entry: an open panel polls it to show changes made in the chat.
+          case 'activity.latest': return {latest: (await one(q, 'SELECT max(id)::text AS id FROM outsource.audit WHERE workspace_id=$1', [w]))?.id ?? '0'}
+          // What an assistant panel shows (project, screen, selection, open drawer), per person and panel, so the
+          // assistant can read the screen. Kept a day; never shared with other members.
+          case 'screen.save': {
+            check(typeof input.instance === 'string' && /^[\w.-]{20,80}$/.test(input.instance), 'Invalid panel')
+            const st = input.state
+            check(st && typeof st === 'object' && !Array.isArray(st) && json(st).length <= 24000, 'Invalid screen state')
+            await q('DELETE FROM outsource.screen WHERE user_id=$1 AND at<now()-interval \'1 day\'', [user.id])
+            await q('INSERT INTO outsource.screen(user_id,instance,workspace_id,state) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,instance) DO UPDATE SET workspace_id=excluded.workspace_id,state=excluded.state,at=now()',
+              [user.id, input.instance, w, json(st)])
+            return {}
+          }
+          case 'screen.read': {
+            const r = await one(q, 'SELECT state,at FROM outsource.screen WHERE user_id=$1 AND instance=$2 AND workspace_id=$3', [user.id, String(input.instance ?? ''), w])
+            check(r, 'The panel has not reported its screen yet. Ask the user what they are looking at.', 404)
+            return {...r.state, as_of: r.at}
+          }
           case 'logs': {
             const before = String(input.before || '9223372036854775807'), search = String(input.search ?? '').trim().slice(0, 200)
             check(/^\d{1,19}$/.test(before), 'Invalid cursor')

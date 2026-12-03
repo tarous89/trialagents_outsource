@@ -136,3 +136,4 @@ CREATE TABLE IF NOT EXISTS outsource.view (
 );
 -- Ratings an assistant drafted keep its name until a person saves the rating again.
 ALTER TABLE outsource.rating ADD COLUMN IF NOT EXISTS draft_by text;
+CREATE TABLE IF NOT EXISTS outsource.screen (user_id text NOT NULL, instance text NOT NULL, workspace_id uuid NOT NULL REFERENCES outsource.workspace ON DELETE CASCADE, state jsonb NOT NULL, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(user_id,instance));

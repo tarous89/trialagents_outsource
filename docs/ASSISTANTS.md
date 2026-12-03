@@ -1,6 +1,6 @@
 # Outsource in Claude and ChatGPT: plugin scope
 
-Status: scoped and agreed, 3 Dec 2026. Claude end to end first; ChatGPT then reuses the same server.
+Status: scoped and agreed, 3 Dec 2026. Steps 1 (server) and 2 (MCP server, `mcp/`, tested in `tests/mcp.test.mjs`) are built. Claude end to end first; ChatGPT then reuses the same server.
 
 ## What the user gets
 
@@ -33,11 +33,11 @@ Pipeline shows Claude read tools plus two combined write tools, so the user appr
 | --- | --- |
 | `open_outsource` | Show the workspace at a project, screen, vendor, request, response or view |
 | `read_outsource` / `read_outsource_followup` | Projects and project details (scope, vendors, requests, responses, ratings, award). The first call shows the panel; follow-ups answer in text |
-| `read_current_outsource_screen` | What the user is looking at in the panel |
+| `read_current_outsource_screen` | What the user is looking at in the panel. The panel saves its screen (project, screen, selection, open drawer and its draft) per person and panel; Claude reads it with the signed `panel_instance` from the result that showed the panel, so it cannot read another conversation's panel |
 | `find_vendors` | Candidate vendors from the TrialAgents CRO directory (below) |
 | `prepare_outsource_view`, `read_outsource_view`, `list_outsource_views` | Custom views |
 | `edit_outsource_project` | Every project write: create a project, draft the scope, add/update/segment/remove vendors, record qualification checks with sources, notes and logs, draft and edit requests, draft ratings, answer settings |
-| `change_outsource_views` | Create, revise or retry a custom view, then show it |
+| `change_outsource_views` | Create, revise, save values of or delete a custom view, then show it. A failed save is retried under the same request ID (the store's receipts make that safe), and the saved view is read back and compared before it is reported |
 | `send_outsource_email` | Anything that emails a vendor: send a request, remind, resend, answer a question, send a follow-up, award and non-selection notices. Claude sends; the user approves each call |
 | `prepare_outsource_email` | Opens the same email in the panel's send drawer with Claude's draft filled in, for the user to edit and send there |
 | `outsource_workspace_request` | App-only: the panel's own reads and writes |
@@ -77,7 +77,7 @@ Outsource additions: a view belongs to a project and lives where the prototype a
 
 - Views: table, `view.prepare`, `view.save`, `view.list`, `view.read`, state save; renderer in the panel and on the web Custom views tab.
 - Suggestions: vendor `suggested` gains `sources`; rating drafts carry `by`; accept/clear actions in the UI.
-- Panel selection relay (as `selection.mjs` in Pipeline).
+- Panel screen relay: `screen.save` / `screen.read` in the store (a small table, kept a day), so it works across service instances; `activity.latest` lets the panel refresh after Claude's changes.
 - `find_vendors` with the snapshot cache.
 - MCP server (`mcp/tools.mjs`, `mcp/http.mjs`), Claude widget entry (`app/web/claude.js`), build of the MCP App resource.
 - Intel host: routes, OAuth audiences and consent wording, account connect/disconnect; `intel_mcp` ingress.
