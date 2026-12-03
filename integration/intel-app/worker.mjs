@@ -1,4 +1,5 @@
-// TrialAgents Outsource worker, started by scripts/start-render.mjs unless OUTSOURCE_ENABLED=false:
+// TrialAgents Outsource worker, run by Intel's scripts/service-workers.mjs as a thread beside the Pipeline and CTIS loops
+// (one process for the three, to fit the shared 512 MiB service) unless OUTSOURCE_ENABLED=false:
 // applies the schema once under an advisory lock, then sends due outbox emails every 15 seconds.
 import {readFile} from 'node:fs/promises'
 import postgres from 'postgres'

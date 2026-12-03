@@ -186,29 +186,6 @@ index 4134f22..dcddc88 100644
    // TrialAgents CTIS: only "/" is the app (deep links are query parameters); every other path is the shared site's.
    if(hostname==="ctis.trialagents.com" && pathname==="/"){
      const url=request.nextUrl.clone();url.pathname="/ctis-app";return NextResponse.rewrite(url);
-diff --git a/scripts/start-render.mjs b/scripts/start-render.mjs
-index af785e2..e20267f 100644
---- a/scripts/start-render.mjs
-+++ b/scripts/start-render.mjs
-@@ -55,6 +55,18 @@ if(process.env.PIPELINE_ENABLED==='true'){
-   startPipelineMail();
- }
- 
-+// TrialAgents Outsource shares this service: its worker applies the schema and sends email.
-+if(process.env.OUTSOURCE_ENABLED!=='false'){
-+  function startOutsourceWorker(){
-+    if(stopping)return;
-+    const worker=spawn(process.execPath,['scripts/outsource-worker.mjs'],{stdio:'inherit',env:process.env});
-+    children.add(worker);
-+    worker.once('error',()=>console.error('outsource_worker_spawn_failed'));
-+    worker.once('close',()=>{children.delete(worker);if(!stopping)setTimeout(startOutsourceWorker,15000).unref();});
-+  }
-+  startOutsourceWorker();
-+}
-+
- // TrialAgents CTIS shares this service: its worker applies the schema, publishes the catalog and sends email.
- if(process.env.CTIS_ENABLED!=='false'){
-   function startCtisWorker(){
 diff --git a/tests/oauth-outsource-consent.test.mjs b/tests/oauth-outsource-consent.test.mjs
 new file mode 100644
 index 0000000..0a2a4aa

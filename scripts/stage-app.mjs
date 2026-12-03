@@ -1,7 +1,7 @@
 // Installs this revision of Outsource into a checkout of the Intel web app (tarous89/intel_agent_app),
 // as Pipeline and CTIS are: the server code under app/lib/outsource, the routes, the worker and the
 // built pages under public/outsource-assets, and the MCP server for Claude under app/lib/outsource/mcp. The edits to Intel's own files (proxy.ts, the sign-in
-// page, the Stripe webhook and scripts/start-render.mjs) are in integration/intel-app/host.patch and
+// page and the Stripe webhook) are in integration/intel-app/host.patch and
 // are applied only if not already present.
 //   npm run build && node scripts/stage-app.mjs /path/to/intel_agent_app
 import {cp, mkdir, readFile, rm, writeFile} from 'node:fs/promises'

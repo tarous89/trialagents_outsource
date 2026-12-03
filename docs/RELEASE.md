@@ -1,6 +1,6 @@
 # Releasing TrialAgents Outsource on outsource.trialagents.com
 
-Outsource runs inside the Intel web service on Render, as Pipeline (pipeline.trialagents.com) and CTIS (ctis.trialagents.com) do. There is no separate service or database: the Intel app serves the page and the API, and a worker process started by the same service sends email.
+Outsource runs inside the Intel web service on Render, as Pipeline (pipeline.trialagents.com) and CTIS (ctis.trialagents.com) do. There is no separate service or database: the Intel app serves the page and the API, and a background thread of the same service sends email.
 
 ## What is where
 
@@ -10,13 +10,15 @@ Outsource runs inside the Intel web service on Render, as Pipeline (pipeline.tri
 | Page | `app/outsource-app/route.ts` serves `public/outsource-assets/outsource.html` with a strict CSP (no inline script) | `npm run build` → `dist/` |
 | API | `POST /api/outsource` (sponsors), `POST /api/outsource/respond` (vendors): session cookie, same origin, JSON up to 24 MB | `integration/intel-app/app/api/` |
 | Server code | `app/lib/outsource/server/` and `shared/emails.js`, with `SOURCE.md` naming the commit | `app/server/`, `app/shared/` |
-| Worker | `scripts/outsource-worker.mjs`, started by `scripts/start-render.mjs`: applies `schema.sql` under an advisory lock, then sends due email every 15 s | `integration/intel-app/worker.mjs` |
+| Worker | `scripts/outsource-worker.mjs`, run as a worker thread by Intel's `scripts/service-workers.mjs` (one process for the Pipeline, Outsource and CTIS loops, started by `scripts/start-render.mjs`): applies `schema.sql` under an advisory lock, then sends due email every 15 s | `integration/intel-app/worker.mjs` |
 | Billing | The Stripe webhook route hands events with `outsource_workspace` metadata to Outsource | `host.patch` |
 | Sign-in | `/auth` on the Outsource host returns to the app or to the vendor's `/r/<token>` | `host.patch` |
 | Claude MCP | `app/outsource/claude/route.ts` (MCP, stateless) and `app/.well-known/oauth-protected-resource/outsource/claude/route.ts`, on `app/lib/outsource/mcp/` | `mcp/`, `integration/intel-app/app/` |
 | Claude OAuth | The audience `https://mcp.trialagents.com/outsource/claude` in OAuth validation and the account lock, and Outsource wording on the consent page | `host.patch` |
 | Claude view | `public/outsource-assets/outsource-claude.html`: the whole web app in one document, served as the MCP App resource | `npm run build` → `dist/` |
 | `mcp.trialagents.com` | In `intel_mcp`, `OutsourceIngress` forwards `/outsource/...` and its discovery paths to the web service, as `CtisIngress` does | `integration/shared-mcp/` |
+
+Memory: the service has 512 MiB for the web app (V8 old space capped at 160 MB), the report worker and the background loops. Outsource adds no process of its own: its email loop is a thread of the shared background process (about 100 MiB idle for the three loops, against about 150 MiB as three processes; the CTIS catalog briefly adds about 140 MiB at each start). The web app holds the parsed CRO directory (about 15 MB) only for 10 minutes after the last vendor search.
 
 Outsource is on by default, as CTIS is; `OUTSOURCE_ENABLED=false` turns off the page, the API, the worker, the webhook branch, the Claude endpoint and its OAuth audience.
 

@@ -12,11 +12,13 @@ import {OutsourceError} from './rules.mjs'
 export const DIRECTORY_URL = 'https://trialagents.com/_snapshot/cros/index.json'
 export const COVERAGE = 'TrialAgents CRO directory: providers named on EU/EEA clinical-trial applications in CTIS since 2021. It does not cover other regions on their own, non-trial services (CMC, manufacturing, non-clinical), devices, or providers never named in an application. Trial counts are recorded experience, not capability, quality or capacity. Use other sources for the rest.'
 
-// A cached loader: fetches the snapshot at most once a day and keeps the last good copy on failure.
-export function directoryLoader({fetch = globalThis.fetch, url = DIRECTORY_URL, ttl = 86400000} = {}) {
-  let cached = null, at = 0, pending = null
+// A cached loader: fetches the snapshot at most once a day, keeps the last good copy on failure, and
+// drops the parsed copy (about 15 MB) after `idle` without a search, so the shared service does not hold it.
+export function directoryLoader({fetch = globalThis.fetch, url = DIRECTORY_URL, ttl = 86400000, idle = 600000} = {}) {
+  let cached = null, at = 0, pending = null, timer = null
+  const touch = () => { clearTimeout(timer); timer = setTimeout(() => { cached = null }, idle); timer.unref?.() }
   return async () => {
-    if (cached && Date.now() - at < ttl) return cached
+    if (cached && Date.now() - at < ttl) { touch(); return cached }
     pending ??= (async () => {
       try {
         const res = await fetch(url, {signal: AbortSignal.timeout(20000)})
@@ -24,6 +26,7 @@ export function directoryLoader({fetch = globalThis.fetch, url = DIRECTORY_URL, 
         cached = index(await res.json()); at = Date.now()
       } catch (e) { if (!cached) throw new OutsourceError(503, 'The TrialAgents CRO directory is unavailable; try again shortly') }
       finally { pending = null }
+      touch()
       return cached
     })()
     return pending
