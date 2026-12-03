@@ -66,6 +66,7 @@ const respById = (p, id) => p.responses.find(x => x.id === id);
 const expiry = (r, rec) => rec.sent ? addDays(rec.sent, r.weeks * 7) : '';
 const allQs = r => r.sections.flatMap(s => s.questions);
 const member = name => D.team.find(m => m.name === name);
+const clarifyTargets = (p, vid) => { const x = recipientOf(p, vid); return x ? x.r.recipients.filter(rc => rc.vendorId !== vid && !['Vendor declined', 'Deactivated', 'Expired'].includes(reqStatus(p, rc.vendorId).label)) : []; };
 const teamPlan = () => D.plan === 'Business';
 const org = () => (D.sponsor || '').trim() || D.user.name;
 const canSend = () => D.plan !== 'Free';
@@ -482,14 +483,14 @@ function renderResponse(p, vid) {
   const nav = '<button data-vendor="' + vid + '">Vendor details</button>' + (i > 0 ? '<button data-open-resp="' + ids[i - 1] + '">← Previous</button>' : '') + (i < ids.length - 1 ? '<button data-open-resp="' + ids[i + 1] + '">Next →</button>' : '');
   const crumb = '<button class="link crumb" data-nav="vendors">Vendors</button>';
   const reqLink = '<button type="button" class="text-link" data-open-request="' + r.id + '">' + E(r.title) + '</button>';
-  const vqComposer = c => '<textarea class="note-input" rows="2" placeholder="Your answer" id="ans-' + c.id + '"></textarea><div class="composer-row"><input type="file" multiple aria-label="Attach files"><label class="toggle"><input type="checkbox" id="share-' + c.id + '"> Share with every vendor on this request, without their name</label>' + emailPreviewLink('vendorAnswer', ' data-email-vendor="' + vid + '"') + '<button type="button" class="primary" data-answer="' + vid + '|' + c.id + '">Send answer</button></div>';
+  const vqComposer = c => '<textarea class="note-input" rows="2" placeholder="Your answer" id="ans-' + c.id + '"></textarea><div class="composer-row"><input type="file" multiple aria-label="Attach files"><label class="toggle"><input type="checkbox" id="share-' + c.id + '" data-fanout="ans-btn-' + c.id + '" data-n="' + (clarifyTargets(p, vid).length + 1) + '"> Share with the ' + plural(clarifyTargets(p, vid).length, 'other vendor') + ' on this request, without ' + E(v.name) + '’s name</label>' + emailPreviewLink('vendorAnswer', ' data-email-vendor="' + vid + '"') + '<button type="button" class="primary" id="ans-btn-' + c.id + '" data-label="Send answer" data-answer="' + vid + '|' + c.id + '">Send answer</button></div>';
   const vq = '<div id="vendor-questions">' + panel('Vendor questions' + (resp.vendorQuestions.length ? ' · ' + resp.vendorQuestions.length : ''), resp.vendorQuestions.length ? resp.vendorQuestions.map((c, k) => qaBlock('V' + (k + 1), c.q, c.by, c.date, c.files, c.a, c.aBy, c.aDate, [], vqComposer(c))).join('') : '<p class="pad" style="padding-top:0">The vendor asked no questions.</p>') + '</div>';
   if (!resp.submitted) return title('Response from ' + E(v.name), nav, reqLink + ' · in progress', crumb) + '<div class="banner info"><span><strong>Not submitted yet.</strong> Opened ' + day(s.rec.opened) + ', started ' + day(resp.started) + ', open until ' + dayY(expiry(r, s.rec)) + '. Answers appear here once ' + E(v.name) + ' submits.</span></div>' + vq;
   let n = 0;
   const sections = r.sections.map(sec => panel(E(sec.name), sec.questions.map(q => '<div class="qa"><div class="q"><span class="qn">' + (++n) + '</span><span>' + E(q.text) + '</span></div><div class="a">' + answerView(p, q, resp.answers[q.id], resp.files?.[q.id]) + vendorComment(resp.comments?.[q.id], v.name) + '</div></div>').join(''))).join('');
   const others = submitted(p, r.id).filter(x => x !== resp);
   const fu = '<div id="followups">' + panel('Follow-ups' + (resp.followups.length ? ' · ' + resp.followups.length : ''), resp.followups.map((f, k) => qaBlock('F' + (k + 1), f.q, f.by, f.date, f.files, f.a, f.aBy, f.aDate, f.aFiles)).join('') +
-    '<div class="pad"><label class="field">Send ' + E(v.name) + ' a follow-up<textarea id="new-followup" placeholder="A question, clarification or request for more information"></textarea></label><div class="composer-row"><input type="file" multiple aria-label="Attach files">' + (others.length ? '<label class="toggle"><input type="checkbox" id="followup-all"> Also send to the ' + plural(others.length, 'other vendor') + ' who responded</label>' : '') + '' + emailPreviewLink('vendorFollowUp', ' data-email-vendor="' + vid + '"') + '<button type="button" class="primary" data-followup="' + vid + '">Send follow-up</button></div></div>') + '</div>';
+    '<div class="pad"><label class="field">Send ' + E(v.name) + ' a follow-up<textarea id="new-followup" placeholder="A question, clarification or request for more information"></textarea></label><div class="composer-row"><input type="file" multiple aria-label="Attach files">' + (others.length ? '<label class="toggle"><input type="checkbox" id="followup-all" data-fanout="followup-btn" data-n="' + (others.length + 1) + '"> Also send to the ' + plural(others.length, 'other vendor') + ' who responded</label>' : '') + '' + emailPreviewLink('vendorFollowUp', ' data-email-vendor="' + vid + '"') + '<button type="button" class="primary" id="followup-btn" data-label="Send follow-up" data-followup="' + vid + '">Send follow-up</button></div></div>') + '</div>';
   const allFiles = [...allQs(r).flatMap(q => (resp.files?.[q.id] || []).map(f => [f, 'Answer'])), ...(resp.files?.extra || []).map(f => [f, 'Additional file']), ...resp.followups.flatMap((f, k) => (f.aFiles || []).map(x => [x, 'Follow-up F' + (k + 1)])), ...resp.vendorQuestions.flatMap((c, k) => (c.files || []).map(x => [x, 'Vendor question V' + (k + 1)]))];
   const files = panel('Files · ' + allFiles.length, allFiles.length ? table(['File', 'From', ''], allFiles.map(([f, src]) => '<tr><td><a href="#" class="file-chip plain" data-file="' + E(f.name) + '">' + i15(I.file) + '<span>' + E(f.name) + '</span></a></td><td>' + E(src) + '</td><td>' + E(f.size || '') + '</td></tr>')) + '<div class="subhead"><button type="button" data-file="all">' + i15(I.download) + ' Download all</button></div>' : '<p class="pad" style="padding-top:0">No files.</p>');
   return title('Response from ' + E(v.name), nav, reqLink + ' · received ' + dayY(resp.submitted) + ' from ' + E(resp.by), crumb) + '<div class="resp-layout"><div class="resp-main">' + sections + vq + fu + files + '</div><div class="resp-side" id="assessment">' + assessmentSide(p, resp) + '</div></div>';
@@ -667,11 +668,13 @@ function mailCtx(key, vid, rid) {
     answers: r.sections ? allQs(r).length + ' of ' + allQs(r).length : '', files: resp ? plural((resp.files || []).length, 'file') : '', progress: submitted(p).length + ' of ' + plural(subs, 'vendor'),
     role: $('[data-invite] select')?.value || 'Editor', expires: dayY(addDays(D.today, 14)), items: [[p.name, [['Responses to assess', String(submitted(p).filter(q => needsAssessing(p, q)).length)], ['Open vendor questions', String(openVQ(p).length)], ['Requests closing this week', String(p.requests.flatMap(q => q.recipients.map(rc => [q, rc])).filter(([q, rc]) => isOpen(reqStatus(p, rc.vendorId)) && daysTo(expiry(q, rc)) <= 7).length)]]]]};
 }
-function emailPreview(key, vid, rid) {
-  const c = mailCtx(key, vid, rid), m = MAIL().render(key, c, $('link[rel=icon]')?.href || ''), t = MAIL().T[key];
+function emailPreview(key, vid, rid, toVid) {
+  const c = mailCtx(key, vid, rid);
+  if (toVid) { const tv = V(P(), toVid); Object.assign(c, {vendor: tv.name, contact: (tv.contacts[0]?.name || '').split(' ')[0]}); }
+  const m = MAIL().render(key, c, $('link[rel=icon]')?.href || ''), t = MAIL().T[key];
   let dlg = $('#mailpreview');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'mailpreview'; dlg.className = 'mail-preview'; document.body.append(dlg); dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-mail-close]')) dlg.close(); }); }
-  const to = t.audience === 'vendor' ? (V(P(), vid)?.contacts?.[0] || {name: 'Lucía Ferrer', email: 'lucia.ferrer@lumen.example'}) : key === 'teamInvite' ? {name: '', email: $('[data-invite] input[type=email]')?.value || 'sam@example.com'} : D.user;
+  const to = t.audience === 'vendor' ? (V(P(), toVid || vid)?.contacts?.[0] || {name: 'Lucía Ferrer', email: 'lucia.ferrer@lumen.example'}) : key === 'teamInvite' ? {name: '', email: $('[data-invite] input[type=email]')?.value || 'sam@example.com'} : D.user;
   dlg.innerHTML = '<div class="mail-head"><div class="line"><h2>' + E(m.subject) + '</h2><button type="button" data-mail-close aria-label="Close">✕</button></div><dl class="mail-meta"><dt>From</dt><dd>' + E(m.from.replace(/"/g, '')) + '</dd>' + (m.replyTo ? '<dt>Reply to</dt><dd>' + E(m.replyTo) + '</dd>' : '') + '<dt>To</dt><dd>' + E((to.name ? to.name + ' <' : '') + to.email + (to.name ? '>' : '')) + '</dd><dt>Sent</dt><dd>' + E(t.when) + '</dd></dl></div><iframe title="Email preview" sandbox=""></iframe>';
   dlg.querySelector('iframe').srcdoc = m.html;
   if (!dlg.open) dlg.showModal();
@@ -708,6 +711,23 @@ function outcomeDrawer(vid, seg, noticeOnly) {
     '<div data-outcome-part' + (noticeOnly ? '' : ' hidden') + '><h3 class="sub-h">To</h3>' + v.contacts.map(c => '<label class="send-contact" style="margin-left:0"><input type="checkbox"' + (x.rec.to.includes(c.id) ? ' checked' : '') + '> ' + E(c.name) + ' <small>' + E(c.email) + '</small></label>').join('') +
     '<label class="field">Message<textarea rows="10" id="msg-body">' + E(text) + '</textarea></label>' + emailPreviewLink(sel ? 'vendorAward' : 'vendorNonSelection', ' data-email-vendor="' + vid + '"') + '<p class="muted mail-from">From ' + E(MAIL().senderName(D.sponsor, D.user.name)) + ' &lt;' + MAIL().ADDRESS + '&gt; · replies go to you</p></div>',
     '<button type="button" class="primary" data-confirm-outcome="' + vid + '|' + seg + (noticeOnly ? '|notice' : '') + '" data-label="' + label + '">' + label + '</button>');
+}
+// Confirmation before one message goes to several vendors: who receives what, and a preview of each email.
+function fanoutDrawer(kind, vid, cid, text) {
+  const p = P(), v = V(p, vid), people = id => V(p, id).contacts.filter(c => recipientOf(p, id).rec.to.includes(c.id));
+  const line = (id, what) => '<div class="fan-row"><span><span class="item-name">' + E(V(p, id).name) + '</span>' + people(id).map(c => '<span class="fan-c">' + E(c.name) + ' <small>' + E(c.email) + '</small></span>').join('') + '</span><span class="fan-what">' + what + '</span></div>';
+  let rows, n, heading, preview, btn;
+  if (kind === 'followup') {
+    const own = respOf(p, vid), targets = submitted(p, own.requestId); n = targets.length;
+    heading = 'Send this follow-up to ' + plural(n, 'vendor'); rows = targets.map(s => line(s.vendorId, 'Follow-up')).join('');
+    preview = emailPreviewLink('vendorFollowUp', ' data-email-vendor="' + vid + '"'); btn = '<button type="button" class="primary" data-followup="' + vid + '" data-confirmed>Send to ' + plural(n, 'vendor') + '</button>';
+  } else {
+    const others = clarifyTargets(p, vid); n = others.length + 1;
+    heading = 'Send this answer to ' + plural(n, 'vendor'); rows = line(vid, 'Answer to their question') + others.map(rc => line(rc.vendorId, 'Clarification · asker not named')).join('');
+    preview = emailPreviewLink('vendorAnswer', ' data-email-vendor="' + vid + '"', 'Preview the answer') + ' ' + emailPreviewLink('vendorClarification', ' data-email-vendor="' + vid + '"' + (others[0] ? ' data-email-to="' + others[0].vendorId + '"' : ''), 'Preview the clarification');
+    btn = '<button type="button" class="primary" data-answer="' + vid + '|' + cid + '" data-confirmed>Send to ' + plural(n, 'vendor') + '</button>';
+  }
+  drawer(E(heading), '<p style="font-size:14px">Each vendor gets its own email. Vendors do not see who else received it.</p><blockquote class="fan-text">' + E(text).replace(/\n/g, '<br>') + '</blockquote><h3 class="sub-h">Recipients · ' + plural(n, 'vendor') + '</h3><div class="fan-list">' + rows + '</div><div class="fan-preview">' + preview + '</div><p class="muted mail-from">From ' + E(MAIL().senderName(D.sponsor, D.user.name)) + ' &lt;' + MAIL().ADDRESS + '&gt; · replies go to you</p>', btn);
 }
 function planGate(what) {
   drawer('Sending needs a paid plan', '<p style="font-size:14px">' + what + ' Projects, scope, vendor lists and draft requests stay free; you can also preview any request as a vendor.</p><div class="plan-grid compact">' + D.plans.slice(1).map(planCard).join('') + '</div>', '<button type="button" data-settings-go="Billing">See plans in Billing</button>');
@@ -828,7 +848,7 @@ document.addEventListener('click', e => {
   if (d.returnApp != null) { const back = S.returnTo || {view: 'requests', reqId: 'r1', reqTab: 'overview'}; S.surface = 'sponsor'; S.returnTo = null; if (location.hash.startsWith('#supplier')) history.replaceState(null, '', '#' + S.projectId + '/' + back.view); return go(back); }
   if (d.supFirst != null) { S.sup.step = 'signin'; return render(); }
   if (d.qComment) { const box = $('#qc-' + d.qComment), open = box.hidden; box.hidden = !open; t.setAttribute('aria-expanded', open); t.classList.toggle('on', open || !!box.querySelector('textarea').value); if (open) box.querySelector('textarea').focus(); return; }
-  if (d.emailPreview) return emailPreview(d.emailPreview, d.emailVendor, d.emailRequest);
+  if (d.emailPreview) return emailPreview(d.emailPreview, d.emailVendor, d.emailRequest, d.emailTo);
   if (d.sendVendor) { closeDrawer(); if (recipientOf(p, d.sendVendor)) return notify(V(p, d.sendVendor).name + ' already has a request in this project'); if (!p.requests.length) return newRequestDrawer(); return sendDrawer(null, [d.sendVendor], d.sendVendor); }
   if (d.send) return sendDrawer(d.send);
   if (d.confirmSend != null) {
@@ -867,8 +887,13 @@ document.addEventListener('click', e => {
   if (d.openResp) { closeDrawer(); go({view: 'responses', respId: d.openResp}); if (d.focus) requestAnimationFrame(() => $('#' + d.focus)?.scrollIntoView({block: 'start'})); return; }
   if (d.openAssess) { closeDrawer(); go({view: 'responses', respId: d.openAssess}); requestAnimationFrame(() => $('#assessment')?.scrollIntoView({block: 'start'})); return; }
   if (d.openAssessment) { closeDrawer(); return go({view: 'assessment', atab: 'Table', atRequest: recipientOf(p, d.openAssessment)?.r.id, atHighlight: d.openAssessment}); }
-  if (d.answer) { const [vid, cid] = d.answer.split('|'), c = respOf(p, vid).vendorQuestions.find(x => x.id === cid), v = $('#ans-' + cid).value.trim(); if (!v) return notify('Write an answer first'); Object.assign(c, {a: v, aBy: D.user.name, aDate: D.today, shared: $('#share-' + cid).checked}); notify('Answer sent'); return render(); }
-  if (d.followup) { const text = $('#new-followup').value.trim(); if (!text) return notify('Write a follow-up first'); const all = $('#followup-all')?.checked, g = all ? 'g' + Date.now() : undefined; const own = respOf(p, d.followup), targets = all ? submitted(p, own.requestId) : [own]; targets.forEach(s => s.followups.push({id: 'f' + Date.now() + s.id, group: g, q: text, by: D.user.name, date: D.today, files: []})); notify('Follow-up sent to ' + plural(targets.length, 'vendor')); return render(); }
+  if (d.answer) {
+    const [vid, cid] = d.answer.split('|'), c = respOf(p, vid).vendorQuestions.find(x => x.id === cid), v = $('#ans-' + cid).value.trim(), share = $('#share-' + cid).checked;
+    if (!v) return notify('Write an answer first');
+    if (share && d.confirmed == null) return fanoutDrawer('answer', vid, cid, v);
+    Object.assign(c, {a: v, aBy: D.user.name, aDate: D.today, shared: share}); closeDrawer(); notify(share ? 'Answer sent to ' + V(p, vid).name + ' and shared with ' + plural(clarifyTargets(p, vid).length, 'other vendor') : 'Answer sent'); return render();
+  }
+  if (d.followup) { const text = $('#new-followup').value.trim(); if (!text) return notify('Write a follow-up first'); const all = $('#followup-all')?.checked, g = all ? 'g' + Date.now() : undefined; if (all && d.confirmed == null) return fanoutDrawer('followup', d.followup, '', text); closeDrawer(); const own = respOf(p, d.followup), targets = all ? submitted(p, own.requestId) : [own]; targets.forEach(s => s.followups.push({id: 'f' + Date.now() + s.id, group: g, q: text, by: D.user.name, date: D.today, files: []})); notify('Follow-up sent to ' + plural(targets.length, 'vendor')); return render(); }
   if (d.atab) return go({atab: d.atab, viewId: null});
   if (d.award != null) return awardDrawer();
   if (d.sendNotice) return outcomeDrawer(d.sendNotice, p.award.notices[d.sendNotice][0] === 'Award' ? 'Selected' : 'Not selected', true);
@@ -902,6 +927,7 @@ document.addEventListener('change', e => {
     if (['Selected', 'Not selected'].includes(target) && recipientOf(p, v.id)) { t.value = v.segment; return outcomeDrawer(v.id, target); }
     v.segment = target; notify('Segment updated'); render(); if ($('#drawer').open) vendorDrawer(d.segment); return;
   }
+  if (d.fanout) { const b = $('#' + d.fanout); b.textContent = b.dataset.label + (t.checked ? ' to ' + plural(+d.n, 'vendor') : ''); return; }
   if (d.outcomeEmail != null) { const on = t.checked, b = $('[data-confirm-outcome]'); $$('[data-outcome-part]').forEach(x => { x.hidden = !on; }); b.textContent = b.dataset.label + (on ? ' and email' : ''); return; }
   if (d.fit) { const [o, q] = d.fit.split(':'), v = V(p, o); v.fit[q] = [t.value, D.user.name + ' · ' + day(D.today)]; if (p.scope.qualifications.every(x => fitOf(v, x) !== 'Unknown')) v.qualDone = v.qualDone || {by: D.user.name, date: D.today}; else delete v.qualDone; render(); return vendorDrawer(o); }
   if (d.af) { if (d.af === 'request') S.atRequest = t.value; else S.af[d.af] = t.value; return render(); }

@@ -1,6 +1,6 @@
 # TrialAgents Outsource — scope and interface decisions
 
-Status: interface prototype for review, revision 8 (3 Dec 2026).
+Status: interface prototype for review, revision 9 (3 Dec 2026).
 
 ## Structure
 
