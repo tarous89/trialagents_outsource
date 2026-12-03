@@ -46,7 +46,7 @@ Every vendor email has editable text (the invitation message, reminder, resend n
 
 The email preview shows the vendor's view, as on the web.
 
-Every write carries the expected revision and a request UUID, as the web app does; retries never duplicate. Assistant drafts keep the assistant's name (vendors show *Suggested by Claude*, ratings *Drafted by Claude*) until a person accepts or edits them.
+Every write carries the expected revision and a request UUID, as the web app does; retries never duplicate. Ratings an assistant drafts show *Drafted by Claude* until a person changes them. Vendors an assistant adds are saved at once, without a label; the vendor panel lists their sources and the activity log records who added them.
 
 ## Custom views (borrowed from Pipeline)
 
@@ -66,12 +66,12 @@ Outsource additions: a view belongs to a project and lives where the prototype a
 2. If any part is a clinical-trial service with EU/EEA geography, call `read_outsource` with `directory`. Otherwise skip it.
 3. For everything else (other regions, other services, niche specialists) use web search and the user's own suggestions. Never present the directory as complete.
 4. Merge and deduplicate, then propose a longlist (default 10–20) with, for each vendor: why it fits, the source of each claim (*TrialAgents CRO directory*, a cited web page, or *you*), and qualifications checked against the scope with gaps left *Unknown*.
-5. Add the vendors the user approves to the Longlist as *Suggested by Claude*. Contacts are left empty unless the user gives them; Claude does not research named people.
+5. Add the vendors the user approves to the Longlist, with their sources; they are saved at once. Contacts are left empty unless the user gives them; Claude does not research named people.
 
 ## Server work this needs
 
 - Views: table, `view.prepare`, `view.save`, `view.list`, `view.read`, state save; renderer in the panel and on the web Custom views tab.
-- Suggestions: vendor `suggested` gains `sources`; rating drafts carry `by`; accept/clear actions in the UI.
+- Provenance: vendor `suggested` keeps the assistant and its `sources` (shown as Sources in the vendor panel); rating drafts carry `by`.
 - Panel screen relay: `screen.save` / `screen.read` in the store (a small table, kept a day), so it works across service instances; `activity.latest` lets the panel refresh after Claude's changes.
 - The directory search (`read_outsource` `directory`) with the snapshot cache.
 - MCP server (`mcp/tools.mjs`, `mcp/http.mjs`), Claude widget entry (`app/web/claude.js`), build of the MCP App resource.

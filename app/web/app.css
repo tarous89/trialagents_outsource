@@ -49,3 +49,49 @@ button:disabled{opacity:.6;cursor:progress}
 .pkg-grid.compact .pkg{padding:16px;gap:10px}.pkg-grid.compact .pkg-price strong{font-size:26px}.pkg-grid.compact .pkg-note{min-height:0}
 .team-offer p{margin:0 0 14px}
 @media(max-width:760px){.pkg-head{flex-direction:column}.pkg-status{width:100%;justify-content:space-between}}
+
+/* Short choices open as a centred popup instead of a side panel (New request, the example gate, copy a prompt). */
+dialog.drawer.modal{inset:0;margin:auto;width:min(540px,calc(100vw - 32px));height:fit-content;max-height:min(88dvh,720px);border-radius:14px;box-shadow:0 24px 64px #18263a40;overflow:auto}
+dialog.drawer.modal[open]{animation:pop .16s ease-out}
+dialog.drawer.modal form{padding:22px 24px}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.newchoices{display:grid;gap:10px}
+.newchoices button{display:flex;align-items:flex-start;gap:12px;width:100%;padding:14px 16px;text-align:left}
+.newchoices button svg{flex:none;width:20px;height:20px;margin-top:1px}
+.newchoices button .row-sub{margin-top:3px}
+
+/* Confirmations inside the page (an assistant panel may block the browser's own). */
+.confirm-dialog{width:min(420px,calc(100vw - 32px));padding:22px 24px;border:0;border-radius:14px;box-shadow:0 24px 64px #18263a40;color:#172638}
+.confirm-dialog::backdrop{background:#14243b55}
+.confirm-dialog p{margin:0 0 18px;font-size:15px;line-height:1.5}
+.confirm-dialog .save{display:flex;justify-content:flex-end;gap:10px;margin:0;padding:0;border:0;position:static;background:none}
+
+/* The first sentence of a drawer or popup, at body size with room before the fields. */
+.drawer-lead{margin:0 0 16px;font-size:14px;line-height:1.5}
+.drawer .drawer-lead+.drawer-lead{margin-top:-10px}
+
+/* An empty page's actions in one row: draft with an assistant, or add it yourself. */
+.start-row{gap:10px}
+.start-row>button:not(.assistant-link){min-height:40px;padding:9px 16px;border-radius:8px}
+
+/* One type scale everywhere, taken from Overview, Scope and Vendors: body text 15px, secondary text 13–14px,
+   controls and text buttons beside them 14px. Text that only inherited the browser's 16px now takes the body size. */
+main,#drawer{font-size:15px}
+.resp-main .qa .a .answer,.qa .answer,.answer .num,.notasked{font-size:15px}
+.money{font-size:15px}
+.note-input{font-size:14px;line-height:1.4}
+input[type=file]{font-size:14px}
+.text-link.mail-link{font-size:14px!important}
+.mail-pref strong{font-size:15px}
+.mail-from{font-size:14px}
+.section-head>.muted,.section-head>.text-link{font-size:14px!important;white-space:nowrap}
+.section-head input{font-size:15px}
+#drawer summary{font-size:15px}
+#followups .panel>h2+.pad{padding-top:0}
+.composer-row{gap:14px}
+/* Vendor names in the overview flow as text, so a comma stays with the name before it. */
+.seg-row .seg-vendors .vendor-link{display:inline!important;white-space:normal}
+@media(max-width:700px){.seg-row{grid-template-columns:12px 96px minmax(0,1fr)}}
+#followups .pad>.field:first-child{margin-top:0}
+.move{gap:6px}.move button{min-width:32px;padding:5px 8px}
+dialog.drawer.modal>.grip{display:none}

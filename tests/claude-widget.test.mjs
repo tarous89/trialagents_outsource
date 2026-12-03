@@ -27,7 +27,10 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
 
   const pg = new PGlite(); t.after(() => pg.close())
   await pg.exec(await readFile(new URL('../app/server/schema.sql', import.meta.url), 'utf8'))
-  const store = outsource({transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))})
+  // The host's account records: Personal and Support work inside the panel.
+  const profile = {email: 'sam@example.com', firstName: 'Sam', lastName: 'Example', organization: ''}, supportMessages = []
+  const account = {read: async () => profile, save: async (u, x) => Object.assign(profile, x), support: async (u, message) => { supportMessages.push(message) }}
+  const store = outsource({transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))}, {account})
   const user = {id: 'u:panel', email: 'sam@example.com', firstName: 'Sam', lastName: 'Example'}
   const sources = []
   const serve = outsourceHttp({authorize: async () => user, run: (u, r, source) => { sources.push(source); return store(u, r, source) }, readWidget: async () => widget})
@@ -88,6 +91,17 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   await shot('claude-vendors')
   await inFrame().evaluate(() => window.outsourcing.navigate({hash: 'settings/App'}))
   await shot('claude-settings')
+  // Personal and Support open in the panel itself, not on the website.
+  await inFrame().evaluate(() => window.outsourcing.navigate({hash: 'settings/Personal'}))
+  await frame.locator('[data-save-account] [name=organization]').fill('Example Bio')
+  await frame.locator('[data-save-account] button[type=submit]').click()
+  await frame.locator('#notice', {hasText: 'Details saved'}).waitFor()
+  assert.equal(profile.organization, 'Example Bio')
+  await inFrame().evaluate(() => window.outsourcing.navigate({hash: 'settings/Support'}))
+  await frame.locator('[data-support] textarea').fill('How do I add a second workspace?')
+  await frame.locator('[data-support] button[type=submit]').click()
+  await frame.getByText('Message received.').waitFor()
+  assert.deepEqual(supportMessages, ['How do I add a second workspace?'])
   await inFrame().evaluate(hash => window.outsourcing.navigate({hash}), ex + '/vendors')
 
   // Header: Open app only, at the same screen.

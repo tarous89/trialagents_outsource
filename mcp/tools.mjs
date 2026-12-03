@@ -101,7 +101,7 @@ const schemas = {
       'check_qualifications', 'save_request', 'delete_request', 'rate', 'record_award', 'update_onboarding', 'save_settings',
       'create_view', 'update_view', 'save_view_values', 'delete_view']).describe(
       'create_project: name, description, scope. update_project: revision and any of name, description, status, owner, scope. delete_project. add_note: text. '
-      + 'save_vendor: details, plus vendor to update one (new vendors start on segment, default Longlist, marked Suggested by Claude). remove_vendor (only before it receives a request). '
+      + 'save_vendor: details, plus vendor to update one (new vendors start on segment, default Longlist, and are saved with their sources). remove_vendor (only before it receives a request). '
       + 'move_vendor: segment (no email; notices go through send_outsource_email). comment_vendor: text. log_vendor: kind, text, date. '
       + 'check_qualifications: fit for the scope qualifications. save_request: a draft request (request and revision to revise one). delete_request: an unsent draft. '
       + 'rate: a submitted response, by criterion. record_award: vendor, rationale, approver (moves the others that responded to Not selected; emails nobody). update_onboarding: items. save_settings (workspace owner): org_name, settings. '

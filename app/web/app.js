@@ -105,7 +105,7 @@ function completion(p, resp) {
   const qs = allQs(R(p, resp.requestId)).filter(q => q.required);
   return {done: qs.filter(q => isAnswered(q, resp)).length, total: qs.length, missing: qs.filter(q => !isAnswered(q, resp))};
 }
-const pricingLines = (p, q) => q.per === 'total' ? [{id: 'all', text: 'All deliverables'}] : p.scope.deliverables.filter(d => !q.deliverables || q.deliverables.includes(d.id));
+const pricingLines = (p, q) => q.per === 'total' || !p.scope.deliverables.length ? [{id: 'all', text: 'All deliverables'}] : p.scope.deliverables.filter(d => !q.deliverables || q.deliverables.includes(d.id));
 const fitOf = (v, q) => v.fit?.[q.id]?.[0] || 'Unknown';
 function qualSummary(p, v) {
   const req = p.scope.qualifications.filter(q => q.level === 'Required'), met = req.filter(q => fitOf(v, q) === 'Meets').length;
@@ -143,7 +143,7 @@ function events(p, onlyVendor) {
   }
   if (!onlyVendor) {
     for (const n of p.scope.notes) ev.push([n.date, 'note', n.by + ' added an internal note', '']);
-    for (const v of p.vendors) if (v.suggested) ev.push([v.suggested.date, 'vendor', v.suggested.by + ' suggested the vendor', v.id]);
+    for (const v of p.vendors) if (v.suggested) ev.push([v.suggested.date, 'vendor', v.suggested.by + ' added the vendor', v.id]);
     if (p.award) ev.push([p.award.date, 'award', 'Selected', p.award.vendorId]);
   }
   if (p.award) for (const [o, [k, d]] of Object.entries(p.award.notices)) if (d && want(o)) ev.push([d, 'award', k + ' notice sent', o]);
@@ -191,12 +191,17 @@ const segDot = sg => '<i class="seg-dot" style="--s:' + SEG_COLOR[sg] + '"></i>'
 const segSelect = (v, attr) => '<select class="stage-select seg" style="--s:' + SEG_COLOR[v.segment] + '" ' + attr + '="' + v.id + '" aria-label="Segment for ' + E(v.name) + '">' + SEGMENTS.map(sg => '<option' + (v.segment === sg ? ' selected' : '') + '>' + sg + '</option>').join('') + '</select>';
 const meter = (pct, color) => '<span class="meter"><i style="width:' + Math.round(pct) + '%' + (color ? ';background:' + color : '') + '"></i></span>';
 function notify(msg) { const n = $('#notice'); n.textContent = msg; clearTimeout(notify.t); notify.t = setTimeout(() => n.textContent = '', 2800); }
-const assistantButton = (name, verb, kind) => HOST ? '<button type="button" class="assistant-link" data-handoff="' + HOST.assistant + '" data-kind="' + E(kind || '') + '">' + (A[HOST.assistant] || '') + '<span>Ask ' + HOST.assistant + '</span></button>' : '<button type="button" class="assistant-link" data-handoff="' + name + '" data-kind="' + E(kind || '') + '">' + (A[name] || '') + '<span>' + E(verb) + ' ' + name + '</span></button>';
+const assistantButton = (name, verb, kind, hostVerb) => HOST ? '<button type="button" class="assistant-link" data-handoff="' + HOST.assistant + '" data-kind="' + E(kind || '') + '">' + (A[HOST.assistant] || '') + '<span>' + E(hostVerb || 'Ask') + ' ' + HOST.assistant + '</span></button>' : '<button type="button" class="assistant-link" data-handoff="' + name + '" data-kind="' + E(kind || '') + '">' + (A[name] || '') + '<span>' + E(verb) + ' ' + name + '</span></button>';
 const assistants = (verb, kind) => '<div class="assistant-actions">' + (HOST ? assistantButton(HOST.assistant, 'Ask', kind) : assistantButton('ChatGPT', verb, kind) + assistantButton('Claude', verb, kind)) + '</div>';
+// An empty page's actions in one row: the assistant drafts it (in the panel: "Draft with Claude"), or the user adds it.
+const startRow = (verb, hostVerb, kind, own) => '<div class="example-actions start-row">' + (HOST ? assistantButton(HOST.assistant, verb, kind, hostVerb) : assistantButton('ChatGPT', verb, kind) + assistantButton('Claude', verb, kind)) + own + '</div>';
 const panel = (heading, body, cls = '') => '<section class="panel' + (cls ? ' ' + cls : '') + '">' + (heading ? '<h2>' + heading + '</h2>' : '') + body + '</section>';
 const table = (heads, rows, cls = '') => '<div class="scroll"><table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' + heads.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
 const intel = html => '<div class="intel-app root combined-workspace combined-extension-surface project-scope">' + html + '</div>';
-const list = (cols, heads, rows, min, cls) => intel('<div class="SiteAgentWorkspace_tableViewport combined-entity-viewport' + (cls ? ' ' + cls : '') + '" tabindex="0" style="margin-top:0"><div class="SiteAgentWorkspace_tableCanvas combined-entity-canvas" style="min-width:' + min + 'px"><div class="SiteAgentWorkspace_listHeader combined-entity-header" style="' + cols + '">' + heads.map(h => '<span>' + h + '</span>').join('') + '</div><div class="SiteAgentWorkspace_resultList">' + (rows.join('') || '<p class="pad">Nothing matches.</p>') + '</div></div></div>');
+// The canvas is at least as wide as its columns' minimums, gaps and padding, so rows (and their hover and
+// highlight) span the whole table when it scrolls sideways.
+const tableWidth = (cols, min) => { const px = (cols.match(/(\d+)px/g) || []).map(parseFloat); return Math.max(min, px.reduce((a, b) => a + b, 0) + Math.max(px.length - 1, 0) * 16 + 32); };
+const list = (cols, heads, rows, min, cls) => intel('<div class="SiteAgentWorkspace_tableViewport combined-entity-viewport' + (cls ? ' ' + cls : '') + '" tabindex="0" style="margin-top:0"><div class="SiteAgentWorkspace_tableCanvas combined-entity-canvas" style="--combined-table-width:' + tableWidth(cols, min) + 'px;min-width:' + tableWidth(cols, min) + 'px"><div class="SiteAgentWorkspace_listHeader combined-entity-header" style="' + cols + '">' + heads.map(h => '<span>' + h + '</span>').join('') + '</div><div class="SiteAgentWorkspace_resultList">' + (rows.join('') || '<p class="pad">Nothing matches.</p>') + '</div></div></div>');
 const row = (cols, cells, cls = '') => '<article class="SiteAgentWorkspace_resultRow combined-entity-row ' + cls + '" style="' + cols + '">' + cells.map(c => '<div class="cell">' + c + '</div>').join('') + '</article>';
 const vendorName = (p, id) => '<button type="button" class="vendor-link" data-vendor="' + id + '">' + E(V(p, id).name) + '</button>';
 const title = (h, actions = '', sub = '', crumb = '') => '<div class="title"><div>' + (crumb || '<small class="title-project">' + E(P().name) + '</small>') + '<h1>' + h + (P().example ? '<small class="example-label">Example data</small>' : '') + '</h1>' + (sub ? '<small class="title-sub">' + sub + '</small>' : '') + '</div><div class="title-actions">' + actions + '</div></div>';
@@ -219,7 +224,7 @@ function vendorActions(p, v) {
   if (resp?.vendorQuestions.some(c => !c.a)) out.push(['Answer question', 'data-open-resp="' + v.id + '" data-focus="vendor-questions"']);
   if (!s.r) {
     if (p.scope.qualifications.some(q => fitOf(v, q) === 'Unknown')) out.push(['Check qualifications', 'data-vendor="' + v.id + '"']);
-    if (!p.award && p.requests.length) out.push(['Send request', 'data-send-vendor="' + v.id + '"']);
+    if (!p.award) out.push(p.requests.length ? ['Send request', 'data-send-vendor="' + v.id + '"'] : ['Add request', 'data-new-request']);
   } else if (isOpen(s)) out.push(['Remind', msg('remind')], ['Deactivate', msg('deactivate')]);
   else if (s.label === 'Response received') {
     if (needsAssessing(p, resp)) out.push(['Assess', 'data-open-assess="' + v.id + '"']);
@@ -305,7 +310,7 @@ function reqBar(p, r) {
 const deleteExampleButton = p => '<button class="primary" data-delete-example="' + p.id + '">Delete example project</button>';
 const exampleBanner = () => '<div class="banner info"><span>This is an example project. The CROs are real and their trial counts come from the TrialAgents CRO directory; contacts, responses, prices and ratings are invented, and nothing here emails anyone. Explore it, then delete it and create your own project.</span></div>';
 function exampleGate(p) {
-  drawer('Emails are off in the example project', '<p style="font-size:14px">The example project never emails vendors. Delete it and create your own project to send requests, reminders, answers and notices.</p>', deleteExampleButton(p));
+  drawer('Emails are off in the example project', '<p class="drawer-lead">The example project never emails vendors. Delete it and create your own project to send requests, reminders, answers and notices.</p>', deleteExampleButton(p), {modal: true});
 }
 function renderOverview(p) {
   const subs = submitted(p), toAssess = subs.filter(r => needsAssessing(p, r)), oc = openVQ(p), of = openFollow(p);
@@ -324,7 +329,7 @@ function renderOverview(p) {
     ...toAssess.map(r => { const u = unassessed(p, r).length; return ['assessment', r.submitted, r.vendorId, 'Response to assess', (u ? u + ' of ' + crits(p).length + ' criteria not rated' : 'All criteria rated') + (verdictOf(p, r)?.[0] ? '' : ' · no overall verdict'), link('Assess', 'data-open-assess="' + r.vendorId + '"')]; }),
     ...of.map(([r, f]) => ['followup', f.date, r.vendorId, 'Follow-up awaiting reply', f.q, link('View', 'data-open-resp="' + r.vendorId + '" data-focus="followups"')]),
     ...open.filter(([v]) => !respOf(p, v.id)?.submitted).map(([v, s]) => ['request', s.date, v.id, 'No response yet', s.r.title + ' · ' + s.label.toLowerCase() + ' · closes ' + day(expiry(s.r, s.rec)), link('Remind', 'data-message="remind|' + s.r.id + '|' + v.id + '"')]),
-    ...statuses.filter(([v, s]) => !s.r && ['Shortlist', 'Finalist'].includes(v.segment) && !p.award).map(([v]) => ['request', '', v.id, 'No request sent', 'In the ' + v.segment.toLowerCase(), link('Send request', 'data-send-vendor="' + v.id + '"')]),
+    ...statuses.filter(([v, s]) => !s.r && ['Shortlist', 'Finalist'].includes(v.segment) && !p.award).map(([v]) => ['request', '', v.id, 'No request sent', 'In the ' + v.segment.toLowerCase(), p.requests.length ? link('Send request', 'data-send-vendor="' + v.id + '"') : link('Add request', 'data-new-request')]),
   ];
   const attRows = attention.map(([k, d, vid, w, t, b]) => '<div class="feed-row">' + kindIcon(k) + '<div><span class="feed-title">' + vendorName(p, vid) + ' <span class="muted">·</span> ' + E(w) + '</span><small class="row-sub">' + E(t) + '</small></div><div class="feed-end">' + (d ? '<small class="muted">' + day(d) + '</small>' : '') + b + '</div></div>').join('');
   const segs = SEGMENTS.map(sg => [sg, p.vendors.filter(v => v.segment === sg)]).filter(([, vs]) => vs.length);
@@ -343,7 +348,7 @@ function renderOverview(p) {
 /* ---------- Scope ---------- */
 function renderScope(p) {
   const b = p.scope;
-  if (!b.summary) return title('Scope') + '<section class="panel empty-panel"><div><h2>Write the scope</h2><p>Describe the work, the timeline, the deliverables and what qualifies a vendor, and set the criteria you will assess responses against. Requests take their overview from here.</p></div><div class="example-actions"><button class="primary" data-edit-scope>Write scope</button></div>' + assistants('Draft in', 'scope') + '</section>';
+  if (!b.summary) return title('Scope') + '<section class="panel empty-panel"><div><h2>Write the scope</h2><p>The work, timeline, deliverables, the qualifications a vendor needs for this project and the criteria you will assess responses against. An assistant drafts them from what you tell it about the project; you review and edit. Requests take their overview from here.</p></div>' + startRow('Draft in', 'Draft with', 'scope', '<button type="button" data-edit-scope>Add scope</button>') + '</section>';
   const dl = (k, v) => '<dt>' + k + '</dt><dd>' + v + '</dd>';
   const left = panel('Work', '<dl class="details">' + dl('Summary', E(b.summary)) + dl('Geography', E(b.geography)) + '</dl>') +
     panel('Timeline', b.milestones.length ? table(['Milestone', 'Date'], b.milestones.map(m => '<tr><td>' + E(m.text) + '</td><td>' + dayY(m.date) + '</td></tr>')) : '<p class="pad">No milestones yet.</p>') +
@@ -361,7 +366,7 @@ function renderScope(p) {
 /* ---------- Vendors: the one place to manage vendors and their responses ---------- */
 function renderVendors(p) {
   const head = title('Vendors', '<button class="primary" data-add-vendor>＋ Add vendor</button>');
-  if (!p.vendors.length) return head + '<section class="panel empty-panel"><div><h2>Build a longlist</h2><p>Add vendors yourself, or ask an assistant to find them with TrialAgents Intel. Each qualification it checks cites a source; gaps stay Unknown.</p></div><div class="example-actions"><button class="primary" data-add-vendor>Add vendor</button></div>' + assistants('Find vendors with', 'vendors') + '</section>';
+  if (!p.vendors.length) return head + '<section class="panel empty-panel"><div><h2>Build a longlist</h2><p>Add vendors yourself, or ask an assistant to find them with TrialAgents Intel. Each qualification it checks cites a source; gaps stay Unknown.</p></div>' + startRow('Find vendors with', 'Find vendors with', 'vendors', '<button type="button" data-add-vendor>Add vendor</button>') + '</section>';
   const f = S.vf, opt = (k, label, vals) => '<label style="--control-width: 150px;">' + label + '<select data-vf="' + k + '"><option value="">All</option>' + vals.map(v => '<option' + (f[k] === v ? ' selected' : '') + '>' + E(v) + '</option>').join('') + '</select></label>';
   const filters = '<div class="filters adaptive-bar"><div class="filter-line"><label style="--control-width: 170px;">Search<input type="search" data-vf="q" placeholder="Search vendors" value="' + E(f.q) + '"></label>' + opt('segment', 'Segment', SEGMENTS) + opt('qual', 'Qualifications', ['All required met', 'Not all required met']) + opt('request', 'Request', ['No request', 'Sent', 'Opened', 'In progress', 'Response received', 'Vendor declined', 'Expired', 'Deactivated']) + opt('response', 'Response', ['Received', 'In progress', 'None']) + opt('assessment', 'Assessment', ['Complete', 'In progress', 'Not started']) + '<button type="button" data-vf-reset>Reset</button></div></div>';
   const match = v => {
@@ -370,7 +375,7 @@ function renderVendors(p) {
       (!f.response || f.response === (resp?.submitted ? 'Received' : resp ? 'In progress' : 'None')) && (!f.assessment || a?.state === f.assessment);
   };
   const cols = 'grid-template-columns: 48px 230px 150px 240px 230px 200px 240px 210px 270px;';
-  const rows = p.vendors.filter(match).sort((a, b) => a.rank - b.rank).map(v => row(cols, ['<span class="combined-rank">' + v.rank + '</span>', vendorName(p, v.id) + '<small class="row-sub">' + E(v.hq) + '</small>' + (v.suggested ? '<small class="row-sub"><span class="tag ai">Suggested by ' + E(v.suggested.by) + '</span></small>' : ''),
+  const rows = p.vendors.filter(match).sort((a, b) => a.rank - b.rank).map(v => row(cols, ['<span class="combined-rank">' + v.rank + '</span>', vendorName(p, v.id) + '<small class="row-sub">' + E(v.hq) + '</small>',
     segSelect(v, 'data-segment'), latestCell(p, v), actionsCell(p, v), qualCell(p, v), requestCell(p, v), responseCell(p, v), assessCell(p, v)]));
   return head + filters + list(cols, ['Rank', 'Vendor', 'Segment', 'Latest update', 'Actions', 'Qualifications', 'Request', 'Response', 'Assessment'], rows, 1870, 'vendor-table') +
     '<p class="muted small-note">Scroll sideways for qualifications, request, response and assessment; rank and vendor stay in view. Latest update shows the newest event that may need an action.</p>';
@@ -384,8 +389,7 @@ function vendorDrawer(vid) {
   const logKind = k => ({Scheduled: 'meeting', Meeting: 'meeting', Call: 'meeting', Note: 'note', Sent: 'request', Received: 'response'}[k] || 'note');
   const log = [...events(p, vid).map(([d, k, t]) => [d, k, t, '']), ...(v.log || []).map(l => [l.date, logKind(l.kind), l.text, l.by])].sort((a, b) => b[0].localeCompare(a[0]));
   const logRows = log.map(([d, k, t, by]) => '<div class="log-row' + (d > D.today ? ' future' : '') + '"><span class="log-date">' + dayY(d) + '</span><span class="latest">' + kindIcon(k, 'sm') + '<span>' + (d > D.today ? tag('Scheduled', 'info') + ' ' : '') + E(t) + (by ? ' ' + meta(by) : '') + '</span></span></div>').join('');
-  drawer(E(v.name), (v.suggested ? '<div class="banner info"><span>' + E(v.suggested.by) + ' suggested this vendor on ' + day(v.suggested.date) + '. Check the cited qualifications.' + (v.suggested.sources?.length ? '<br><small>Sources: ' + v.suggested.sources.map(E).join(' · ') + '</small>' : '') + '</span><span class="example-actions"><button type="button" class="primary" data-accept="' + vid + '">Keep</button><button type="button" data-dismiss="' + vid + '">Remove</button></span></div>' : '') +
-    '<p class="muted" style="margin:0 0 14px">' + E(v.hq) + ' · ' + E(v.services) + '</p><label class="field">Segment' + segSelect(v, 'data-segment') + '</label>' +
+  drawer(E(v.name), '<p class="muted drawer-lead">' + [v.hq, v.services].filter(Boolean).map(E).join(' · ') + '</p>' + (v.suggested?.sources?.length ? '<p class="muted drawer-lead">Sources: ' + v.suggested.sources.map(E).join(' · ') + '</p>' : '') + '<label class="field">Segment' + segSelect(v, 'data-segment') + '</label>' +
     '<div class="risk-summary">' + progress + '</div>' +
     '<details open><summary>Qualifications</summary><p class="muted" style="font-size:13px;margin:0 0 6px">Checked before sending a request, to decide the shortlist.' + (v.qualDone ? ' All checked by ' + E(v.qualDone.by) + ' on ' + day(v.qualDone.date) + '.' : '') + '</p>' + fitRows + '</details>' +
     '<details open><summary>Contacts · ' + v.contacts.length + '</summary>' + v.contacts.map(c => '<div class="contact-line"><span>' + E(c.name) + '<small>' + E(c.title) + '</small></span><span>' + E(c.email) + '</span></div>').join('') + '<div class="inline-add"><button type="button" data-add-contact="' + vid + '">＋ Add contact</button></div></details>' +
@@ -405,7 +409,7 @@ function renderRequests(p) {
   if (S.building) return renderBuilder(p);
   if (S.reqId) return renderRequest(p, R(p, S.reqId));
   const head = title('Requests', '<button class="primary" data-new-request>＋ New request</button>') + (canSend() ? '' : '<div class="banner info"><span>You are on the Free plan. Draft and preview requests freely; sending them to vendors needs Premium or Team.</span><button type="button" data-settings-go="Billing">See plans</button></div>');
-  if (!p.requests.length) return head + '<section class="panel empty-panel"><div><h2>Prepare your first request</h2><p>A request has an overview taken from the scope, optional instructions and sections of questions. Send it to a group of vendors; each vendor receives one request in a project.</p></div><div class="example-actions"><button class="primary" data-new-request>New request</button></div></section>';
+  if (!p.requests.length) return head + '<section class="panel empty-panel"><div><h2>Prepare your first request</h2><p>A request has an overview taken from the scope, optional instructions and sections of questions. Send it to a group of vendors; each vendor receives one request in a project.</p></div>' + startRow('Draft in', 'Draft with', 'request', '<button type="button" data-new-request>New request</button>') + '</section>';
   const cols = 'grid-template-columns: minmax(240px, 1.6fr) minmax(280px, 2fr) 110px 200px;';
   const rows = p.requests.map(r => row(cols, ['<button type="button" class="item-link" data-open-request="' + r.id + '">' + E(r.title) + '</button><small class="row-sub">' + plural(r.sections.length, 'section') + ' · ' + plural(allQs(r).length, 'question') + ' · open ' + r.weeks + ' weeks' + (r.from ? ' · copy of ' + E(r.from) : '') + '</small>', statChips(p, r), when(r.created), '<span class="inline-actions">' + (r.recipients.length ? '<button type="button" class="text-link" data-duplicate="' + r.id + '">Duplicate</button><button type="button" class="text-link" data-send="' + r.id + '">Send to more vendors</button>' : '<button type="button" class="text-link" data-build="' + r.id + '">Edit</button><button type="button" class="text-link" data-send="' + r.id + '">Send</button><button type="button" class="text-link" data-remove-request="' + r.id + '">Delete</button>') + '</span>']));
   return head + list(cols, ['Request', 'Vendors', 'Created', ''], rows, 860) + '<p class="muted small-note">Remind, resend or deactivate a request for one vendor, and open responses, from Vendors.</p>';
@@ -427,7 +431,7 @@ function typeLine(p, q) {
     case 'single_choice': return 'Choose one (' + (q.display === 'radio' ? 'list' : 'drop-down') + '): ' + q.options.join(' · ');
     case 'multi_choice': return 'Choose several: ' + q.options.join(' · ');
     case 'file': return q.multiple ? 'Upload one or more files' : 'Upload a file';
-    case 'pricing': return q.per === 'total' ? 'One total and a breakdown' : 'A total and breakdown for ' + pricingLines(p, q).map(d => d.text).join(', ');
+    case 'pricing': return q.per === 'total' || !p.scope.deliverables.length ? 'One total and a breakdown' : 'A total and breakdown for ' + pricingLines(p, q).map(d => d.text).join(', ');
     default: return TYPE_NAMES[q.type];
   }
 }
@@ -447,7 +451,7 @@ function questionEditor(q, si, qi) {
   if (q.type === 'scale') cfg = '<label>From<input type="number" value="' + E(q.min ?? 1) + '" data-qc="' + k + '" data-k="min"></label><label>To<input type="number" value="' + E(q.max ?? 5) + '" data-qc="' + k + '" data-k="max"></label>';
   if (q.type === 'single_choice' || q.type === 'multi_choice') cfg = '<label class="wide">Options, one per line<textarea rows="3" data-qc="' + k + '" data-k="options">' + E((q.options || []).join('\n')) + '</textarea></label>' + (q.type === 'single_choice' ? '<label>Show as<select data-qc="' + k + '" data-k="display"><option value="dropdown"' + (q.display !== 'radio' ? ' selected' : '') + '>Drop-down</option><option value="radio"' + (q.display === 'radio' ? ' selected' : '') + '>List</option></select></label>' : '');
   if (q.type === 'file') cfg = '<label class="check"><input type="checkbox" data-qc="' + k + '" data-k="multiple"' + (q.multiple ? ' checked' : '') + '> Allow several files</label>';
-  if (q.type === 'pricing') cfg = '<label>Vendors enter<select data-qc="' + k + '" data-k="per"><option value="deliverable"' + (q.per !== 'total' ? ' selected' : '') + '>A total for each deliverable</option><option value="total"' + (q.per === 'total' ? ' selected' : '') + '>One total</option></select></label>';
+  if (q.type === 'pricing') cfg = '<small class="muted">' + (P().scope.deliverables.length ? 'Vendors price each deliverable in the scope, with a breakdown.' : 'Vendors give one total, with a breakdown. Add deliverables in Scope to price them one by one.') + '</small>';
   return '<div class="q-edit"><div class="q-edit-main"><input value="' + E(q.text) + '" data-qc="' + k + '" data-k="text" aria-label="Question" placeholder="Question"><select data-qc="' + k + '" data-k="type" aria-label="Answer type">' + Object.entries(TYPE_NAMES).map(([t, n]) => '<option value="' + t + '"' + (q.type === t ? ' selected' : '') + '>' + n + '</option>').join('') + '</select><label class="check"><input type="checkbox" data-qc="' + k + '" data-k="required"' + (q.required ? ' checked' : '') + '> Required</label><span class="move"><button type="button" data-qmove="' + k + ':-1" aria-label="Move up">↑</button><button type="button" data-qmove="' + k + ':1" aria-label="Move down">↓</button><button type="button" data-qdel="' + k + '" aria-label="Remove question">✕</button></span></div>' + (cfg ? '<div class="q-cfg">' + cfg + '</div>' : '') + '</div>';
 }
 function renderBuilder(p) {
@@ -455,7 +459,8 @@ function renderBuilder(p) {
   if (!S.draft) {
     const src = rid ? R(p, rid) : null;
     S.draft = mode === 'edit' ? structuredClone(src) : {id: 'draft', title: src ? src.title + ' (copy)' : 'New request', weeks: src ? src.weeks : D.settings.weeks, instructions: src ? src.instructions : '', attachments: src ? [...src.attachments] : [], from: src?.title, recipients: [],
-      sections: src ? structuredClone(src.sections) : [{id: 's1', name: 'Pricing', questions: [{id: 'n1', type: 'pricing', text: 'Price for each deliverable, with a cost breakdown.', per: 'deliverable', required: true}]}]};
+      sections: src ? structuredClone(src.sections) : [{id: 's1', name: 'Section 1', questions: [{id: 'n1', type: 'long_text', text: '', required: true}]}]};
+    S.draftStart = JSON.stringify(S.draft);
   }
   const d = S.draft;
   return title(mode === 'edit' ? 'Edit draft request' : mode === 'dup' ? 'Duplicate request' : 'New request', '', mode === 'dup' ? 'A new request based on ' + E(d.from) + ', for vendors who do not have a request in this project yet.' : 'Nothing is sent until you choose vendors.', '<button class="link crumb" data-cancel-build>Requests</button>') +
@@ -645,12 +650,30 @@ async function loadLogs(more) {
   if (S.view === 'settings') render();
 }
 const logTarget = e => [D.projects.find(p => p.id === e.project_id)?.name, e.details?.vendor || e.details?.title || e.details?.name || e.details?.email].filter(Boolean).join(' · ') || 'Details';
+function personalPanel() {
+  if (!S.account) { S.account = {loading: true}; C.query('account.read').then(a => { S.account = a; render(); }, e => { S.account = {error: e.message}; render(); }); }
+  const a = S.account;
+  if (a.loading) return panel('Your account', '<p class="pad">Loading…</p>');
+  if (a.error) return panel('Your account', '<div class="pad"><p class="drawer-lead">' + E(a.error) + '</p><button type="button" data-open-app>Open on outsource.trialagents.com</button></div>');
+  return panel('Email address', '<div class="pad account-email"><strong>' + E(a.email) + '</strong><small class="muted">Your sign-in and notification email</small></div>') +
+    panel('Personal details', '<form class="pad gearform" data-save-account><div class="grid">' + field('First name', '<input name="firstName" value="' + E(a.firstName) + '" required maxlength="80">') + field('Last name', '<input name="lastName" value="' + E(a.lastName) + '" required maxlength="80">') + '</div>' +
+      field('Organization', '<input name="organization" value="' + E(a.organization) + '" maxlength="160" placeholder="Company or institution">') + '<button type="submit" class="primary">Save details</button></form>') +
+    panel('Password and sign-in', '<div class="pad"><p class="drawer-lead">Change your password or email on the website.</p><button type="button" data-open-app>Open on outsource.trialagents.com</button></div>');
+}
+function supportPanel() {
+  const link = (url, label) => '<button type="button" data-open-link="' + E(url) + '">' + E(label) + '</button>';
+  return panel('Contact support', S.supportSent ? '<div class="pad"><p class="drawer-lead"><strong>Message received.</strong> We will reply to ' + E(D.user.email) + '.</p><button type="button" data-support-again>Send another message</button></div>'
+      : '<form class="pad gearform" data-support><label class="field">Your message<textarea name="message" rows="6" required maxlength="5000" placeholder="Tell us what you need help with"></textarea></label><p class="muted mail-from">We reply to ' + E(D.user.email) + '.</p><button type="submit" class="primary">Send message</button></form>') +
+    panel('Legal', '<div class="pad"><p class="drawer-lead">TrialAgents policies for Outsource.</p><div class="example-actions">' + link('https://intel.trialagents.com/privacy-policy', 'Privacy Policy') + link('https://intel.trialagents.com/terms-of-service', 'Terms of Service') + link('mailto:contact@trialagents.com', 'contact@trialagents.com') + '</div></div>');
+}
 function renderSettings() {
   const tab = S.settingsTab;
   const menu = '<div class="pipeline-settings"><nav class="settings-tabs" aria-label="Settings sections">' + SETTINGS.map(n => '<button type="button" data-settings-section="' + n + '" aria-pressed="' + (tab === n) + '" class="' + (tab === n ? 'active' : '') + '">' + SETTINGS_ICONS[n] + n + '</button>').join('') + '</nav></div>';
   let body = '';
-  if (tab === 'Personal' || tab === 'Support') body = HOST ? panel(tab === 'Support' ? 'Support' : 'Your account', '<div class="pad"><p>' + (tab === 'Support' ? 'Contact support and read the terms on the website.' : 'Change your name, email and password on the website.') + '</p><button type="button" data-open-app>Open on outsource.trialagents.com</button></div>')
-    : '<iframe class="account-frame" title="' + tab + '" src="/pipeline-account?tab=' + (tab === 'Support' ? 'support' : 'account') + '"></iframe>';
+  // On the website these are the shared TrialAgents account pages; an assistant's panel cannot open them, so it shows its own.
+  if ((tab === 'Personal' || tab === 'Support') && !HOST) body = '<iframe class="account-frame" title="' + tab + '" src="/pipeline-account?tab=' + (tab === 'Support' ? 'support' : 'account') + '"></iframe>';
+  if (tab === 'Personal' && HOST) body = personalPanel();
+  if (tab === 'Support' && HOST) body = supportPanel();
   if (tab === 'App') {
     const st = D.settings, owner = D.role === 'owner', dis = owner ? '' : ' disabled';
     body = (owner ? '' : '<div class="banner info"><span>Only the workspace owner changes these settings.</span></div>') +
@@ -802,8 +825,8 @@ function emailPreview(key, vid, rid) {
 }
 
 /* ---------- Drawers ---------- */
-function drawer(heading, body, actions) {
-  const d = $('#drawer'); d.dataset.vendor = '';
+function drawer(heading, body, actions, opts = {}) {
+  const d = $('#drawer'); d.dataset.vendor = ''; d.classList.toggle('modal', !!opts.modal);
   d.innerHTML = '<div class="grip"></div><form id="editform"><div class="line"><h2>' + heading + '</h2><button type="button" data-close aria-label="Close">✕</button></div>' + body + (actions ? '<div class="save"><button type="button" class="cancel" data-close>Cancel</button>' + actions + '</div>' : '') + '</form>';
   if (!d.open) d.showModal();
 }
@@ -840,13 +863,14 @@ function handoff(name, kind) {
   const p = P();
   const prompts = {
     vendors: 'Suggest vendors for “' + p.name + '”, using the TrialAgents CRO directory where it covers the scope and other sources for the rest. Check each against the scope’s qualifications, cite the source for every check and mark gaps Unknown. Add them to Vendors on the longlist for my review.',
-    scope: 'Review the scope for “' + p.name + '” and draft missing milestones, deliverables, qualifications and assessment criteria. Save it as a draft for my review.',
+    scope: p.scope.summary ? 'Review the scope for “' + p.name + '” and draft missing milestones, deliverables, qualifications and assessment criteria. Save it as a draft for my review.'
+      : 'Draft the scope for “' + p.name + '”' + (p.description ? ' (' + p.description + ')' : '') + ': summary, geography, milestones, the deliverables, the qualifications a vendor needs for this specific project, and assessment criteria. Ask me what you need to know first, then save it for my review.',
     assess: 'Draft ratings for the responses in “' + p.name + '” against the scope’s criteria, each with a one-line comment. Leave ratings I have already made unchanged; I will review yours.',
     view: 'Create a custom view for “' + p.name + '” and save it to the project.',
-    request: 'Draft a request for “' + p.name + '” using the request schema: sections of typed questions (text, number with range, date, choose one or several, yes/no, file, pricing). Save it as a draft for my review; do not send it.',
+    request: 'Draft a request for “' + p.name + '” from its scope: sections of typed questions (text, number with range, date, choose one or several, yes/no, file, pricing) that test the project’s deliverables and qualifications. Save it as a draft for my review; do not send it.',
   };
   if (HOST) return HOST.ask(prompts[kind] || 'Help me with “' + p.name + '” in TrialAgents Outsource.');
-  drawer('Continue in ' + (name || 'an assistant'), '<p style="font-size:14px">Copy this request into ' + (name || 'ChatGPT or Claude') + ' with TrialAgents connected. What it drafts or rates comes back here under its name for your review. Nothing is sent to vendors without your confirmation.</p><label class="field">Prepared request<textarea rows="6">' + E(prompts[kind] || 'Open TrialAgents Outsource for “' + p.name + '”.') + '</textarea></label>', '<button type="button" class="primary" data-copy>Copy</button>');
+  drawer('Continue in ' + (name || 'an assistant'), '<p style="font-size:14px">Copy this request into ' + (name || 'ChatGPT or Claude') + ' with TrialAgents connected. What it drafts or rates comes back here under its name for your review. Nothing is sent to vendors without your confirmation.</p><label class="field">Prepared request<textarea rows="6">' + E(prompts[kind] || 'Open TrialAgents Outsource for “' + p.name + '”.') + '</textarea></label>', '<button type="button" class="primary" data-copy>Copy</button>', {modal: true});
 }
 // From a request: choose vendors. From a vendor (only): choose which request to send it.
 function sendDrawer(rid, pre, only) {
@@ -885,11 +909,15 @@ function scopeDrawer() {
     '<button type="button" class="primary" data-save-scope>Save</button>');
 }
 function newRequestDrawer() {
-  const p = P();
-  drawer('New request', '<p style="font-size:14px">A request has an overview filled in from the scope, optional instructions, and sections of questions. Each vendor receives one request in a project.</p><div class="newchoices"><button type="button" data-start="new">' + icon(I.scope) + '<span>Start a new request<small class="row-sub">Begins with a pricing section for the scope’s ' + plural(p.scope.deliverables.length, 'deliverable') + '</small></span></button>' + p.requests.map(r => '<button type="button" data-start="dup:' + r.id + '">' + icon(I.copy) + '<span>Duplicate ' + E(r.title) + '<small class="row-sub">' + plural(r.sections.length, 'section') + ', ' + plural(allQs(r).length, 'question') + ', for another group of vendors</small></span></button>').join('') + '<button type="button" data-start="assistant">' + icon(I.spark) + '<span>Assistant draft<small class="row-sub">ChatGPT or Claude builds the sections and questions for your review</small></span></button></div>', '');
+  const p = P(), who = HOST ? HOST.assistant : 'ChatGPT or Claude';
+  const choice = (attr, ic, label, sub) => '<button type="button" ' + attr + '>' + icon(ic) + '<span>' + label + '<small class="row-sub">' + sub + '</small></span></button>';
+  drawer('New request', '<p class="drawer-lead">Vendors see an overview filled in from the scope, optional instructions and your sections of questions. Each vendor receives one request in a project.</p><div class="newchoices">' +
+    choice('data-start="assistant"', I.spark, HOST ? 'Draft with ' + HOST.assistant : 'Assistant draft', who + ' drafts sections and questions from the scope for your review') +
+    choice('data-start="new"', I.scope, 'Start from scratch', 'An empty request: add your own sections and questions') +
+    p.requests.map(r => choice('data-start="dup:' + r.id + '"', I.copy, 'Duplicate ' + E(r.title), plural(r.sections.length, 'section') + ', ' + plural(allQs(r).length, 'question') + ', for another group of vendors')).join('') + '</div>', '', {modal: true});
 }
 function newProjectDrawer() {
-  drawer('New project', '<p style="font-size:14px">One project for each vendor selection decision.</p><label class="field">Project name *<input class="plan-name" placeholder="Select a CRO for…" id="np-name"></label><label class="field">Description<textarea id="np-desc"></textarea></label><label class="field">Owner' + ownerSelect('id="np-owner"', D.user.id) + '</label><h3 class="sub-h">Start from</h3><div class="radio-cards">' + D.templates.map((t, i) => '<label><input type="radio" name="tpl" value="' + t.id + '"' + (i === 1 ? ' checked' : '') + '><span><strong>' + E(t.name) + '</strong>' + E(t.description) + '</span></label>').join('') + '</div><p class="muted" style="font-size:13px">A template fills in the scope, criteria and a first request. After that you edit them directly.</p>', '<button type="button" class="primary" data-create-project>Create project</button>');
+  drawer('New project', '<p class="drawer-lead">One project for each vendor selection decision. Next, draft the scope with ' + (HOST ? HOST.assistant : 'an assistant') + ' or write it yourself.</p><label class="field">Project name *<input class="plan-name" placeholder="Select a CRO for…" id="np-name"></label><label class="field">Description<textarea id="np-desc" placeholder="The study or service, in a sentence or two"></textarea></label><label class="field">Owner' + ownerSelect('id="np-owner"', D.user.id) + '</label>', '<button type="button" class="primary" data-create-project>Create project</button>');
 }
 const contactRow = () => '<div class="contact-edit"><div class="grid"><label class="field">Name<input data-c="name"></label><label class="field">Title<input data-c="title"></label></div><label class="field">Email<input type="email" data-c="email"></label></div>';
 // Contacts typed in a drawer; rows left empty are skipped, half-filled ones are refused.
@@ -939,10 +967,11 @@ const cleanQ = q => Object.fromEntries(Object.entries(q).filter(([, v]) => v !==
 async function saveDraftRequest() {
   const d = S.draft, existing = R(P(), d.id);
   const body = {...(existing ? {id: d.id} : {}), title: d.title.trim() || 'Request', weeks: d.weeks, instructions: d.instructions || '',
-    attachments: d.attachments.map(f => f.url ? {name: f.name, url: f.url} : {id: f.id}), sections: d.sections.map(s => ({id: s.id, name: s.name.trim() || 'Section', questions: s.questions.map(cleanQ)}))};
+    attachments: d.attachments.map(f => f.url ? {name: f.name, url: f.url} : {id: f.id}), sections: d.sections.map(s => ({id: s.id, name: s.name.trim() || 'Section', questions: s.questions.filter(q => q.text.trim()).map(cleanQ)}))};
   const res = await W('request.save', {request: body}, existing ? existing.revision : undefined);
   const fresh = R(P(), res.id);
   Object.assign(d, {id: res.id, revision: fresh.revision, attachments: fresh.attachments});
+  S.draftStart = JSON.stringify(d);
   return res;
 }
 async function downloadAll() { for (const id of $$('[data-file]').map(a => a.dataset.file).filter(x => x && x !== 'all')) await C.download(id); }
@@ -952,15 +981,31 @@ document.addEventListener('click', e => {
   if (t.tagName === 'A' && t.getAttribute('href') === '#') e.preventDefault();
   (S.surface === 'supplier' && !S.preview ? vendorClick(t, t.dataset) : onClick(t, t.dataset)).catch(err => notify(err.message));
 });
+// Asks in the page itself (an assistant's panel may not allow the browser's confirm). Resolves true for the second button.
+function askFirst(text, ok = 'Continue') {
+  let dlg = $('#confirm-dialog');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'confirm-dialog'; dlg.className = 'confirm-dialog'; document.body.append(dlg); }
+  dlg.innerHTML = '<p>' + E(text) + '</p><div class="save"><button type="button" class="cancel" value="no">Cancel</button><button type="button" class="primary" value="yes">' + E(ok) + '</button></div>';
+  return new Promise(done => {
+    const end = yes => { dlg.onclick = dlg.oncancel = null; if (dlg.open) dlg.close(); done(yes); };
+    dlg.onclick = e => { const b = e.target.closest('button'); if (b) end(b.value === 'yes'); else if (e.target === dlg) end(false); };
+    dlg.oncancel = () => end(false);
+    dlg.showModal();
+  });
+}
+// True when the request being built has changes that are not saved and the user chose to stay.
+const keepDraft = async () => S.building && S.draft && JSON.stringify(S.draft) !== S.draftStart && !await askFirst('Leave without saving this request? Your changes will be lost.', 'Leave without saving');
 async function onClick(t, d) {
   const p = P();
+  if ((d.nav || d.openProject || d.cancelBuild != null || d.settingsGo) && await keepDraft()) return;
+  if (d.send === 'draft' && (p.example || !canSend())) return act(t, async () => { await saveDraftRequest(); p.example ? exampleGate(p) : planGate('Requests are sent from Premium or Team. Your draft is saved.'); });
   // Anything that emails a vendor needs Premium or Team.
   const gate = {sendVendor: 'Requests are sent', send: 'Requests are sent', message: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', followup: 'Follow-ups are sent', answer: 'Answers to vendor questions are sent', confirmSend: 'Requests are sent', sendMessage: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', sendNotice: 'Award and outcome notices are sent'};
   const gated = Object.keys(gate).find(k => d[k] != null);
   if (gated && p?.example) return exampleGate(p);
   if (gated && !canSend()) return planGate(gate[gated] + ' from Premium or Team.');
   if (d.deleteExample) {
-    if (!confirm('Delete the example project? This cannot be undone.')) return;
+    if (!await askFirst('Delete the example project? This cannot be undone.', 'Delete example project')) return;
     return act(t, async () => {
       await C.write('project.remove', {project: d.deleteExample});
       D = await C.load(D.workspace); closeDrawer();
@@ -974,12 +1019,9 @@ async function onClick(t, d) {
   if (d.newProject != null) return newProjectDrawer();
   if (d.createProject != null) {
     const name = $('#np-name').value.trim(); if (!name) return notify('Name the project');
-    const tpl = $('[name=tpl]:checked').value, cro = tpl === 't1', owner = $('#np-owner').value, description = $('#np-desc').value;
-    const scope = tpl === 'blank' ? {} : {summary: cro ? 'Full-service conduct of a clinical study.' : 'Describe the work.', geography: '', milestones: [{text: 'Vendor selected', date: addDays(D.today, 60)}],
-      deliverables: (cro ? ['Regulatory and ethics submissions', 'Clinical conduct', 'Data management', 'Clinical study report'] : ['Main service']).map((x, i) => ({id: 'd' + i, text: x, level: i ? 'Required' : 'Optional'})),
-      qualifications: [{id: 'q1', text: cro ? 'Relevant phase and indication experience' : 'Relevant experience', level: 'Required'}], criteria: ['Approach', 'Team', 'Timeline', 'Quality record', 'Price'].map((x, i) => ({id: 'c' + i, text: x})), assumptions: ''};
+    const owner = $('#np-owner').value, description = $('#np-desc').value;
     return act(t, async () => {
-      const {id, revision} = await C.write('project.create', {name, description, template: tpl === 'blank' ? '' : D.templates.find(x => x.id === tpl).name, scope});
+      const {id, revision} = await C.write('project.create', {name, description});
       if (owner && owner !== D.user.id) await C.write('project.save', {project: id, name, description, status: 'Scoping', owner}, revision);
       await C.reload(id); closeDrawer(); go({projectId: id, view: 'scope'});
     }, 'Project created');
@@ -1007,6 +1049,8 @@ async function onClick(t, d) {
   if (d.settingsSection) return go({settingsTab: d.settingsSection});
   if (d.settingsGo) { closeDrawer(); return go({view: 'settings', settingsTab: d.settingsGo}); }
   if (d.openApp != null && HOST) return HOST.openLink(appUrl());
+  if (d.openLink) return HOST ? HOST.openLink(d.openLink) : window.open(d.openLink, '_blank', 'noopener');
+  if (d.supportAgain != null) { S.supportSent = false; return render(); }
   if (d.plan) { if (D.role !== 'owner') return notify('Only the workspace owner changes the plan'); return act(t, async () => { const {url} = await C.query('billing.checkout', {plan: d.plan.toLowerCase()}); HOST ? HOST.openLink(url) : location.assign(url); }); }
   if (d.billingPortal != null) return act(t, async () => { const {url} = await C.query('billing.portal'); HOST ? HOST.openLink(url) : location.assign(url); });
   if (d.logsMore != null) return loadLogs(true);
@@ -1039,7 +1083,7 @@ async function onClick(t, d) {
   if (d.start) { if (d.start === 'assistant') return handoff('', 'request'); closeDrawer(); return go({view: 'requests', reqId: null, building: d.start, draft: null, showInstructions: false}); }
   if (d.duplicate) return go({view: 'requests', building: 'dup:' + d.duplicate, draft: null});
   if (d.build) return go({view: 'requests', building: 'edit:' + d.build, draft: null});
-  if (d.removeRequest) { if (!confirm('Delete the draft “' + R(p, d.removeRequest).title + '”?')) return; return act(t, async () => { await W('request.remove', {request: d.removeRequest}); render(); }, 'Draft deleted'); }
+  if (d.removeRequest) { if (!await askFirst('Delete the draft “' + R(p, d.removeRequest).title + '”?', 'Delete draft')) return; return act(t, async () => { await W('request.remove', {request: d.removeRequest}); render(); }, 'Draft deleted'); }
   if (d.cancelBuild != null) return go({building: null, draft: null});
   if (d.saveDraft != null) return act(t, async () => { await saveDraftRequest(); go({building: null, draft: null, reqId: null}); }, 'Draft saved. It is not sent to anyone yet.');
   if (d.addInstructions != null) { S.showInstructions = true; return render(); }
@@ -1085,7 +1129,7 @@ async function onClick(t, d) {
   if (d.openView) return go({viewId: d.openView});
   if (d.viewBack != null) return go({viewId: null});
   if (d.viewState) { const v = p.views.find(x => x.id === d.viewState); return act(t, async () => { await W('view.state', {view: v.id, version: v.version, state: viewValues()}); render(); }, 'Values saved', true); }
-  if (d.viewRemove) { const v = p.views.find(x => x.id === d.viewRemove); if (!confirm('Delete the view “' + v.title + '”?')) return; return act(t, async () => { await W('view.remove', {view: v.id}); go({viewId: null}); }, 'View deleted'); }
+  if (d.viewRemove) { const v = p.views.find(x => x.id === d.viewRemove); if (!await askFirst('Delete the view “' + v.title + '”?', 'Delete view')) return; return act(t, async () => { await W('view.remove', {view: v.id}); go({viewId: null}); }, 'View deleted'); }
   if (d.addVendor != null) return addVendorDrawer();
   if (d.addContactRow != null) { $('#av-contacts').insertAdjacentHTML('beforeend', contactRow()); return; }
   if (d.createVendor != null) {
@@ -1103,8 +1147,6 @@ async function onClick(t, d) {
     const text = $('#log-text').value.trim(); if (!text) return notify('Describe the entry first');
     return act(t, async () => { await W('vendor.log', {vendor: d.log, kind: $('#log-kind').value, text, date: $('#log-date').value || D.today}); render(); vendorDrawer(d.log); });
   }
-  if (d.accept) return act(t, async () => { await W('vendor.save', {vendor: vendorBody(V(p, d.accept), {suggested: null})}); render(); vendorDrawer(d.accept); }, 'Kept on the longlist');
-  if (d.dismiss) { if (!confirm('Remove ' + V(p, d.dismiss).name + ' from this project?')) return; return act(t, async () => { await W('vendor.remove', {vendor: d.dismiss}); closeDrawer(); render(); }, 'Removed'); }
 }
 function toggleComment(t, qid) { const box = $('#qc-' + qid), open = box.hidden; box.hidden = !open; t.setAttribute('aria-expanded', open); t.classList.toggle('on', open || !!box.querySelector('textarea').value); if (open) box.querySelector('textarea').focus(); }
 
@@ -1175,10 +1217,10 @@ document.addEventListener('change', e => {
     return act(null, async () => { await W('rating.save', {vendor: vid, criterion: 'overall', rating: rating || null, comment: rating ? comment : ''}); render(); }, '', true);
   }
   if (d.member) {
-    if (t.value === 'remove' && !confirm('Remove this member from the workspace?')) return render();
+    if (t.value === 'remove') return askFirst('Remove this member from the workspace?', 'Remove member').then(yes => yes ? act(null, async () => { await C.write('team.member', {user: d.member, role: t.value}); await C.team(); render(); }, 'Access updated', true) : render());
     return act(null, async () => { await C.write('team.member', {user: d.member, role: t.value}); await C.team(); render(); }, 'Access updated', true);
   }
-  if (d.qc && S.draft) { const [s, qi] = draftQ(d.qc), q = s.questions[qi], k = d.k; q[k] = k === 'required' || k === 'multiple' ? t.checked : k === 'options' ? t.value.split('\n').map(x => x.trim()).filter(Boolean) : k === 'min' || k === 'max' ? (t.value === '' ? null : +t.value) : t.value; if (k === 'type') { if (/choice/.test(q.type) && !q.options) q.options = ['Option 1', 'Option 2']; if (q.type === 'number' && q.min == null) Object.assign(q, {min: 0, max: 100}); if (q.type === 'scale') Object.assign(q, {min: 1, max: 5}); if (q.type === 'pricing') q.per = q.per || 'deliverable'; return render(); } return; }
+  if (d.qc && S.draft) { const [s, qi] = draftQ(d.qc), q = s.questions[qi], k = d.k; q[k] = k === 'required' || k === 'multiple' ? t.checked : k === 'options' ? t.value.split('\n').map(x => x.trim()).filter(Boolean) : k === 'min' || k === 'max' ? (t.value === '' ? null : +t.value) : t.value; if (k === 'type') { if (/choice/.test(q.type) && !q.options) q.options = ['Option 1', 'Option 2']; if (q.type === 'number' && q.min == null) Object.assign(q, {min: 0, max: 100}); if (q.type === 'scale') Object.assign(q, {min: 1, max: 5}); if (q.type === 'pricing') delete q.per; return render(); } return; }
   if (d.sec != null && S.draft) { S.draft.sections[+d.sec].name = t.value; return; }
   if (d.d && S.draft) { S.draft[d.d] = d.d === 'weeks' ? +t.value : t.value; return; }
   if (d.sendV || d.sendC) return updateSend();
@@ -1192,6 +1234,8 @@ document.addEventListener('submit', e => {
   if (f.matches('[data-filter-logs]')) { S.logQ = f.query.value; S.logs = null; return render(); }
   if (f.matches('[data-save-settings]')) return act(btn, async () => { await C.write('settings.save', {settings: {currency: f.currency.value, dateFormat: f.dateFormat.value, weeks: +f.weeks.value, remindDays: +f.remindDays.value}}); await C.refreshWorkspace(); render(); }, 'Settings saved');
   if (f.matches('[data-save-prefs]')) { const prefs = Object.fromEntries($$('[data-pref]').map(x => [x.dataset.pref, x.checked])); return act(btn, async () => { await C.write('preferences.save', prefs); Object.assign(D.prefs, prefs); }, 'Preferences saved'); }
+  if (f.matches('[data-save-account]')) return act(btn, async () => { S.account = await C.write('account.save', {firstName: f.firstName.value, lastName: f.lastName.value, organization: f.organization.value}); D.user.name = (S.account.firstName + ' ' + S.account.lastName).trim(); render(); }, 'Details saved');
+  if (f.matches('[data-support]')) return act(btn, async () => { await C.write('support.send', {message: f.message.value}); S.supportSent = true; render(); }, 'Message sent to support');
   if (f.matches('[data-save-sender]')) return act(btn, async () => { await C.write('settings.save', {orgName: f.org.value.trim()}); await C.refreshWorkspace(); render(); }, 'Sender name saved');
 });
 $('#drawer').addEventListener('click', e => { if (e.target === $('#drawer')) closeDrawer(); });

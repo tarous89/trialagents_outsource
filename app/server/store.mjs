@@ -86,7 +86,9 @@ const anyMemberOps = new Set(['bootstrap', 'project.read', 'view.prepare', 'view
 export const ONBOARDING = ['Award and non-selection notices sent', 'Contract and work order executed', 'Quality agreement signed', 'Kick-off meeting', 'Vendor set up in finance system', 'Hand off to the study team in TrialAgents Pipeline']
 const sendOps = new Set(['request.send', 'recipient.remind', 'recipient.deactivate', 'recipient.resend', 'question.answer', 'followup.send', 'award.notice'])
 
-export function outsource(db, {origin = 'https://outsource.trialagents.com', billing, directory} = {}) {
+// account: the host's own account records ({read(user), save(user, input), support(user, message)}), so an assistant's
+// panel, which cannot open the website's account pages, shows Personal and Support itself.
+export function outsource(db, {origin = 'https://outsource.trialagents.com', billing, directory, account} = {}) {
   const vendorLink = token => origin + '/r/' + token
   const appLink = (w, p, v) => origin + '/?workspace=' + w + (p ? '&project=' + p : '') + (v ? '&vendor=' + v : '')
 
@@ -95,6 +97,19 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
     check(request && typeof request.op === 'string', 'Invalid request')
     const {op, input = {}} = request
     check(input && typeof input === 'object' && !Array.isArray(input), 'Invalid input')
+    if (op === 'account.read' || op === 'account.save' || op === 'support.send') {
+      check(account, 'Change your account on the website', 503)
+      if (op === 'account.read') return account.read(user)
+      if (op === 'account.save') {
+        const first = String(input.firstName ?? '').trim(), last = String(input.lastName ?? '').trim(), org = String(input.organization ?? '').trim()
+        check(first && last && first.length <= 80 && last.length <= 80, 'Enter your first and last name')
+        check(org.length <= 160, 'Enter an organization name of up to 160 characters')
+        return account.save(user, {firstName: first, lastName: last, organization: org})
+      }
+      const message = String(input.message ?? '').trim()
+      check(message && message.length <= 5000, 'Write your message (up to 5,000 characters)')
+      await account.support(user, message); return {sent: true}
+    }
     return db.transaction(async q => {
       if (op === 'team.accept') return accept(q, user, input, source)
       const w = request.workspace || (op === 'bootstrap' && await ensureHome(q, user, source))

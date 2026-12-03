@@ -9,8 +9,26 @@ export const OUTSOURCE_ORIGIN='https://outsource.trialagents.com';
 export const db={transaction:async <T>(fn:(q:(s:string,p:unknown[])=>Promise<unknown>)=>Promise<T>)=>getSql().begin(async t=>fn((s,p)=>t.unsafe(s,p as never[])))};
 const env=(plan:string,mode:string)=>process.env['OUTSOURCE_'+plan.toUpperCase()+'_PRICE_'+(mode==='live'?'LIVE':'TEST')];
 const billing=stripeBilling({stripeRequest,stripeMode,priceId:(mode:string,plan:string)=>env(plan,mode),origin:OUTSOURCE_ORIGIN});
+// Personal and Support in the Claude panel: the person's Intel account record and the support inbox.
+import {sendContactNotification} from '@/app/lib/email';
+type Person={id:string;email:string;firstName?:string;lastName?:string};
+const account={
+  async read(user:Person){
+    const [row]=await getSql()`SELECT email,first_name AS "firstName",last_name AS "lastName",organization FROM users WHERE id=${user.id}`;
+    return row??{email:user.email,firstName:user.firstName??'',lastName:user.lastName??'',organization:''};
+  },
+  async save(user:Person,input:{firstName:string;lastName:string;organization:string}){
+    const [row]=await getSql()`UPDATE users SET first_name=${input.firstName},last_name=${input.lastName},organization=${input.organization},updated_at=now() WHERE id=${user.id}
+      RETURNING email,first_name AS "firstName",last_name AS "lastName",organization`;
+    return row;
+  },
+  async support(user:Person,message:string){
+    const name=[user.firstName,user.lastName].filter(Boolean).join(' ')||user.email;
+    await sendContactNotification({name,email:user.email,message:'[TrialAgents Outsource] '+message,interest:'general',formType:'support',source:'outsource_app_support',page:OUTSOURCE_ORIGIN+'/#settings/Support'});
+  },
+};
 // Vendor search reads the public CRO directory snapshot, cached for a day.
-export const runOutsource=outsource(db,{origin:OUTSOURCE_ORIGIN,billing:billing.checkout,directory:directoryLoader()});
+export const runOutsource=outsource(db,{origin:OUTSOURCE_ORIGIN,billing:billing.checkout,directory:directoryLoader(),account});
 export const respondOutsource=respond(db,{origin:OUTSOURCE_ORIGIN});
 export const outsourceWebhook=(event:unknown)=>billing.webhook(db,event);
 

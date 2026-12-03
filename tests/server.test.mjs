@@ -73,7 +73,7 @@ test('new workspaces start with an example oncology project that never emails an
   const ex = boot.projects[0].id, call = (op, input) => run(newcomer, {op, workspace: ws, requestId: randomUUID(), input: {project: ex, ...input}})
   const read = await call('project.read')
   assert.equal(read.project.example, true); assert.equal(read.project.scope.deliverables.length, 8)
-  assert.deepEqual(read.vendors.map(v => v.name), ['ICON', 'Medpace', 'Parexel', 'PSI CRO', 'IQVIA', 'Syneos Health', 'Fortrea'])
+  assert.deepEqual(read.vendors.map(v => v.name), ['ICON', 'Medpace', 'Parexel', 'PSI CRO', 'IQVIA', 'Syneos Health', 'PPD (Thermo Fisher Scientific)', 'Fortrea', 'Worldwide Clinical Trials'])
   assert.match(read.vendors[0].fit.q1[1], /TrialAgents CRO directory/)
   assert.equal(read.responses.filter(r => r.submitted_at).length, 2); assert.equal(read.messages.length, 1); assert.equal(read.ratings.length, 6)
   assert.ok(read.vendors.every(v => v.contacts.every(c => c.email.endsWith('.example'))))
@@ -298,7 +298,7 @@ test('custom views: live queries, authored markup guardrails, versions and contr
   const ws = (await run(u, {op: 'bootstrap'})).workspace, ex = (await run(u, {op: 'bootstrap'})).projects[0].id
   const call = (op, input, source) => run(u, {op, workspace: ws, requestId: randomUUID(), input: {project: ex, ...input}}, source)
   const prep = await call('view.prepare')
-  assert.equal(prep.datasets.vendors.rows, 7); assert.equal(prep.datasets.prices.rows, 16); assert.match(prep.theme, /Inter/); assert.match(prep.procedure, /interactive/)
+  assert.equal(prep.datasets.vendors.rows, 9); assert.equal(prep.datasets.prices.rows, 16); assert.match(prep.theme, /Inter/); assert.match(prep.procedure, /interactive/)
   await assert.rejects(call('view.save', {view: {title: 'Bad', renderer: 'live', query: {dataset: 'prices', fields: ['price']}}}), /Unknown field "price".*amount/)
   const live = await call('view.save', {view: {title: 'Price by deliverable', summary: 'Submitted prices', kind: 'Chart', renderer: 'live', query: {dataset: 'prices', group: 'vendor', sum: 'amount'}}}, 'Claude')
   const read = await call('view.read', {view: live.id})

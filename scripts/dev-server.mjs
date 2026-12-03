@@ -20,7 +20,11 @@ export async function startDevServer(port = 4317) {
   await pg.exec(await readFile(here('../app/server/schema.sql'), 'utf8'))
   const db = {transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))}
   const origin = 'http://localhost:' + port
-  const sponsor = outsource(db, {origin, directory: directoryLoader()}), vendor = respond(db, {origin})
+  // Stand-in for the host's account records (Personal and Support in an assistant panel).
+  const people = new Map(), support = []
+  const account = {read: async u => people.get(u.id) ?? {email: u.email, firstName: u.firstName ?? '', lastName: u.lastName ?? '', organization: ''},
+    save: async (u, x) => { people.set(u.id, {email: u.email, ...x}); return people.get(u.id) }, support: async (u, message) => { support.push({email: u.email, message}) }}
+  const sponsor = outsource(db, {origin, directory: directoryLoader(), account}), vendor = respond(db, {origin})
   const mail = []
   const timer = setInterval(() => deliverMail(db, async m => { mail.push(m) }).catch(() => {}), 500)
   const userOf = req => {

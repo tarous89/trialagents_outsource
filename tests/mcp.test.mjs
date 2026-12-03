@@ -119,7 +119,7 @@ test('the workspace comes first; reads, vendor search, edits, views and emails r
 
   // Custom views: a live view saved, verified and shown; markup and stale versions refused.
   const prep = await ok('read_outsource', {what: 'view_guide', project: ex})
-  assert.equal(prep.datasets.vendors.rows, 7); assert.match(prep.procedure, /live/)
+  assert.equal(prep.datasets.vendors.rows, 9); assert.match(prep.procedure, /live/)
   const view = await ok('edit_outsource_project', {project: ex, request_id: randomUUID(), action: 'create_view', title: 'Finalist prices', summary: 'Totals', view_kind: 'Chart', renderer: 'live',
     query: {dataset: 'prices', group: 'vendor', sum: 'amount'}})
   assert.equal(view.verified, true); assert.equal(view.version, 1); assert.equal(view.rows, 2)
