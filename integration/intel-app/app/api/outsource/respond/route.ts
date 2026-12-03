@@ -6,7 +6,7 @@ export const runtime='nodejs';
 // Vendor operations (app/lib/outsource/server/respond.mjs): the link token plus a signed-in
 // TrialAgents account whose email is one of the request's contacts.
 export async function POST(request:NextRequest){
-  if(process.env.OUTSOURCE_ENABLED!=='true')return reply({error:'Outsource unavailable'},404);
+  if(process.env.OUTSOURCE_ENABLED==='false')return reply({error:'Outsource unavailable'},404);
   try{
     if(!allowedOrigin(request))return reply({error:'Unexpected request origin'},403);
     const user=await authenticatedUser(request);

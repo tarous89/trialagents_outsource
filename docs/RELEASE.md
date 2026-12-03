@@ -14,7 +14,7 @@ Outsource runs inside the Intel web service on Render, as Pipeline (pipeline.tri
 | Billing | The Stripe webhook route hands events with `outsource_workspace` metadata to Outsource | `host.patch` |
 | Sign-in | `/auth` on the Outsource host returns to the app or to the vendor's `/r/<token>` | `host.patch` |
 
-Everything is off unless `OUTSOURCE_ENABLED=true`.
+Outsource is on by default, as CTIS is; `OUTSOURCE_ENABLED=false` turns off the page, the API, the worker and the webhook branch.
 
 ## Staging a revision
 
@@ -32,11 +32,10 @@ Then commit in `intel_agent_app` and open its pull request. The stage script app
 
 1. **Render custom domain.** In the Intel web service › Settings › Custom Domains, add `outsource.trialagents.com`.
 2. **DNS.** Add a `CNAME` record `outsource` → the service's `onrender.com` host (the same target as `pipeline` and `ctis`). Wait for Render to issue the certificate.
-3. **Environment** on the Intel web service:
-   - `OUTSOURCE_ENABLED=true`
+3. **Environment** on the Intel web service: nothing new is required.
    - Optional price IDs: `OUTSOURCE_PREMIUM_PRICE_TEST`, `OUTSOURCE_BUSINESS_PRICE_TEST`, `OUTSOURCE_PREMIUM_PRICE_LIVE`, `OUTSOURCE_BUSINESS_PRICE_LIVE`. Without them, the first checkout finds or creates the prices by lookup key (`trialagents_outsource_premium_eur_99_monthly_v1`, `trialagents_outsource_business_eur_249_monthly_v1`).
-   - `RESEND_API_KEY`, `DATABASE_URL` and the Stripe keys are already set for Intel and are reused.
-4. **Resend.** Email goes from `"<organization> via TrialAgents" <outsource@trialagents.com>`. The `trialagents.com` domain must be verified in Resend (it is used for Intel's own email); no mailbox is needed for that address. Replies go to the person who sent each email.
+   - `RESEND_API_KEY`, `AUTH_FROM_EMAIL`, `DATABASE_URL` and the Stripe keys are Intel's, shared with Pipeline and CTIS.
+4. **Resend.** Email goes from the address in `AUTH_FROM_EMAIL`, the sender Intel, Pipeline and CTIS already use, with the display name `"<organization> via TrialAgents"`. Replies go to the person who sent each email. (Without `AUTH_FROM_EMAIL` the address is `outsource@trialagents.com`.)
 5. **Stripe.**
    - The existing Intel webhook endpoint receives Outsource events. It needs `checkout.session.completed` and `customer.subscription.created`, `.updated` and `.deleted`.
    - To let customers switch between Premium and Business themselves, add both Outsource prices to the customer portal's products. Otherwise they cancel and subscribe again.
@@ -46,7 +45,7 @@ Then commit in `intel_agent_app` and open its pull request. The stage script app
 1. `https://outsource.trialagents.com/` sends a signed-out visitor to sign in and back. A new account sees "Start your first project".
 2. Create a project, add a vendor with your own second email as its contact and save a draft request. Sending opens "Sending needs a paid plan".
 3. Upgrade in Settings › Billing (test mode first). After Stripe returns, Billing shows the plan.
-4. Send the request. The invitation arrives from `… via TrialAgents <outsource@trialagents.com>`; its link opens `/r/<token>`, asks the vendor to create an account, then shows the request.
+4. Send the request. The invitation arrives from `… via TrialAgents` at the `AUTH_FROM_EMAIL` address; its link opens `/r/<token>`, asks the vendor to create an account, then shows the request.
 5. As the vendor, ask a question, answer and submit. The sponsor gets "New question" and "responded" emails; the vendor gets a receipt.
 6. As the sponsor, answer the question, rate, and record the award with a notice ticked. Settings › Logs lists each step and every email sent.
 7. Resend the request from Vendors. The old link stops working.

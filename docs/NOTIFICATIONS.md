@@ -4,7 +4,7 @@ Status: designed and previewed in the prototype, revision 10 (3 Dec 2026). The p
 
 ## Sender
 
-Every email comes from one address, `outsource@trialagents.com`. The display name is the organization's name followed by "via TrialAgents":
+Every email comes from one address: the deployment's verified sender in `AUTH_FROM_EMAIL`, shared with Intel, Pipeline and CTIS (`outsource@trialagents.com` when it is not set). The display name is the organization's name followed by "via TrialAgents":
 
 ```
 From: "Example Bio via TrialAgents" <outsource@trialagents.com>

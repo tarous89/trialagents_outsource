@@ -5,7 +5,7 @@ import {reply,allowedOrigin,readJson} from './body';
 export const runtime='nodejs';
 // Sponsor operations (app/lib/outsource/server/store.mjs). Assistants connect in milestone 4.
 export async function POST(request:NextRequest){
-  if(process.env.OUTSOURCE_ENABLED!=='true')return reply({error:'Outsource unavailable'},404);
+  if(process.env.OUTSOURCE_ENABLED==='false')return reply({error:'Outsource unavailable'},404);
   try{
     if(request.headers.get('authorization'))return reply({error:'Connect Outsource from the app'},401);
     if(!allowedOrigin(request))return reply({error:'Unexpected request origin'},403);

@@ -54,11 +54,16 @@ export async function deliverMail(db, send, {limit = 25, logo = LOGO} = {}) {
 }
 
 // Resend API sender. Called by the worker; the API key comes from the deployment's environment.
-export function resendSender({apiKey, fetch = globalThis.fetch}) {
+// `from` is the deployment's verified sender (AUTH_FROM_EMAIL, as Intel, Pipeline and CTIS use, e.g.
+// "TrialAgents <hello@trialagents.com>"): its address replaces the default one and the email keeps its
+// "<organization> via TrialAgents" display name.
+export function resendSender({apiKey, from, fetch = globalThis.fetch}) {
+  const address = from && (/<([^<>\s]+@[^<>\s]+)>/.exec(from)?.[1] || (/^[^<>\s"]+@[^<>\s"]+$/.test(from.trim()) ? from.trim() : null))
+  const sender = f => address ? f.replace(/<[^<>]*>\s*$/, '<' + address + '>') : f
   return async mail => {
     const response = await fetch('https://api.resend.com/emails', {method: 'POST',
       headers: {Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json', 'Idempotency-Key': 'outsource/' + mail.id},
-      body: JSON.stringify({from: mail.from, to: [mail.to], reply_to: mail.replyTo || undefined, subject: mail.subject, html: mail.html, text: mail.text}), signal: AbortSignal.timeout(10000)})
+      body: JSON.stringify({from: sender(mail.from), to: [mail.to], reply_to: mail.replyTo || undefined, subject: mail.subject, html: mail.html, text: mail.text}), signal: AbortSignal.timeout(10000)})
     if (!response.ok) throw new Error('Email provider returned ' + response.status)
   }
 }

@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto'
 import {PGlite} from '@electric-sql/pglite'
 import {outsource} from '../app/server/store.mjs'
 import {respond} from '../app/server/respond.mjs'
-import {deliverMail} from '../app/server/mail.mjs'
+import {deliverMail, resendSender} from '../app/server/mail.mjs'
 import {stripeBilling} from '../app/server/billing.mjs'
 
 const pg = new PGlite()
@@ -258,4 +258,14 @@ test('billing webhook sets the plan from the subscription price, and expiry remo
   status = 'canceled'; await stripe.webhook(db, event('evt_3'))
   assert.equal((await run(owner, req('bootstrap'))).plan, 'free')
   await assert.rejects(run(owner, req('recipient.remind', {project, vendor: north})), {status: 402})
+})
+
+test('mail goes from the deployment sender with the organization display name', async () => {
+  const sent = []
+  const fetch = async (url, init) => { sent.push(JSON.parse(init.body).from); return {ok: true} }
+  const mail = {id: 'm1', to: 'v@example.com', from: '"Example Bio via TrialAgents" <outsource@trialagents.com>', subject: 's', text: 't'}
+  await resendSender({apiKey: 'k', from: 'TrialAgents <hello@trialagents.com>', fetch})(mail)
+  await resendSender({apiKey: 'k', from: 'notify@trialagents.com', fetch})(mail)
+  await resendSender({apiKey: 'k', fetch})(mail)
+  assert.deepEqual(sent, ['"Example Bio via TrialAgents" <hello@trialagents.com>', '"Example Bio via TrialAgents" <notify@trialagents.com>', '"Example Bio via TrialAgents" <outsource@trialagents.com>'])
 })

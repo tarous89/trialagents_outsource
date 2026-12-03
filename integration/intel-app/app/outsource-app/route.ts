@@ -6,7 +6,7 @@ export const dynamic='force-dynamic';
 // The sponsor app (/) and a vendor's request (/r/<token>) on outsource.trialagents.com; proxy.ts
 // rewrites both here. The page signs visitors in through /auth when the API answers 401.
 export async function GET(request:NextRequest){
- if(process.env.OUTSOURCE_ENABLED!=='true')return new Response('Unavailable',{status:404});
+ if(process.env.OUTSOURCE_ENABLED==='false')return new Response('Unavailable',{status:404});
  const host=(request.headers.get('x-forwarded-host')?.split(',')[0]??request.headers.get('host')??'').trim().toLowerCase().replace(/:\d+$/,'');
  if(process.env.NODE_ENV==='production'&&host!=='outsource.trialagents.com')return Response.redirect('https://outsource.trialagents.com/',308);
  const html=await readFile(path.join(process.cwd(),'public/outsource-assets/outsource.html'),'utf8');
