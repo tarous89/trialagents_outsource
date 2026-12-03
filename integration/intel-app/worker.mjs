@@ -1,0 +1,20 @@
+// TrialAgents Outsource worker, started by scripts/start-render.mjs when OUTSOURCE_ENABLED=true:
+// applies the schema once under an advisory lock, then sends due outbox emails every 15 seconds.
+import {readFile} from 'node:fs/promises'
+import postgres from 'postgres'
+import {deliverMail,resendSender} from '../app/lib/outsource/server/mail.mjs'
+const sql=postgres(process.env.DATABASE_URL,{max:1})
+const db={transaction:fn=>sql.begin(tx=>fn((s,p)=>tx.unsafe(s,p)))}
+try{
+ await sql.begin(async tx=>{
+   await tx`SELECT pg_advisory_xact_lock(hashtext('outsource.schema.v1'))`
+   await tx.unsafe(await readFile(new URL('../app/lib/outsource/server/schema.sql',import.meta.url),'utf8')).simple()
+ })
+}catch{console.error('Outsource schema unavailable');await sql.end();process.exit(1)}
+// Without a key, email waits in the outbox until the service restarts with one.
+if(!process.env.RESEND_API_KEY){console.error('Outsource mail needs RESEND_API_KEY');await new Promise(()=>{})}
+const send=resendSender({apiKey:process.env.RESEND_API_KEY})
+while(true){
+ try{await deliverMail(db,send)}catch{console.error('Outsource mail retry scheduled')}
+ await new Promise(r=>setTimeout(r,15000))
+}

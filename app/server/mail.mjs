@@ -58,7 +58,7 @@ export function resendSender({apiKey, fetch = globalThis.fetch}) {
   return async mail => {
     const response = await fetch('https://api.resend.com/emails', {method: 'POST',
       headers: {Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json', 'Idempotency-Key': 'outsource/' + mail.id},
-      body: JSON.stringify({from: mail.from, to: [mail.to], reply_to: mail.replyTo || undefined, subject: mail.subject, html: mail.html, text: mail.text})})
+      body: JSON.stringify({from: mail.from, to: [mail.to], reply_to: mail.replyTo || undefined, subject: mail.subject, html: mail.html, text: mail.text}), signal: AbortSignal.timeout(10000)})
     if (!response.ok) throw new Error('Email provider returned ' + response.status)
   }
 }

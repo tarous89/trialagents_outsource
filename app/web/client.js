@@ -35,7 +35,8 @@ async function post(path, body) {
 }
 function signIn() {
   const back = location.pathname + location.search
-  location.assign('/auth?mode=login&outsource=1' + (back !== '/' ? '&return=' + encodeURIComponent(back) : ''))
+  // Vendors usually arrive without an account; sponsors usually have one.
+  location.assign('/auth?mode=' + (back.startsWith('/r/') ? 'signup' : 'login') + '&outsource=1' + (back !== '/' ? '&return=' + encodeURIComponent(back) : ''))
 }
 
 // Server snapshot (project.read) → the interface's project.
