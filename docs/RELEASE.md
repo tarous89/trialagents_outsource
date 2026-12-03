@@ -58,7 +58,7 @@ The ingress changes only when `integration/shared-mcp/` does. Copy `outsource_in
 
 ## Claude plugin
 
-The package is `plugins/claude/` (manifest, `.mcp.json` pointing at `https://mcp.trialagents.com/outsource/claude`, the `run-vendor-selection` skill, README) with the marketplace at `.claude-plugin/marketplace.json`. Check it with `claude plugin validate plugins/claude` and `claude plugin validate .`.
+The package is `plugins/claude/` (manifest, `.mcp.json` pointing at `https://mcp.trialagents.com/outsource/claude`, the `outsource` skill, README) with the marketplace at `.claude-plugin/marketplace.json`. Check it with `claude plugin validate plugins/claude` and `claude plugin validate .`.
 
 Private test before listing it:
 

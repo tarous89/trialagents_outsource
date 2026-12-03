@@ -3,7 +3,7 @@
 // outsource_workspace_request tool on the same MCP connection, as the signed-in person.
 // The view: opens where each tool result points (screen, selection, a send drawer with Claude's draft); Open app opens
 // outsource.trialagents.com at the same screen; Ask Claude sends the prepared request into the chat; the screen is
-// saved for read_current_outsource_screen; changes Claude makes in the chat appear without a reload.
+// saved for read_outsource (what: screen); changes Claude makes in the chat appear without a reload.
 import {App} from '@modelcontextprotocol/ext-apps'
 
 const app = new App({name: 'TrialAgents Outsource', version: '0.1.0'}, {tools: {}, availableDisplayModes: ['inline', 'fullscreen']}, {autoResize: false})
@@ -52,7 +52,7 @@ app.ontoolresult = result => {
   else resolveStart(target)
 }
 
-// The screen, saved (debounced) whenever the page or a drawer changes, for read_current_outsource_screen.
+// The screen, saved (debounced) whenever the page or a drawer changes, for read_outsource (what: screen).
 let pending
 function report() {
   clearTimeout(pending)

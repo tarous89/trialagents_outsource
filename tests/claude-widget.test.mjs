@@ -77,6 +77,9 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   assert.ok(await frame.getByText('PSI CRO').first().isVisible())
   const shot = async name => { if (process.env.SHOTS) await new Promise(r => setTimeout(r, 600)), await page.screenshot({path: process.env.SHOTS + '/' + name + '.png'}) }
   await shot('claude-vendors')
+  await inFrame().evaluate(() => window.outsourcing.navigate({hash: 'settings/App'}))
+  await shot('claude-settings')
+  await inFrame().evaluate(hash => window.outsourcing.navigate({hash}), ex + '/vendors')
 
   // Header: Open app only, at the same screen.
   const header = frame.locator('#pipeline-header .assistant-link')
@@ -99,7 +102,7 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   // The screen reaches Claude, with the vendor open.
   await inFrame().evaluate(hash => window.outsourcing.navigate({hash}), ex + '/vendors')
   await frame.getByText('PSI CRO').first().click()
-  const screenNow = async (panel_instance = instance) => (await claude('read_current_outsource_screen', {workspace, workspace_context, panel_instance})).structuredContent?.result
+  const screenNow = async (panel_instance = instance) => (await claude('read_outsource', {what: 'screen', workspace, workspace_context, panel_instance})).structuredContent?.result
   let sc
   for (let i = 0; i < 30; i++) { sc = await screenNow(); if (sc?.open_vendor) break; await new Promise(r => setTimeout(r, 200)) }
   assert.equal(sc.screen, 'vendors'); assert.equal(sc.project.name, 'Phase 2 CRO for EX-204 in NSCLC'); assert.ok(sc.open_vendor)
@@ -109,9 +112,9 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   await claude('edit_outsource_project', {workspace, workspace_context, project: ex, request_id: randomUUID(), action: 'save_vendor', details: {name: 'Worldwide Clinical Trials', sources: ['You']}})
   await frame.getByText('Worldwide Clinical Trials').first().waitFor({timeout: 12000})
 
-  // prepare_outsource_email opens the send drawer with Claude's draft; the user's edit reaches Claude.
-  const psi = (await claude('read_outsource_followup', {workspace, workspace_context, what: 'project', project: ex})).structuredContent.result.vendors.find(v => v.name === 'PSI CRO').id
-  const prepared = await claude('prepare_outsource_email', {workspace, workspace_context, project: ex, action: 'remind', vendor: psi, message: 'Dear Elena, a short reminder from Claude.'})
+  // open_outsource with email opens the send drawer with Claude's draft; the user's edit reaches Claude.
+  const psi = (await claude('read_outsource', {workspace, workspace_context, what: 'project', project: ex})).structuredContent.result.vendors.find(v => v.name === 'PSI CRO').id
+  const prepared = await claude('open_outsource', {workspace, project: ex, email: {action: 'remind', vendor: psi, message: 'Dear Elena, a short reminder from Claude.'}})
   assert.ok(!prepared.isError, prepared.content[0].text)
   await page.evaluate(r => window.sendResult(r), {content: prepared.content, structuredContent: prepared.structuredContent, _meta: prepared._meta})
   const body = frame.locator('#msg-body')

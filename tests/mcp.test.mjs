@@ -45,12 +45,13 @@ test('endpoint: OAuth challenge, discovery and the tool list Claude sees', async
   const {tools} = await rpc('tools/list', {})
   assert.ok(tools.every(t => t.title && t.annotations && t.securitySchemes))
   const model = tools.filter(t => !t._meta?.ui?.visibility?.includes('app'))
-  // Reads, two write tools and one email tool; the panel's own tool is hidden from the model.
-  assert.deepEqual(model.filter(t => !t.annotations.readOnlyHint).map(t => t.name).sort(), ['change_outsource_views', 'edit_outsource_project', 'send_outsource_email'])
+  // Four tools for few permissions: open and read, one edit tool and one email tool; the panel's own tool is hidden from the model.
+  assert.deepEqual(model.map(t => t.name), ['open_outsource', 'read_outsource', 'edit_outsource_project', 'send_outsource_email'])
+  assert.deepEqual(model.filter(t => !t.annotations.readOnlyHint).map(t => t.name).sort(), ['edit_outsource_project', 'send_outsource_email'])
   assert.ok(model.filter(t => t.annotations.readOnlyHint).every(t => !t.annotations.destructiveHint && !t.annotations.openWorldHint))
   assert.equal(tools.find(t => t.name === 'send_outsource_email').annotations.openWorldHint, true)
   assert.deepEqual(tools.filter(t => !model.includes(t)).map(t => t.name), ['outsource_workspace_request'])
-  assert.deepEqual(tools.filter(t => t._meta?.ui?.resourceUri).map(t => t.name).sort(), ['change_outsource_views', 'open_outsource', 'prepare_outsource_email', 'read_outsource'])
+  assert.deepEqual(tools.filter(t => t._meta?.ui?.resourceUri).map(t => t.name).sort(), ['open_outsource'])
 
   const {resources} = await rpc('resources/list', {})
   assert.equal(resources[0].mimeType, 'text/html;profile=mcp-app')
@@ -61,8 +62,8 @@ test('endpoint: OAuth challenge, discovery and the tool list Claude sees', async
 
 test('the workspace comes first; reads, vendor search, edits, views and emails run as the person, recorded as Claude', async () => {
   // Without workspace_context nothing but open/read runs.
-  const early = await call('read_outsource_followup', {what: 'projects'})
-  assert.equal(early.isError, true); assert.match(early.content[0].text, /open_outsource or read_outsource/)
+  const early = await call('read_outsource', {what: 'projects'})
+  assert.equal(early.isError, true); assert.match(early.content[0].text, /with open_outsource now/)
 
   const opened = await call('open_outsource', {})
   const {workspace, workspace_context, panel_instance, projects} = result(opened)
@@ -74,19 +75,19 @@ test('the workspace comes first; reads, vendor search, edits, views and emails r
   const ok = async (name, args) => { const r = await call(name, {...ctx, ...args}); assert.ok(!r.isError, name + ': ' + r.content?.[0]?.text); return result(r) }
   const err = async (name, args) => { const r = await call(name, {...ctx, ...args}); assert.equal(r.isError, true, name); return r.content[0].text }
 
-  const exRead = await ok('read_outsource_followup', {what: 'project', project: ex})
+  const exRead = await ok('read_outsource', {what: 'project', project: ex})
   assert.equal(exRead.project.example, true)
   assert.deepEqual(exRead.vendors.slice(0, 2).map(v => [v.name, v.request?.state]), [['ICON', 'submitted'], ['Medpace', 'submitted']])
   const icon = exRead.vendors[0].id
-  const detail = await ok('read_outsource_followup', {what: 'vendor', project: ex, vendor: icon})
+  const detail = await ok('read_outsource', {what: 'vendor', project: ex, vendor: icon})
   assert.ok(detail.answers.length > 0 && detail.prices.length > 0 && detail.ratings.length === 6)
-  assert.ok((await ok('read_outsource_followup', {what: 'responses', project: ex})).submitted.includes('Medpace'))
+  assert.ok((await ok('read_outsource', {what: 'responses', project: ex})).submitted.includes('Medpace'))
 
   // Vendor search: the directory, with its coverage and a hint when a filter matches nothing.
-  const found = await ok('find_vendors', {services: ['monitoring'], therapeutic_areas: ['oncology'], phases: ['2']})
+  const found = await ok('read_outsource', {what: 'directory', services: ['monitoring'], therapeutic_areas: ['oncology'], phases: ['2']})
   assert.deepEqual(found.results.map(r => [r.name, r.matching_trials]), [['Alpha CRO', 2], ['Beta Research', 1]])
   assert.match(found.coverage, /does not cover/); assert.match(found.next_hint, /other sources/)
-  assert.match((await ok('find_vendors', {therapeutic_areas: ['cardiology']})).next_hint, /match no directory tag/)
+  assert.match((await ok('read_outsource', {what: 'directory', therapeutic_areas: ['cardiology']})).next_hint, /match no directory tag/)
 
   // A project of their own, its scope, a suggested vendor with sources, and a qualification check.
   const created = await ok('edit_outsource_project', {action: 'create_project', request_id: randomUUID(), name: 'CRO for EX-310', description: 'Phase 2 in NSCLC'})
@@ -101,13 +102,13 @@ test('the workspace comes first; reads, vendor search, edits, views and emails r
   assert.equal((await ok('edit_outsource_project', save)).vendor, alpha) // the same request_id is a safe retry
   await ok('edit_outsource_project', {action: 'check_qualifications', request_id: randomUUID(), project, vendor: alpha, fit: {q1: {result: 'Meets', note: 'Directory: 2 Phase 2 oncology trials'}}})
   await ok('edit_outsource_project', {action: 'check_qualifications', request_id: randomUUID(), project, vendor: alpha, fit: {q2: {result: 'Unknown'}}})
-  let mine = await ok('read_outsource_followup', {what: 'project', project})
+  let mine = await ok('read_outsource', {what: 'project', project})
   assert.equal(mine.vendors.length, 1)
   assert.deepEqual(mine.vendors[0].suggested.sources, ['TrialAgents CRO directory: 2 matching trials']); assert.equal(mine.vendors[0].suggested.by, 'Claude')
   assert.deepEqual(mine.vendors[0].fit, {q1: ['Meets', 'Directory: 2 Phase 2 oncology trials'], q2: ['Unknown', '']})
   // Updating keeps what is not given, and adds contact IDs.
   await ok('edit_outsource_project', {action: 'save_vendor', request_id: randomUUID(), project, vendor: alpha, details: {contacts: [{name: 'Rosa Diaz', email: 'rosa@alpha.example'}]}})
-  mine = await ok('read_outsource_followup', {what: 'project', project})
+  mine = await ok('read_outsource', {what: 'project', project})
   assert.equal(mine.vendors[0].country, 'DE'); assert.match(mine.vendors[0].contacts[0].id, /^c\w+$/); assert.ok(mine.vendors[0].fit.q1)
 
   const draft = {title: 'Phase 2 proposal', weeks: 3, sections: [{id: 's1', name: 'Approach', questions: [{id: 'k1', type: 'long_text', text: 'Your monitoring approach?'},
@@ -117,15 +118,15 @@ test('the workspace comes first; reads, vendor search, edits, views and emails r
   assert.match(await err('edit_outsource_project', {action: 'rate', request_id: randomUUID(), project, vendor: alpha, criterion: 'c1', rating: 'Strong'}), /has no request/)
 
   // Custom views: a live view saved, verified and shown; markup and stale versions refused.
-  const prep = await ok('prepare_outsource_view', {project: ex})
+  const prep = await ok('read_outsource', {what: 'view_guide', project: ex})
   assert.equal(prep.datasets.vendors.rows, 7); assert.match(prep.procedure, /live/)
-  const view = await ok('change_outsource_views', {project: ex, request_id: randomUUID(), action: 'create', title: 'Finalist prices', summary: 'Totals', kind: 'Chart', renderer: 'live',
+  const view = await ok('edit_outsource_project', {project: ex, request_id: randomUUID(), action: 'create_view', title: 'Finalist prices', summary: 'Totals', view_kind: 'Chart', renderer: 'live',
     query: {dataset: 'prices', group: 'vendor', sum: 'amount'}})
   assert.equal(view.verified, true); assert.equal(view.version, 1); assert.equal(view.rows, 2)
-  assert.match(await err('change_outsource_views', {project: ex, request_id: randomUUID(), action: 'create', title: 'Bad', renderer: 'static', presentation: '<script>alert(1)</script>'}), /cannot contain scripts/)
-  assert.match(await err('change_outsource_views', {project: ex, request_id: randomUUID(), action: 'update', view: view.view, version: 7, title: 'X', renderer: 'live', query: {dataset: 'vendors'}}), /changed since you read it/)
-  assert.deepEqual((await ok('list_outsource_views', {project: ex})).views.map(v => [v.title, v.by]), [['Finalist prices', 'Claude']])
-  assert.equal((await ok('read_outsource_view', {project: ex, view: view.view})).data.groups.length, 2)
+  assert.match(await err('edit_outsource_project', {project: ex, request_id: randomUUID(), action: 'create_view', title: 'Bad', renderer: 'static', presentation: '<script>alert(1)</script>'}), /cannot contain scripts/)
+  assert.match(await err('edit_outsource_project', {project: ex, request_id: randomUUID(), action: 'update_view', view: view.view, version: 7, title: 'X', renderer: 'live', query: {dataset: 'vendors'}}), /changed since you read it/)
+  assert.deepEqual((await ok('read_outsource', {what: 'views', project: ex})).views.map(v => [v.title, v.by]), [['Finalist prices', 'Claude']])
+  assert.equal((await ok('read_outsource', {what: 'view', project: ex, view: view.view})).data.groups.length, 2)
 
   // Emails: never from the example project, a paid plan otherwise, and only to vendors with contacts.
   assert.match(await err('send_outsource_email', {project: ex, request_id: randomUUID(), action: 'remind', vendor: exRead.vendors[2].id, message: 'Hi'}), /example project never emails/)
@@ -134,7 +135,7 @@ test('the workspace comes first; reads, vendor search, edits, views and emails r
   const beta = (await ok('edit_outsource_project', {action: 'save_vendor', request_id: randomUUID(), project, details: {name: 'Beta Research'}})).vendor
   assert.match(await err('send_outsource_email', {project, request_id: randomUUID(), action: 'send_request', request: rq.request, vendors: [{vendor: beta}]}), /has no contacts/)
   // Prepare opens the drawer with the draft and sends nothing.
-  const prepared = await call('prepare_outsource_email', {...ctx, project, action: 'send_request', request: rq.request, vendors: [alpha], message: 'Draft text'})
+  const prepared = await call('open_outsource', {workspace, project, email: {action: 'send_request', request: rq.request, vendors: [alpha], message: 'Draft text'}})
   assert.deepEqual(prepared._meta.outsource.drawer, {kind: 'send_request', request: rq.request, vendors: [alpha], message: 'Draft text'})
   assert.equal(prepared._meta.outsource.screen, 'requests')
   assert.equal((await pg.query("SELECT count(*)::int AS n FROM outsource.mail WHERE template='vendorInvite'")).rows[0].n, 0)
@@ -154,14 +155,14 @@ test('the panel reports its screen; Claude reads it only with an instance from t
   const panel = request => call('outsource_workspace_request', {request: {workspace, ...request}})
   const saved = await panel({op: 'screen.save', input: {instance: panel_instance, state: {project: 'p1', screen: 'vendors', vendor: 'v1', drawer: {kind: 'remind', message: 'Edited by the user'}}}})
   assert.ok(!saved.isError, saved.content?.[0]?.text)
-  const screen = result(await call('read_current_outsource_screen', {workspace, workspace_context, panel_instance}))
+  const screen = result(await call('read_outsource', {what: 'screen', workspace, workspace_context, panel_instance}))
   assert.equal(screen.screen, 'vendors'); assert.equal(screen.drawer.message, 'Edited by the user')
   const forged = panel_instance.split('.')[0] + '.' + 'A'.repeat(22)
-  assert.match((await call('read_current_outsource_screen', {workspace, workspace_context, panel_instance: forged})).content[0].text, /not from this conversation/)
+  assert.match((await call('read_outsource', {what: 'screen', workspace, workspace_context, panel_instance: forged})).content[0].text, /not from this conversation/)
   assert.equal((await panel({op: 'team.accept', input: {token: 'x'.repeat(43)}})).isError, true)
   const latest = result(await panel({op: 'activity.latest'})).latest
   assert.match(latest, /^\d+$/)
-  const pid = result(await call('read_outsource_followup', {workspace, workspace_context, what: 'projects'})).projects.find(p => !p.example).id
+  const pid = result(await call('read_outsource', {workspace, workspace_context, what: 'projects'})).projects.find(p => !p.example).id
   await panel({op: 'project.note', requestId: randomUUID(), input: {project: pid, text: 'Added in the panel'}})
   assert.ok(BigInt(result(await panel({op: 'activity.latest'})).latest) > BigInt(latest))
   assert.equal((await audit()).at(-1).source, 'Claude workspace')

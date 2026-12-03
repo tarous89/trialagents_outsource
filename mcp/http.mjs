@@ -46,10 +46,10 @@ export function outsourceHttp({authorize, run, readWidget, audience = claudeReso
         // A panel instance names one shown panel; the signature ties it to this conversation, so a model cannot read
         // another conversation's screen (the store already limits it to the person).
         const sign = (w, id) => createHmac('sha256', contextKey).update(JSON.stringify(['outsource-panel-v1', context, w, id])).digest('base64url').slice(0, 22)
-        if (params.name === 'read_current_outsource_screen') {
+        if (params.name === 'read_outsource' && params.arguments?.what === 'screen') {
           const [id, signature] = String(params.arguments?.panel_instance ?? '').split('.')
           if (!id || signature !== sign(params.arguments?.workspace, id))
-            return {isError: true, content: [{type: 'text', text: 'This panel is not from this conversation. Use the panel_instance from the result that showed the workspace here.'}]}
+            return {isError: true, content: [{type: 'text', text: 'This panel is not from this conversation. Use the panel_instance from the latest open_outsource result here.'}]}
         }
         const reply = await invoke(params.name, params.arguments, r => run(user, r, assistant), {context, assistant})
         const shown = reply._meta?.outsource

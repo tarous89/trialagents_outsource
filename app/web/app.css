@@ -11,3 +11,6 @@ button:disabled{opacity:.6;cursor:progress}
 .view-bar{display:grid;grid-template-columns:minmax(120px,220px) 1fr minmax(90px,auto);gap:12px;align-items:center;font-size:14px}
 .view-bar strong{text-align:right;font-variant-numeric:tabular-nums}
 .view-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Settings line up on the left like every other screen (the Pipeline shell centres them). */
+.settings-page,#app:has(.settings-page)>.title{margin-inline:0}
