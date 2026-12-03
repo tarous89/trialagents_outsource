@@ -1,6 +1,6 @@
 # TrialAgents Outsource — production build
 
-Status: milestone 1 (server core) built and tested, 3 Dec 2026. The prototype in `prototype/` stays the reference for the interface; see [SCOPE.md](SCOPE.md), [REQUEST_SCHEMA.md](REQUEST_SCHEMA.md) and [NOTIFICATIONS.md](NOTIFICATIONS.md).
+Status: milestones 1–3 built and tested, 3 Dec 2026: the server core, the web app and the Intel app integration for `outsource.trialagents.com`. Deployment steps are in [RELEASE.md](RELEASE.md). The prototype in `prototype/` stays the reference for the interface; see [SCOPE.md](SCOPE.md), [REQUEST_SCHEMA.md](REQUEST_SCHEMA.md) and [NOTIFICATIONS.md](NOTIFICATIONS.md).
 
 ## Architecture
 
@@ -10,8 +10,8 @@ Outsource follows TrialAgents Pipeline (`intel_agent_app/products/pipeline`). It
 | --- | --- | --- |
 | Server core | `app/server/` | Postgres schema `outsource`, the sponsor store, the vendor store, the email outbox and Stripe billing. Plain ESM, no framework. |
 | Email templates | `app/shared/emails.js` | One file for the prototype previews and the production emails, so what a user previews is what is sent. |
-| Web app | `app/web/` (milestone 2) | The prototype's interface, reading from the server instead of the fixture. |
-| Intel app integration | `integration/intel-app/` (milestone 3) | API routes, the app page, the vendor page, the worker and the Stripe webhook, staged into `intel_agent_app` as Pipeline is. |
+| Web app | `app/web/` | The prototype's interface, reading from the server: `client.js` (transport and adapter), `app.js` (screens and actions). `npm run build` writes `dist/`. |
+| Intel app integration | `integration/intel-app/` | API routes, the app and vendor page, the worker and the Stripe webhook, staged into `intel_agent_app` by `scripts/stage-app.mjs`. |
 | Assistants | `integration/intel-mcp/`, `plugins/` (milestone 4) | MCP tools and the ChatGPT and Claude plugins. |
 
 ### Server core (built)
@@ -91,8 +91,10 @@ These follow the prototype; say if any should change.
 ## Milestones
 
 1. **Server core — done.** Schema, sponsor and vendor stores, outbox, billing, validation; `npm test` (11 tests on PGlite) covers the full flow from planning on Free to award, plus roles, idempotency, rollback, delivery rules and billing.
-2. **Web app.** Port `prototype/src/app.js` to read `bootstrap` and `project.read` and to call operations through a transport (`browser.js` for the web, `host.js` for the assistant widget), as Pipeline's `app/web` does. The vendor page becomes its own entry at `/r/<token>`. Email previews render with the real context from `app/shared/emails.js`.
-3. **Intel app integration.** `POST /api/outsource` and `/api/outsource/respond` (cookie or bearer, JSON, size cap, no caching), the app page, the vendor page, the worker (mail every 15 s, weekly summary on Mondays), the Stripe webhook and the staging scripts.
+2. **Web app — done.** The prototype's screens on the server's records; every action calls an operation and rereads the project. The vendor page is `/r/<token>`; "Preview as vendor" shows the same page read-only. `npm test` includes a browser test (`tests/web.test.mjs`) of the whole flow against `scripts/dev-server.mjs`, which runs the real server code on PGlite. `npm run dev` starts it locally.
+3. **Intel app integration — done.** `POST /api/outsource` and `/api/outsource/respond` (cookie session, same origin, JSON up to 24 MB, no caching), the page at `/` and `/r/<token>`, the worker (mail every 15 s), the Stripe webhook branch and the sign-in return. Committed to `intel_agent_app` on its own branch; see [RELEASE.md](RELEASE.md). Bearer access for assistants comes with milestone 4.
 4. **Assistants.** MCP tools to open and read a project, draft scopes, vendors and requests, and draft ratings that carry the assistant's name; the ChatGPT and Claude plugins and skill. Assistants never send to vendors: sending stays in the app's review step.
 5. **Templates and examples.** The four templates from the prototype and an example project for new workspaces.
 6. **Later.** Custom views, finding vendors with TrialAgents Intel from the Vendors page, and the weekly summary content.
+
+Open point for the release: Intel accounts are not email-verified, so a vendor's link is what protects its request until they are (RELEASE.md › Known limits).
