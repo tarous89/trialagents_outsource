@@ -1,8 +1,8 @@
 // Outbox delivery. Rows are written by store.mjs and respond.mjs in the transaction that causes
 // them; this sends due rows, rechecking at send time what may have changed since:
-// - team emails: the member still belongs to the workspace (Business for non-owners) and has
+// - team emails: the member still belongs to the workspace (Team plan for non-owners) and has
 //   not switched the category off in Settings › Notifications;
-// - invitations: Business plan and the invitation still pending;
+// - invitations: Team plan and the invitation still pending;
 // - vendor emails with a link: the request has not been resent (new link) or deactivated since;
 // - scheduled reminders and closing notices: also a paid plan, and the vendor has not
 //   submitted, declined or expired since.

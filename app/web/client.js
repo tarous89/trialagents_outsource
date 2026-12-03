@@ -8,12 +8,13 @@ const iso = d => d ? new Date(d).toISOString().slice(0, 10) : ''
 const size = n => n == null ? '' : n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB'
 const chip = f => ({id: f.id, name: f.name, size: size(f.size)})
 const uuid = () => crypto.randomUUID()
-const PLAN = {free: 'Free', premium: 'Premium', business: 'Business'}
+// The Team plan is stored as business (Stripe lookup keys, workspace.plan); only its name changed.
+const PLAN = {free: 'Free', premium: 'Premium', business: 'Team'}
 const ROLE = {owner: 'Owner', editor: 'Editor', reader: 'Read only'}
 const PLANS = [
-  {name: 'Free', price: '€0', note: 'Plan projects, scope and requests', features: ['Projects, scope and vendor lists', 'Draft requests and preview them as a vendor', 'Find vendors with TrialAgents Intel']},
-  {name: 'Premium', price: '€99', note: 'Send requests and assess responses', features: ['Everything in Free', 'Send requests, reminders and follow-ups', 'Vendor questions, responses and files', 'Assessment and custom views']},
-  {name: 'Business', price: '€249', note: 'Premium for your whole team', features: ['Everything in Premium', 'Unlimited editors and read-only members', 'Assign project owners from your team', 'Team audit log']},
+  {id: 'free', name: 'Free', price: '€0', note: 'Plan projects, scope and requests', features: ['Projects, scope and vendor lists', 'Draft requests and preview them as a vendor', 'Find vendors in the TrialAgents CRO directory']},
+  {id: 'premium', name: 'Premium', price: '€99', note: 'Send requests and assess responses', features: ['Everything in Free', 'Send requests, reminders and follow-ups', 'Vendor questions, responses and files', 'Assessment and custom views']},
+  {id: 'business', name: 'Team', price: '€249', note: 'Premium for your whole team', features: ['Everything in Premium', 'Unlimited editors and read-only members', 'Assign project owners from your team', 'Team audit log']},
 ]
 const TEMPLATES = [
   {id: 'blank', name: 'Blank project', description: 'Start with an empty scope and no request.'},

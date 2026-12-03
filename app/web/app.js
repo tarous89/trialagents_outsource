@@ -70,7 +70,7 @@ const respById = (p, id) => p.responses.find(x => x.id === id);
 const expiry = (r, rec) => rec.due || (rec.sent ? addDays(rec.sent, r.weeks * 7) : '');
 const allQs = r => r.sections.flatMap(s => s.questions);
 const member = id => D.team.find(m => m.id === id);
-const teamPlan = () => D.plan === 'Business';
+const teamPlan = () => D.plan === 'Team';
 const org = () => (D.sponsor || '').trim() || D.user.name;
 const canSend = () => D.plan !== 'Free';
 const daysTo = d => Math.round((Date.parse(d) - Date.parse(D.today)) / 864e5);
@@ -354,7 +354,7 @@ function renderScope(p) {
     '<h3 class="sub-h">Assumptions</h3><p class="body-text">' + E(b.assumptions || '—') + '</p>' +
     '<h3 class="sub-h">Assessment criteria</h3><ol class="criteria">' + b.criteria.map(c => '<li>' + E(c.text) + '</li>').join('') + '</ol>' +
     '<h3 class="sub-h">Internal notes</h3>' + notes + '<textarea class="note-input" rows="2" placeholder="Add a note" id="new-note"></textarea><div style="margin-top:8px"><button type="button" data-add-note>Add note</button></div></div></section>' +
-    panel('Project', '<div class="pad" style="padding-top:0"><label class="field">Owner and contact for vendors' + ownerSelect('data-owner', p.ownerId) + '</label><small class="muted">The owner is the vendors’ contact and receives the project’s notifications.' + (teamPlan() ? '' : ' Add team members with Business in Settings › Billing.') + '</small><dl class="details" style="padding:12px 0 0!important"><dt>Status</dt><dd>' + tag(p.status, projCls[p.status]) + '</dd><dt>Created</dt><dd>' + dayY(p.created) + (p.template ? ' from the ' + E(p.template) + ' template' : '') + '</dd></dl></div>');
+    panel('Project', '<div class="pad" style="padding-top:0"><label class="field">Owner and contact for vendors' + ownerSelect('data-owner', p.ownerId) + '</label><small class="muted">The owner is the vendors’ contact and receives the project’s notifications.' + (teamPlan() ? '' : ' Add team members with the Team plan in Settings › Billing.') + '</small><dl class="details" style="padding:12px 0 0!important"><dt>Status</dt><dd>' + tag(p.status, projCls[p.status]) + '</dd><dt>Created</dt><dd>' + dayY(p.created) + (p.template ? ' from the ' + E(p.template) + ' template' : '') + '</dd></dl></div>');
   return title('Scope', '<button class="primary" data-edit-scope>Edit scope</button>') + '<div class="split"><div>' + left + '</div><div>' + right + '</div></div>';
 }
 
@@ -404,7 +404,7 @@ function statChips(p, r) {
 function renderRequests(p) {
   if (S.building) return renderBuilder(p);
   if (S.reqId) return renderRequest(p, R(p, S.reqId));
-  const head = title('Requests', '<button class="primary" data-new-request>＋ New request</button>') + (canSend() ? '' : '<div class="banner info"><span>You are on the Free plan. Draft and preview requests freely; sending them to vendors needs Premium or Business.</span><button type="button" data-settings-go="Billing">See plans</button></div>');
+  const head = title('Requests', '<button class="primary" data-new-request>＋ New request</button>') + (canSend() ? '' : '<div class="banner info"><span>You are on the Free plan. Draft and preview requests freely; sending them to vendors needs Premium or Team.</span><button type="button" data-settings-go="Billing">See plans</button></div>');
   if (!p.requests.length) return head + '<section class="panel empty-panel"><div><h2>Prepare your first request</h2><p>A request has an overview taken from the scope, optional instructions and sections of questions. Send it to a group of vendors; each vendor receives one request in a project.</p></div><div class="example-actions"><button class="primary" data-new-request>New request</button></div></section>';
   const cols = 'grid-template-columns: minmax(240px, 1.6fr) minmax(280px, 2fr) 110px 200px;';
   const rows = p.requests.map(r => row(cols, ['<button type="button" class="item-link" data-open-request="' + r.id + '">' + E(r.title) + '</button><small class="row-sub">' + plural(r.sections.length, 'section') + ' · ' + plural(allQs(r).length, 'question') + ' · open ' + r.weeks + ' weeks' + (r.from ? ' · copy of ' + E(r.from) : '') + '</small>', statChips(p, r), when(r.created), '<span class="inline-actions">' + (r.recipients.length ? '<button type="button" class="text-link" data-duplicate="' + r.id + '">Duplicate</button><button type="button" class="text-link" data-send="' + r.id + '">Send to more vendors</button>' : '<button type="button" class="text-link" data-build="' + r.id + '">Edit</button><button type="button" class="text-link" data-send="' + r.id + '">Send</button><button type="button" class="text-link" data-remove-request="' + r.id + '">Delete</button>') + '</span>']));
@@ -620,11 +620,19 @@ const SETTINGS = ['Personal', 'App', 'Team', 'Logs', 'Billing', 'Notifications',
 const SETTINGS_ICONS = {"Personal": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M3 21h18\"></path><path d=\"M6 21V7l6-4 6 4v14\"></path><path d=\"M9 9h1\"></path><path d=\"M14 9h1\"></path><path d=\"M9 13h1\"></path><path d=\"M14 13h1\"></path><path d=\"M10 21v-4h4v4\"></path></svg>", "App": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6 1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z\"></path></svg>", "Team": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><circle cx=\"9\" cy=\"8\" r=\"3\"></circle><path d=\"M3.5 20a5.5 5.5 0 0 1 11 0\"></path><path d=\"M16 5.5a3 3 0 0 1 0 5.8\"></path><path d=\"M18 20a5 5 0 0 0-3.2-4.7\"></path></svg>", "Logs": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M3 12h4l2-7 4 14 2-7h6\"></path></svg>", "Billing": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"></rect><path d=\"M3 10h18\"></path><path d=\"M7 15h3\"></path></svg>", "Notifications": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9\"></path><path d=\"M10 21h4\"></path></svg>", "Support": "<svg aria-hidden=\"true\" fill=\"none\" height=\"18\" viewBox=\"0 0 24 24\" width=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.5 9a2.7 2.7 0 0 1 5.2 1c0 2-2.7 2.2-2.7 4\"></path><path d=\"M12 18h.01\"></path></svg>"};
 const field = (label, input) => '<label class="field">' + label + input + '</label>';
 const opts = (arr, v) => arr.map(([k, l]) => '<option value="' + E(k) + '"' + (k === v ? ' selected' : '') + '>' + E(l) + '</option>').join('');
-const PLAN_ORDER = ['Free', 'Premium', 'Business'];
+const PLAN_ORDER = ['Free', 'Premium', 'Team'];
+const CHECK = '<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>';
+// One package card (Billing, and the paid-plan prompt): name, who it is for, price, the action for this workspace, features.
 function planCard(pl) {
-  const cur = pl.name === D.plan, up = PLAN_ORDER.indexOf(pl.name) > PLAN_ORDER.indexOf(D.plan);
-  return '<div class="plan-card' + (cur ? ' current' : '') + '"><span class="combined-premium-eyebrow">' + E(pl.name) + '</span><strong>' + E(pl.price) + ' <small>/ month</small></strong><p>' + E(pl.note) + '</p><ul>' + pl.features.map(x => '<li>' + E(x) + '</li>').join('') + '</ul>' +
-    (cur ? '<span class="tag good">Current plan</span>' : D.role !== 'owner' ? '' : pl.name === 'Free' ? '<small class="muted">Cancel in Manage billing</small>' : D.plan === 'Free' ? '<button type="button" class="primary" data-plan="' + pl.name + '">Upgrade to ' + pl.name + '</button>' : '<button type="button"' + (up ? ' class="primary"' : '') + ' data-billing-portal>' + (up ? 'Upgrade' : 'Switch') + ' in Manage billing</button>') + '</div>';
+  const cur = pl.name === D.plan, up = PLAN_ORDER.indexOf(pl.name) > PLAN_ORDER.indexOf(D.plan), featured = pl.id === 'premium';
+  const action = cur ? '<span class="pkg-action pkg-current">Current plan</span>'
+    : D.role !== 'owner' ? ''
+    : pl.id === 'free' ? '<button type="button" class="pkg-action" data-billing-portal>Cancel in Manage billing</button>'
+    : D.plan === 'Free' ? '<button type="button" class="pkg-action primary" data-plan="' + pl.id + '">Choose ' + E(pl.name) + '</button>'
+    : '<button type="button" class="pkg-action' + (up ? ' primary' : '') + '" data-billing-portal>' + (up ? 'Upgrade to ' : 'Switch to ') + E(pl.name) + '</button>';
+  return '<article class="pkg' + (cur ? ' is-current' : '') + (featured ? ' is-featured' : '') + '"><div class="pkg-top"><h3>' + E(pl.name) + '</h3>' + (featured ? '<span class="pkg-badge">Most popular</span>' : '') + '</div>' +
+    '<p class="pkg-note">' + E(pl.note) + '</p><p class="pkg-price"><strong>' + E(pl.price) + '</strong><small>' + (pl.id === 'free' ? 'free for good' : 'per month') + '</small></p>' + action +
+    '<ul class="pkg-features">' + pl.features.map(x => '<li>' + CHECK + '<span>' + E(x) + '</span></li>').join('') + '</ul></article>';
 }
 // Audit history comes from the server (Settings › Logs): who did what, from the app, an assistant,
 // a vendor or the email worker.
@@ -641,20 +649,21 @@ function renderSettings() {
   const tab = S.settingsTab;
   const menu = '<div class="pipeline-settings"><nav class="settings-tabs" aria-label="Settings sections">' + SETTINGS.map(n => '<button type="button" data-settings-section="' + n + '" aria-pressed="' + (tab === n) + '" class="' + (tab === n ? 'active' : '') + '">' + SETTINGS_ICONS[n] + n + '</button>').join('') + '</nav></div>';
   let body = '';
-  if (tab === 'Personal' || tab === 'Support') body = '<iframe class="account-frame" title="' + tab + '" src="/pipeline-account?tab=' + (tab === 'Support' ? 'support' : 'account') + '"></iframe>';
+  if (tab === 'Personal' || tab === 'Support') body = HOST ? panel(tab === 'Support' ? 'Support' : 'Your account', '<div class="pad"><p>' + (tab === 'Support' ? 'Contact support and read the terms on the website.' : 'Change your name, email and password on the website.') + '</p><button type="button" data-open-app>Open on outsource.trialagents.com</button></div>')
+    : '<iframe class="account-frame" title="' + tab + '" src="/pipeline-account?tab=' + (tab === 'Support' ? 'support' : 'account') + '"></iframe>';
   if (tab === 'App') {
     const st = D.settings, owner = D.role === 'owner', dis = owner ? '' : ' disabled';
     body = (owner ? '' : '<div class="banner info"><span>Only the workspace owner changes these settings.</span></div>') +
-      panel('Sender name', '<form class="pad gearform" data-save-sender>' + field('Organization name', '<input name="org" data-org-name value="' + E(D.sponsor || '') + '" placeholder="' + E(D.user.name) + '"' + dis + '>') + '<p class="muted mail-from" data-from-line>Emails come from <strong>' + E(MAIL().senderName(D.sponsor, D.user.name)) + '</strong> &lt;' + MAIL().ADDRESS + '&gt;. Without an organization name, your name is used.</p><button class="primary"' + dis + '>Save sender name</button></form>') +
+      panel('Sender name', '<form class="pad gearform" data-save-sender>' + field('Organization name', '<input name="org" data-org-name value="' + E(D.sponsor || '') + '" placeholder="' + E(D.user.name) + '"' + dis + '>') + '<p class="muted mail-from" data-from-line>Emails come from <strong>' + E(MAIL().senderName(D.sponsor, D.user.name)) + '</strong> &lt;' + MAIL().ADDRESS + '&gt;. Without an organization name, your name is used.</p><button type="submit" class="primary"' + dis + '>Save sender name</button></form>') +
       panel('Request defaults', '<form class="pad gearform" data-save-settings>' + field('Currency', '<select name="currency"' + dis + '>' + opts(['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY'].map(x => [x, x]), st.currency) + '</select>') + field('Date format', '<select name="dateFormat"' + dis + '>' + opts([['short', '23 Nov'], ['dmy', 'DD/MM/YYYY'], ['mdy', 'MM/DD/YYYY'], ['iso', 'YYYY-MM-DD']], st.dateFormat) + '</select>') +
-        field('Requests open for (weeks)', '<input type="number" name="weeks" min="1" max="26" value="' + st.weeks + '"' + dis + '>') + field('Remind vendors before a request closes (days)', '<input type="number" name="remindDays" min="0" max="14" value="' + st.remindDays + '"' + dis + '>') + '<button class="primary"' + dis + '>Save settings</button></form>') +
-      '<div class="assistant-settings-cards">' + ['ChatGPT', 'Claude'].map(n => panel(n, '<div class="pad"><p>Use Outsource inside ' + n + '. With your permission, ' + n + ' can draft scopes, requests and follow-ups, find vendors with TrialAgents Intel, draft ratings for you to review and save custom views. You review anything sent to vendors.</p>' + assistantButton(n, 'Open in') + '</div>')).join('') + '</div>';
+        field('Requests open for (weeks)', '<input type="number" name="weeks" min="1" max="26" value="' + st.weeks + '"' + dis + '>') + field('Remind vendors before a request closes (days)', '<input type="number" name="remindDays" min="0" max="14" value="' + st.remindDays + '"' + dis + '>') + '<button type="submit" class="primary"' + dis + '>Save settings</button></form>') +
+      '<div class="assistant-settings-cards">' + ['ChatGPT', 'Claude'].map(n => panel(n, '<div class="pad"><p>Use Outsource inside ' + n + '. With your permission, ' + n + ' can draft scopes, requests and follow-ups, find vendors in the TrialAgents CRO directory, draft ratings for you to review and save custom views. You review anything sent to vendors.</p>' + assistantButton(n, 'Open in') + '</div>')).join('') + '</div>';
   }
   if (tab === 'Team') {
     const owner = D.role === 'owner';
     if (owner && !S.teamLoaded) { S.teamLoaded = true; C.team().then(render, e => notify(e.message)); }
     const invite = !owner ? '<p class="pad">Only the workspace owner invites members.</p>' : teamPlan() ? '<form class="pad gearform" data-invite>' + field('Email', '<input type="email" name="email" required>') + field('Access', '<select name="role"><option value="editor">Editor</option><option value="reader">Read only</option></select>') + '<div class="composer-row">' + emailPreviewLink('teamInvite') + '<button class="primary">Send invitation</button></div></form>'
-      : '<div class="pad"><p>Invite unlimited team members with Business, ' + D.plans[2].price + ' per month.</p><button class="primary team-upgrade" data-plan="Business">Upgrade · ' + D.plans[2].price + ' / month</button></div>';
+      : '<div class="pad team-offer"><p>Inviting editors and read-only members needs the Team plan.</p><button type="button" class="primary" data-settings-go="Billing">See plans</button></div>';
     body = panel('Members', table(['Member', 'Access'], D.team.map(m => '<tr><td>' + meta(m.name) + '<small class="row-sub">' + E(m.email) + '</small></td><td>' + (m.key === 'owner' || !owner ? E(m.role) : '<select class="stage-select" data-member="' + E(m.id) + '" aria-label="Access for ' + E(m.name) + '">' + opts([['editor', 'Editor'], ['reader', 'Read only'], ['remove', 'Remove member']], m.key) + '</select>') + '</td></tr>'))) +
       panel('Invite team members', invite) + (owner ? panel('Pending invitations', D.invitations.length ? table(['Recipient', 'Access', ''], D.invitations.map(i => '<tr><td>' + E(i.email) + '<small class="row-sub">Expires ' + dayY(i.expires) + '</small></td><td>' + E(i.role) + '</td><td><button type="button" data-revoke="' + E(i.id) + '">Revoke</button></td></tr>')) : '<p class="pad">No pending invitations.</p>') : '');
   }
@@ -665,13 +674,13 @@ function renderSettings() {
       panel('Audit history', S.logsLoading && !rows.length ? '<p class="pad">Loading…</p>' : rows.length ? table(['Time', 'Member', 'Source', 'Action', 'Details'], rows.map(e => '<tr><td>' + time(e.happened_at) + '</td><td>' + E(e.actor_name) + '</td><td>' + E(SOURCES[e.source] || e.source) + '</td><td>' + E(e.action) + '</td><td><details><summary>' + E(logTarget(e)) + '</summary><pre>' + E(JSON.stringify(e.details, null, 2)) + '</pre></details></td></tr>')) + (S.logsMore ? '<div class="subhead"><button type="button" data-logs-more>Older entries</button></div>' : '') : '<p class="pad">No activity matches.</p>');
   }
   if (tab === 'Billing') {
-    const cur = D.plans.find(x => x.name === D.plan), owner = D.role === 'owner', b = D.billing || {};
-    body = (!owner ? '<div class="banner info"><span>You are on ' + E(D.plan) + '. Only the workspace owner manages billing.</span></div>' : D.plan === 'Free'
-      ? '<section class="combined-premium-banner pipeline-team-offer" aria-label="Outsource plans"><div class="combined-premium-pitch"><span class="combined-premium-eyebrow">Outsource Premium and Business</span><h2>Send requests to vendors.</h2><p>Planning is free. Sending needs a paid plan.</p><ul><li>Send requests, reminders and follow-ups</li><li>Collect responses, vendor questions and files</li><li>Business adds unlimited team members</li></ul></div><div class="combined-premium-offers"><p class="combined-offers-heading">Monthly subscription</p>' +
-        D.plans.slice(1).map(pl => '<button type="button" data-plan="' + pl.name + '"><span>' + pl.name + '</span><strong>' + pl.price + ' <small>/ month</small></strong><span class="combined-offer-action">Upgrade to ' + pl.name + '</span></button>').join('') + '<p>Projects, scope and draft requests stay free. Plans renew monthly and can be canceled in Billing.</p></div></section>' +
-        (b.suspended && b.customer ? '<div class="banner warn"><span>Your subscription is not active. Update the payment method or plan in Manage billing.</span><button type="button" data-billing-portal>Manage billing</button></div>' : '')
-      : '<section class="combined-billing-card"><div><strong>Outsource ' + cur.name + ' · Monthly subscription</strong><p>' + cur.price + ' per month · ' + (cur.name === 'Business' ? 'unlimited team members' : 'one user') + '</p><p>Paid through ' + dayY(D.renews) + '</p></div><button type="button" data-billing-portal>Manage billing</button></section>') +
-      panel('Plans', '<p class="pad muted panel-lead">Sending requests, reminders and follow-ups needs Premium or Business. Payments are handled by Stripe.</p><div class="plan-grid">' + D.plans.map(planCard).join('') + '</div>');
+    const owner = D.role === 'owner', b = D.billing || {}, cur = D.plans.find(x => x.name === D.plan);
+    const status = D.plan === 'Free' ? '' : '<div class="pkg-status"><span><strong>' + E(cur.name) + ' · ' + E(cur.price) + ' per month</strong>' + (D.renews ? '<small>Paid through ' + dayY(D.renews) + '</small>' : '') + '</span>' + (owner ? '<button type="button" data-billing-portal>Manage billing</button>' : '') + '</div>';
+    body = (owner ? '' : '<div class="banner info"><span>You are on ' + E(D.plan) + '. Only the workspace owner manages billing.</span></div>') +
+      (owner && b.suspended && b.customer ? '<div class="banner warn"><span>Your subscription is not active. Update the payment method or plan in Manage billing.</span><button type="button" data-billing-portal>Manage billing</button></div>' : '') +
+      '<section class="pkg-section" aria-labelledby="pkg-title"><div class="pkg-head"><div><span class="pkg-eyebrow">Outsource plans</span><h2 id="pkg-title">Plan for free. Pay when you send.</h2>' +
+      '<p>Projects, scope, vendor lists and draft requests are free. Sending requests, reminders and follow-ups to vendors needs Premium or Team. Monthly plans you can cancel any time; payments are handled by Stripe.</p></div>' + status + '</div>' +
+      '<div class="pkg-grid">' + D.plans.map(planCard).join('') + '</div></section>';
   }
   if (tab === 'Notifications') {
     const T = MAIL().T, row = (key, ctrl) => '<div class="mail-pref"><span><strong>' + E(T[key].label || T[key].subject(mailCtx(key)).replace(/:.*/, '')) + '</strong><small>' + E(T[key].when) + '</small></span><span class="mail-ctrl">' + emailPreviewLink(key, '', 'Preview') + ctrl + '</span></div>';
@@ -825,7 +834,7 @@ function outcomeDrawer(vid, seg, noticeOnly) {
     '<button type="button" class="primary" data-confirm-outcome="' + vid + '|' + seg + (noticeOnly ? '|notice' : '') + '" data-label="' + label + '">' + label + '</button>');
 }
 function planGate(what) {
-  drawer('Sending needs a paid plan', '<p style="font-size:14px">' + what + ' Projects, scope, vendor lists and draft requests stay free; you can also preview any request as a vendor.</p><div class="plan-grid compact">' + D.plans.slice(1).map(planCard).join('') + '</div>', '<button type="button" data-settings-go="Billing">See plans in Billing</button>');
+  drawer('Sending needs a paid plan', '<p style="font-size:14px">' + what + ' Projects, scope, vendor lists and draft requests stay free; you can also preview any request as a vendor.</p><div class="pkg-grid compact">' + D.plans.slice(1).map(planCard).join('') + '</div>', '<button type="button" data-settings-go="Billing">Compare plans in Billing</button>');
 }
 function handoff(name, kind) {
   const p = P();
@@ -945,11 +954,11 @@ document.addEventListener('click', e => {
 });
 async function onClick(t, d) {
   const p = P();
-  // Anything that emails a vendor needs Premium or Business.
+  // Anything that emails a vendor needs Premium or Team.
   const gate = {sendVendor: 'Requests are sent', send: 'Requests are sent', message: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', followup: 'Follow-ups are sent', answer: 'Answers to vendor questions are sent', confirmSend: 'Requests are sent', sendMessage: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', sendNotice: 'Award and outcome notices are sent'};
   const gated = Object.keys(gate).find(k => d[k] != null);
   if (gated && p?.example) return exampleGate(p);
-  if (gated && !canSend()) return planGate(gate[gated] + ' from Premium or Business.');
+  if (gated && !canSend()) return planGate(gate[gated] + ' from Premium or Team.');
   if (d.deleteExample) {
     if (!confirm('Delete the example project? This cannot be undone.')) return;
     return act(t, async () => {
@@ -997,6 +1006,7 @@ async function onClick(t, d) {
   if (d.afReset != null) { S.af = {segment: '', show: '', verdict: ''}; return render(); }
   if (d.settingsSection) return go({settingsTab: d.settingsSection});
   if (d.settingsGo) { closeDrawer(); return go({view: 'settings', settingsTab: d.settingsGo}); }
+  if (d.openApp != null && HOST) return HOST.openLink(appUrl());
   if (d.plan) { if (D.role !== 'owner') return notify('Only the workspace owner changes the plan'); return act(t, async () => { const {url} = await C.query('billing.checkout', {plan: d.plan.toLowerCase()}); HOST ? HOST.openLink(url) : location.assign(url); }); }
   if (d.billingPortal != null) return act(t, async () => { const {url} = await C.query('billing.portal'); HOST ? HOST.openLink(url) : location.assign(url); });
   if (d.logsMore != null) return loadLogs(true);
@@ -1059,7 +1069,7 @@ async function onClick(t, d) {
   if (d.confirmOutcome) {
     const [vid, seg, only] = d.confirmOutcome.split('|'), v = V(p, vid), mail = $('[data-outcome-email]').checked, message = $('#msg-body')?.value || '';
     if (mail && p.example) return exampleGate(p);
-    if (mail && !canSend()) return planGate('Award and outcome notices are sent from Premium or Business. You can still change the segment without emailing.');
+    if (mail && !canSend()) return planGate('Award and outcome notices are sent from Premium or Team. You can still change the segment without emailing.');
     return act(t, async () => {
       if (only) await W('award.notice', {vendor: vid, message});
       else await W('vendor.segment', {vendor: vid, segment: seg, ...(mail ? {notice: {message}} : {})});
@@ -1069,7 +1079,7 @@ async function onClick(t, d) {
   if (d.confirmAward != null) {
     const vid = $('[data-award-vendor]').value, notices = $$('[data-notice-send]:checked').map(b => ({vendor: b.dataset.noticeSend, message: ''}));
     if (notices.length && p.example) return exampleGate(p);
-    if (notices.length && !canSend()) return planGate('Award and outcome notices are sent from Premium or Business. You can record the award without emailing.');
+    if (notices.length && !canSend()) return planGate('Award and outcome notices are sent from Premium or Team. You can record the award without emailing.');
     return act(t, async () => { await W('award.save', {vendor: vid, rationale: $('#award-why').value, approver: $('#award-approver').value.trim(), notices}); closeDrawer(); render(); }, 'Award recorded');
   }
   if (d.openView) return go({viewId: d.openView});
@@ -1202,6 +1212,19 @@ function fromHash(h = decodeURIComponent(location.hash.slice(1))) {
   if (S.view === 'vendors' && c) setTimeout(() => V(P(), c) && vendorDrawer(c));
 }
 window.addEventListener('hashchange', () => { fromHash(); render(); });
+
+/* ---------- Account frame ---------- */
+// Settings › Personal and Support show Intel's account page in a same-origin frame, sized to its content so the page
+// scrolls once (as Pipeline's fitFrame). Load events do not bubble, so this listens in the capture phase.
+document.addEventListener('load', e => {
+  const frame = e.target;
+  if (!frame.classList?.contains('account-frame')) return;
+  const content = frame.contentDocument?.querySelector('.pipeline-account') || frame.contentDocument?.body;
+  if (!content) return;
+  const fit = () => { frame.style.height = Math.ceil(content.getBoundingClientRect().height) + 'px'; };
+  const watch = new ResizeObserver(fit); watch.observe(content); fit();
+  frame.contentWindow.addEventListener('pagehide', () => watch.disconnect(), {once: true});
+}, true);
 
 /* ---------- Assistant panel ---------- */
 // Where a tool result points: another workspace, a screen (an in-app link, as fromHash reads) and a send drawer

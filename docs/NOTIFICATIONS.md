@@ -48,7 +48,7 @@ Sent only when someone acts. The user sees and can edit the message before anyth
 
 | Template | Sent when | To | Preference |
 | --- | --- | --- | --- |
-| `teamInvite` | An owner invites someone (Business plan) | The invitee | Always sent |
+| `teamInvite` | An owner invites someone (Team plan) | The invitee | Always sent |
 | `teamOwner` | Someone makes you the owner of a project | The new owner | Project owner |
 | `teamResponse` | A vendor submits | The project owner | Response received |
 | `teamQuestion` | A vendor asks a question before submitting | The project owner | Vendor question |
@@ -77,7 +77,7 @@ Use the outbox from Pipeline (`products/pipeline/app/server/mail.mjs`):
 - The action that causes an email writes a row to an `outsource.mail` outbox in the same transaction: template, recipient, context, `category` and `due_at`.
 - A worker sends due rows through the Resend API with an `Idempotency-Key` tied to the outbox row, retrying with backoff `least(3600, 30 * (attempts + 1))` seconds.
 - Before sending a team email, the worker checks `member.preferences[category] !== false`. Vendor emails have no category and are always sent.
-- Team invitations need the Business plan and an unexpired invitation at send time. Vendor emails need Premium or Business at the time of the action.
+- Team invitations need the Team plan and an unexpired invitation at send time. Vendor emails need Premium or Team at the time of the action.
 - Reminders and closing notices are scheduled rows (`due_at` = close date minus the lead time) and are dropped if the vendor has submitted, declined or been deactivated by then.
 - Every sent email is recorded in the vendor's communication log and in Settings › Logs.
 

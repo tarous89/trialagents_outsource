@@ -44,7 +44,8 @@ The ingress changes only when `integration/shared-mcp/` does. Copy `outsource_in
 4. **Resend.** Email goes from the address in `AUTH_FROM_EMAIL`, the sender Intel, Pipeline and CTIS already use, with the display name `"<organization> via TrialAgents"`. Replies go to the person who sent each email. (Without `AUTH_FROM_EMAIL` the address is `outsource@trialagents.com`.)
 5. **Stripe.**
    - The existing Intel webhook endpoint receives Outsource events. It needs `checkout.session.completed` and `customer.subscription.created`, `.updated` and `.deleted`.
-   - To let customers switch between Premium and Business themselves, add both Outsource prices to the customer portal's products. Otherwise they cancel and subscribe again.
+   - The €249 plan is called Team (its lookup key still says `business`). If its Stripe product was created before the rename, rename that product to "TrialAgents Outsource Team" in the Stripe dashboard so Checkout and invoices match.
+   - To let customers switch between Premium and Team themselves, add both Outsource prices to the customer portal's products. Otherwise they cancel and subscribe again.
 
 ## Checks after deploying
 

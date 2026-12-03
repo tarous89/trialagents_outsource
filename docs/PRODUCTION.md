@@ -27,12 +27,12 @@ The `db` adapter is the same as Pipeline's: `{transaction: fn => ...}` where `fn
 
 ### Rules every operation follows
 
-- Membership first: the workspace owner always, other members only on Business.
+- Membership first: the workspace owner always, other members only on the Team plan (stored as `business`).
 - Roles: owners manage settings, team and billing; editors change projects; read-only members read and set their own notification preferences.
 - Writes need a UUID `requestId`. A retry with the same ID returns the first result; the same ID with different input is refused (409).
 - Scope edits and draft request edits carry the `revision` they were based on; a stale save is refused (409).
 - Every change writes an audit row (Settings › Logs). Every sent email adds an `email.sent` row.
-- Anything that emails a vendor needs Premium or Business at the time of the action (402 on Free).
+- Anything that emails a vendor needs Premium or Team at the time of the action (402 on Free).
 - Errors carry an HTTP status (`OutsourceError.status`) for the API route.
 
 ### Sponsor operations
@@ -50,7 +50,7 @@ The `db` adapter is the same as Pipeline's: `{transaction: fn => ...}` where `fn
 | `question.answer`, `followup.send` | Editor, paid | One vendor at a time. |
 | `rating.save` | Editor | Per scope criterion, plus `overall` for the verdict. Submitted responses only. |
 | `award.save`, `award.notice`, `award.onboarding` | Editor | Notices are opt-in per vendor and sent once. |
-| `settings.save`, `team.*`, `billing.*` | Owner | Sender name, request defaults, team (Business), Stripe. |
+| `settings.save`, `team.*`, `billing.*` | Owner | Sender name, request defaults, team (Team plan), Stripe. |
 | `preferences.save`, `logs`, `file.get` | Any member | |
 
 ### Vendor operations
@@ -72,7 +72,7 @@ Vendors open `https://outsource.trialagents.com/r/<token>` and sign in with a Tr
 As in [NOTIFICATIONS.md](NOTIFICATIONS.md): rows are written in the transaction that causes them and rendered from `app/shared/emails.js` at delivery. At send time the worker checks:
 
 - that a team recipient is still a member and has not switched that email off;
-- that an invitation is still pending on Business;
+- that an invitation is still pending on the Team plan;
 - that a link-bearing vendor email still matches the vendor's current link and the request is not deactivated;
 - for scheduled reminders and closing notices, that the plan is paid and the vendor has not submitted, declined or expired.
 

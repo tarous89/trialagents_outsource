@@ -130,7 +130,7 @@ test('the workspace comes first; reads, vendor search, edits, views and emails r
 
   // Emails: never from the example project, a paid plan otherwise, and only to vendors with contacts.
   assert.match(await err('send_outsource_email', {project: ex, request_id: randomUUID(), action: 'remind', vendor: exRead.vendors[2].id, message: 'Hi'}), /example project never emails/)
-  assert.match(await err('send_outsource_email', {project, request_id: randomUUID(), action: 'send_request', request: rq.request, vendors: [{vendor: alpha}], message: 'Please respond'}), /Premium or Business/)
+  assert.match(await err('send_outsource_email', {project, request_id: randomUUID(), action: 'send_request', request: rq.request, vendors: [{vendor: alpha}], message: 'Please respond'}), /Premium or Team/)
   await pg.query("UPDATE outsource.workspace SET plan='premium',paid_until=now()+interval '1 month' WHERE id=$1", [workspace])
   const beta = (await ok('edit_outsource_project', {action: 'save_vendor', request_id: randomUUID(), project, details: {name: 'Beta Research'}})).vendor
   assert.match(await err('send_outsource_email', {project, request_id: randomUUID(), action: 'send_request', request: rq.request, vendors: [{vendor: beta}]}), /has no contacts/)

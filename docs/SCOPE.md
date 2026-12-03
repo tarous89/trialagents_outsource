@@ -81,7 +81,7 @@ Sending anything to a vendor needs a paid plan: requests, reminders, resends, de
 | --- | --- | --- |
 | Free | €0 | Projects, scope, vendor lists, draft requests and vendor preview |
 | Premium | €99 / month | Everything in Free, plus sending, responses, assessment and custom views |
-| Business | €249 / month | Everything in Premium, plus unlimited team members and the team audit log |
+| Team (stored as `business`) | €249 / month | Everything in Premium, plus unlimited team members and the team audit log |
 
 ## Open for discussion
 

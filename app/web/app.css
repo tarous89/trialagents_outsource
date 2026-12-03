@@ -1,5 +1,5 @@
 /* Production additions to the prototype styles (prototype/src/outsourcing.css). */
-.account-frame{display:block;width:100%;min-height:780px;border:0;border-radius:12px;background:#fff}
+.account-frame{display:block;width:100%;height:480px;border:0;border-radius:12px;background:transparent;overflow:hidden}
 .contact-edit{border-top:1px solid #e1e6ec;padding-top:8px;margin-top:8px}
 .contact-edit:first-child{border-top:0;margin-top:0;padding-top:0}
 a.button{display:inline-flex;align-items:center;text-decoration:none}
@@ -14,3 +14,38 @@ button:disabled{opacity:.6;cursor:progress}
 
 /* Settings line up on the left like every other screen (the Pipeline shell centres them). */
 .settings-page,#app:has(.settings-page)>.title{margin-inline:0}
+
+/* Sender name and request defaults: room between the help text and the button. */
+.gearform .mail-from{margin:10px 0 0}
+.gearform>button[type=submit]{margin-top:20px}
+
+/* Billing: the three packages in one section. */
+.pkg-section{padding:clamp(20px,3vw,32px);border:1px solid #d4dce4;border-radius:16px;background:#fff}
+.pkg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:28px}
+.pkg-head>div:first-child{max-width:40rem}
+.pkg-eyebrow{color:#42634b;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.pkg-head h2{margin:8px 0;font-size:24px;font-weight:600;line-height:1.25;letter-spacing:-.01em;color:#183b2b}
+.pkg-head p{margin:0;font-size:14px;line-height:1.6;color:#526057}
+.pkg-status{display:flex;align-items:center;gap:16px;flex:none;padding:14px 16px;border:1px solid #d5e0d8;border-radius:12px;background:#f4f8f1}
+.pkg-status span{display:grid;gap:2px}.pkg-status strong{font-size:14px;font-weight:600;color:#183b2b}.pkg-status small{font-size:12px;color:#647267}
+.pkg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;align-items:stretch}
+.pkg-grid.compact{margin-top:14px;gap:12px}
+.pkg{position:relative;display:flex;flex-direction:column;gap:14px;padding:22px;border:1px solid #d4dce4;border-radius:14px;background:#fff}
+.pkg.is-featured{border-color:#14644e;box-shadow:0 0 0 1px #14644e,0 12px 28px rgb(20 100 78 / .10);background:linear-gradient(180deg,#f3f9f5,#fff 42%)}
+.pkg.is-current:not(.is-featured){border-color:#8fbca2;background:#f7faf6}
+.pkg-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pkg h3{margin:0;font-size:17px;font-weight:600;color:#183b2b}
+.pkg-badge{padding:3px 10px;border-radius:999px;background:#14644e;color:#fff;font-size:11.5px;font-weight:500;white-space:nowrap}
+.pkg-note{margin:-6px 0 0;font-size:13.5px;color:#526057;min-height:2.6em}
+.pkg-price{display:flex;align-items:baseline;gap:8px;margin:0}
+.pkg-price strong{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1;color:#183b2b}
+.pkg-price small{font-size:13px;color:#647267}
+.pkg-action{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;padding:8px 14px;border:1px solid #c4cfd8;border-radius:10px;background:#fff;font-size:14px;text-align:center}
+.pkg-action.primary{border-color:#14644e}
+.pkg-action.pkg-current{border-style:dashed;border-color:#8fbca2;color:#2f6a4c;background:transparent;cursor:default}
+.pkg-features{display:grid;gap:10px;margin:4px 0 0;padding:16px 0 0;border-top:1px solid #e4e9ee;list-style:none;font-size:13.5px;color:#33445a}
+.pkg-features li{display:flex;align-items:flex-start;gap:10px;line-height:1.45}
+.pkg-features svg{flex:none;margin-top:1px;color:#14644e}
+.pkg-grid.compact .pkg{padding:16px;gap:10px}.pkg-grid.compact .pkg-price strong{font-size:26px}.pkg-grid.compact .pkg-note{min-height:0}
+.team-offer p{margin:0 0 14px}
+@media(max-width:760px){.pkg-head{flex-direction:column}.pkg-status{width:100%;justify-content:space-between}}

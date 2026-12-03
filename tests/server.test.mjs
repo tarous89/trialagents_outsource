@@ -239,7 +239,7 @@ test('deactivation closes the link; failed sends retry with backoff', async () =
   assert.equal(row.attempts, 1); assert.equal(row.later, true)
 })
 
-test('roles, Business-only team, idempotent writes and rollback', async () => {
+test('roles, Team-plan-only team, idempotent writes and rollback', async () => {
   await assert.rejects(run(owner, req('team.invite', {email: editor.email, role: 'editor'})), {status: 402})
   await pay('business')
   for (const [u, role] of [[editor, 'editor'], [reader, 'reader']]) {

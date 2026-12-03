@@ -1,11 +1,11 @@
-// Stripe billing for Outsource Premium (€99 / month) and Business (€249 / month), following
+// Stripe billing for Outsource Premium (€99 / month) and Team (€249 / month, stored as business), following
 // Pipeline's billing: Checkout for the first subscription, the customer portal for changes and
 // cancellation, and webhook reconciliation that rereads the subscription from Stripe.
 import {check} from './rules.mjs'
 
 export const PLANS = {
   premium: {lookupKey: 'trialagents_outsource_premium_eur_99_monthly_v1', amount: 9900, name: 'TrialAgents Outsource Premium'},
-  business: {lookupKey: 'trialagents_outsource_business_eur_249_monthly_v1', amount: 24900, name: 'TrialAgents Outsource Business'},
+  business: {lookupKey: 'trialagents_outsource_business_eur_249_monthly_v1', amount: 24900, name: 'TrialAgents Outsource Team'},
 }
 
 export function stripeBilling({stripeRequest, stripeMode, priceId = () => null, origin = 'https://outsource.trialagents.com'}) {
@@ -36,7 +36,7 @@ export function stripeBilling({stripeRequest, stripeMode, priceId = () => null, 
       return {url: (await api('/billing_portal/sessions', {customer: w.customer, return_url: origin + '/?section=Billing&workspace=' + w.id})).url}
     }
     const plan = input.plan
-    check(plan in PLANS, 'Choose Premium or Business')
+    check(plan in PLANS, 'Choose Premium or Team')
     check(!w.subscription || w.suspended || new Date(w.paid_until) < new Date(), 'Change your plan in Billing', 409)
     const price = await planPrice(mode, plan, true)
     const p = await api('/prices/' + encodeURIComponent(price))
