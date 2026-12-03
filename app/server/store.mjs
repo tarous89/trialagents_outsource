@@ -6,6 +6,7 @@
 // outbox in the same transaction (mail.mjs delivers it).
 import {createHash, randomBytes, randomUUID} from 'node:crypto'
 import * as R from './rules.mjs'
+import {seedExample} from './example.mjs'
 const {check, uuid, key, title, text} = R
 
 export const hash = value => createHash('sha256').update(value).digest('hex')
@@ -63,6 +64,9 @@ async function ensureHome(q, u) {
   if (inserted) {
     await q("INSERT INTO outsource.member(workspace_id,user_id,email,display_name,role) VALUES($1,$2,$3,$4,'owner')", [inserted.id, u.id, u.email.toLowerCase(), person(u)])
     await audit(q, inserted.id, null, u, 'web', 'workspace.created', inserted.id)
+    // New workspaces start with the example project; existing ones are never seeded again.
+    const example = await seedExample(q, inserted.id, u, person(u))
+    await audit(q, inserted.id, example, u, 'system', 'project.example', example)
   }
   return inserted?.id ?? (await one(q, 'SELECT id FROM outsource.workspace WHERE owner_id=$1', [u.id])).id
 }
@@ -143,7 +147,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
         switch (op) {
           case 'bootstrap': {
             const memberships = await q('SELECT w.id,w.title,w.org_name,m.role,w.plan,w.paid_until,w.suspended FROM outsource.workspace w JOIN outsource.member m ON w.id=m.workspace_id WHERE m.user_id=$1 ORDER BY w.title,w.id', [user.id])
-            const projects = await q(`SELECT p.id,p.name,p.status,p.owner_id,p.owner_name,p.template,p.created_at,
+            const projects = await q(`SELECT p.id,p.name,p.status,p.owner_id,p.owner_name,p.template,p.created_at,p.example,
               (SELECT count(*)::int FROM outsource.vendor v WHERE v.workspace_id=p.workspace_id AND v.project_id=p.id) AS vendors,
               (SELECT count(*)::int FROM outsource.recipient r WHERE r.workspace_id=p.workspace_id AND r.project_id=p.id) AS sent,
               (SELECT count(*)::int FROM outsource.response s WHERE s.workspace_id=p.workspace_id AND s.project_id=p.id AND s.submitted_at IS NOT NULL) AS received
@@ -180,7 +184,11 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
       const fingerprint = hash(json([op, input, request.revision ?? null]))
       const previous = await one(q, 'SELECT digest,result FROM outsource.receipt WHERE workspace_id=$1 AND actor=$2 AND key=$3', [w, user.id, request.requestId])
       if (previous) { check(previous.digest === fingerprint, 'Request ID already used', 409); return previous.result }
-      if (sendOps.has(op)) check(plan !== 'free', 'Sending to vendors needs Premium or Business', 402)
+      if (sendOps.has(op)) {
+        const p = uuid(input.project) && await one(q, 'SELECT example FROM outsource.project WHERE workspace_id=$1 AND id=$2', [w, input.project])
+        check(!p?.example, 'The example project never emails vendors. Create your own project to send requests.', 409)
+        check(plan !== 'free', 'Sending to vendors needs Premium or Business', 402)
+      }
       let result = {}
       switch (op) {
         case 'settings.save': {
@@ -482,7 +490,7 @@ export async function readProject(q, w, id) {
   ])
   const now = new Date()
   return {
-    project: {id: p.id, name: p.name, status: p.status, owner: p.owner_name, ownerId: p.owner_id, template: p.template, created: p.created_at, revision: p.revision, ...p.body},
+    project: {id: p.id, name: p.name, status: p.status, owner: p.owner_name, ownerId: p.owner_id, template: p.template, created: p.created_at, revision: p.revision, example: p.example, ...p.body},
     vendors: vendors.map(v => ({id: v.id, ...v.body, segment: v.segment, comments: v.comments, log: v.log, qualified: v.qualified, notice: v.notice})),
     requests: requests.map(r => ({id: r.id, ...r.body, revision: r.revision, created: r.created_at, sent: r.sent_at})),
     recipients: recipients.map(r => ({...r, state: recipientState(r, responses.find(s => s.vendor_id === r.vendor_id)), expired: !r.deactivated_at && new Date(r.due_at) <= now})),

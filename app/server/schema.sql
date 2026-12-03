@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS outsource.project (
  body jsonb NOT NULL, revision integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(workspace_id,id)
 );
+-- The example project seeded into each new workspace (app/server/example.mjs). It never emails anyone.
+ALTER TABLE outsource.project ADD COLUMN IF NOT EXISTS example boolean NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS outsource.vendor (
  workspace_id uuid NOT NULL, project_id uuid NOT NULL, id uuid NOT NULL,
  body jsonb NOT NULL, segment text NOT NULL DEFAULT 'Longlist',

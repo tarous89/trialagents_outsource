@@ -65,6 +65,28 @@ test('a new owner gets a workspace and plans a project on Free; sending needs a 
   assert.equal(read.vendors.find(v => v.id === north).contacts[0].email, 'dana@northbridge.example')
 })
 
+test('new workspaces start with an example oncology project that never emails and can be deleted', async () => {
+  const newcomer = {id: 'u:new', email: 'sam@example.com', firstName: 'Sam', lastName: 'Example'}
+  const boot = await run(newcomer, {op: 'bootstrap'}), ws = boot.workspace
+  assert.equal(boot.projects.length, 1); assert.equal(boot.projects[0].example, true)
+  const ex = boot.projects[0].id, call = (op, input) => run(newcomer, {op, workspace: ws, requestId: randomUUID(), input: {project: ex, ...input}})
+  const read = await call('project.read')
+  assert.equal(read.project.example, true); assert.equal(read.project.scope.deliverables.length, 8)
+  assert.deepEqual(read.vendors.map(v => v.name), ['ICON', 'Medpace', 'Parexel', 'PSI CRO', 'IQVIA', 'Syneos Health', 'Fortrea'])
+  assert.match(read.vendors[0].fit.q1[1], /TrialAgents CRO directory/)
+  assert.equal(read.responses.filter(r => r.submitted_at).length, 2); assert.equal(read.messages.length, 1); assert.equal(read.ratings.length, 6)
+  assert.ok(read.vendors.every(v => v.contacts.every(c => c.email.endsWith('.example'))))
+  // A second bootstrap does not seed again; the example never emails, whatever the plan.
+  assert.equal((await run(newcomer, {op: 'bootstrap'})).projects.length, 1)
+  await pg.query("UPDATE outsource.workspace SET plan='business',paid_until=now()+interval '1 month' WHERE id=$1", [ws])
+  const vendor = read.vendors.find(v => v.name === 'IQVIA').id
+  await assert.rejects(call('request.send', {request: read.requests[0].id, recipients: [{vendor, contacts: ['c1']}]}), {status: 409})
+  await assert.rejects(call('question.answer', {vendor: read.vendors[3].id, question: read.messages[0].id, text: 'Yes'}), {status: 409})
+  await call('project.remove')
+  assert.equal((await run(newcomer, {op: 'bootstrap'})).projects.length, 0)
+  assert.equal((await pg.query('SELECT count(*)::int AS n FROM outsource.mail WHERE workspace_id=$1', [ws])).rows[0].n, 0)
+})
+
 test('sending: one request per vendor per project, frozen once sent, invitations and reminders queued', async () => {
   await pay('premium')
   await assert.rejects(run(owner, req('request.send', {project, request, recipients: [{vendor: north, contacts: ['c9']}]})), /Choose at least one contact/)

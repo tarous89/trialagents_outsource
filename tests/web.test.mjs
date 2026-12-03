@@ -40,6 +40,13 @@ const until = async (fn, tries = 40) => { for (let i = 0; i < tries; i++) { cons
 test('sponsor and vendor complete a selection in the browser', {skip: !chromium && 'Playwright is not installed'}, async () => {
   const alex = await as('alex@example.com')
   await alex.goto(server.origin + '/')
+  // A new workspace opens on the example project; deleting it leads to the first real project.
+  await alex.getByText('This is an example project').waitFor()
+  await alex.click('[data-nav="vendors"]')
+  await alex.getByText('PSI CRO').first().waitFor()
+  await alex.click('[data-nav="overview"]')
+  await alex.click('.title-actions [data-delete-example]')
+  await notice(alex, 'Example project deleted')
   await alex.getByText('Start your first project').waitFor()
   await alex.click('.title-actions [data-new-project]')
   await alex.fill('#np-name', 'Phase I CRO for EX-101')

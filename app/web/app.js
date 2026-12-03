@@ -278,7 +278,7 @@ function renderProjects() {
   const cols = 'grid-template-columns: minmax(260px, 2.4fr) 130px 110px minmax(150px, 1fr) minmax(140px, 1fr);';
   const rows = D.projects.map(p => { const recs = p.requests.reduce((n, r) => n + r.recipients.length, 0); return row(cols, ['<button type="button" class="item-link" data-open-project="' + p.id + '">' + E(p.name) + '</button><small class="row-sub">' + E(p.description) + '</small>', tag(p.status, projCls[p.status]), String(p.vendors.length || '—'), recs ? submitted(p).length + ' of ' + recs + ' received' : '—', meta(p.owner)], p.id === S.projectId ? 'current' : ''); });
   const ws = D.workspaces.length > 1 ? '<label class="field" style="margin:0">Workspace<select data-workspace>' + D.workspaces.map(w => '<option value="' + E(w.id) + '"' + (w.id === D.workspace ? ' selected' : '') + '>' + E(w.title) + '</option>').join('') + '</select></label>' : '';
-  const head = '<div class="title"><div><h1>Projects</h1><small class="title-sub">One project for each vendor selection decision.</small></div><div class="title-actions">' + ws + '<button class="primary" data-new-project>＋ New project</button></div></div>';
+  const head = '<div class="title"><div><h1>Projects</h1><small class="title-sub">One project for each vendor selection decision.</small></div><div class="title-actions">' + ws + (D.projects.length && D.projects.every(p => p.example) ? deleteExampleButton(D.projects[0]) + '<button data-new-project>＋ New project</button>' : '<button class="primary" data-new-project>＋ New project</button>') + '</div></div>';
   if (!D.projects.length) return head + '<section class="panel empty-panel"><div><h2>Start your first project</h2><p>A project holds one vendor selection: its scope, the vendors you consider, the requests you send them, their responses and your assessment.</p></div><div class="example-actions"><button class="primary" data-new-project>New project</button></div></section>';
   return head + list(cols, ['Project', 'Status', 'Vendors', 'Responses', 'Owner'], rows, 820);
 }
@@ -287,6 +287,12 @@ function renderProjects() {
 function reqBar(p, r) {
   const n = k => r.recipients.filter(rec => reqStatus(p, rec.vendorId).label === k).length;
   return stack([[n('Response received'), 'm'], [n('In progress'), 'v'], [n('Opened'), 'o'], [n('Sent'), 'u'], [n('Vendor declined'), 'n'], [n('Expired') + n('Deactivated'), 'x']], '');
+}
+// The example project seeded into new workspaces: explore it, delete it, then create your own.
+const deleteExampleButton = p => '<button class="primary" data-delete-example="' + p.id + '">Delete example project</button>';
+const exampleBanner = () => '<div class="banner info"><span>This is an example project. The CROs are real and their trial counts come from the TrialAgents CRO directory; contacts, responses, prices and ratings are invented, and nothing here emails anyone. Explore it, then delete it and create your own project.</span></div>';
+function exampleGate(p) {
+  drawer('Emails are off in the example project', '<p style="font-size:14px">The example project never emails vendors. Delete it and create your own project to send requests, reminders, answers and notices.</p>', deleteExampleButton(p));
 }
 function renderOverview(p) {
   const subs = submitted(p), toAssess = subs.filter(r => needsAssessing(p, r)), oc = openVQ(p), of = openFollow(p);
@@ -314,7 +320,7 @@ function renderOverview(p) {
   const reqPanel = p.requests.length ? p.requests.map(r => '<div class="req-row"><div class="req-row-head"><button class="item-link" data-open-request="' + r.id + '">' + E(r.title) + '</button><small class="muted">' + (r.recipients.length ? submitted(p, r.id).length + ' of ' + r.recipients.length + ' received' : 'Draft') + '</small></div>' + (r.recipients.length ? reqBar(p, r) : '') + statChips(p, r) + '</div>').join('') : '<p class="pad">No requests yet.</p>';
   const ms = p.scope.milestones, msPanel = ms.length ? '<ol class="ms-track">' + ms.map(m => { const st = m.date < D.today ? 'done' : m === nextMs ? 'next' : ''; return '<li class="' + st + '"><i></i><span>' + E(m.text) + '</span><small>' + dayY(m.date) + (st === 'next' ? ' · in ' + plural(daysTo(m.date), 'day') : '') + '</small></li>'; }).join('') + '</ol>' : '<p class="pad">No milestones yet. Add them in Scope.</p>';
   const ev = events(p).slice(0, 8).map(([d, k, t, , vn]) => '<div class="feed-row compact">' + kindIcon(k, 'sm') + '<div>' + (vn && vn !== 'A vendor' ? '<span class="item-name">' + E(vn) + '</span> <span class="muted">·</span> ' : '') + E(t) + '</div><div class="feed-end"><small class="muted">' + day(d) + '</small></div></div>').join('');
-  return title(E(p.name), tag(p.status, projCls[p.status]) + (p.award ? '' : '<button class="primary" data-new-request>＋ New request</button>'), E(p.description), ' ') +
+  return title(E(p.name), tag(p.status, projCls[p.status]) + (p.example ? deleteExampleButton(p) : p.award ? '' : '<button class="primary" data-new-request>＋ New request</button>'), E(p.description), ' ') + (p.example ? exampleBanner() : '') +
     (p.award ? awardPanel(p) : '') + kpis +
     '<div class="split"><div>' + panel('Needs your attention' + (attention.length ? ' <span class="count">' + attention.length + '</span>' : ''), attention.length ? '<div class="feed">' + attRows + '</div>' : '<p class="pad">Nothing needs your attention.</p>') +
     panel('Recent activity', ev ? '<div class="feed">' + ev + '</div>' : '<p class="pad">No activity yet.</p>') + '<p class="muted small-note">Everything on this page is calculated from what happens in the project: requests, responses, questions, ratings and notes.</p></div><div>' +
@@ -888,7 +894,16 @@ async function onClick(t, d) {
   // Anything that emails a vendor needs Premium or Business.
   const gate = {sendVendor: 'Requests are sent', send: 'Requests are sent', message: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', followup: 'Follow-ups are sent', answer: 'Answers to vendor questions are sent', confirmSend: 'Requests are sent', sendNotice: 'Award and outcome notices are sent'};
   const gated = Object.keys(gate).find(k => d[k] != null);
+  if (gated && p?.example) return exampleGate(p);
   if (gated && !canSend()) return planGate(gate[gated] + ' from Premium or Business.');
+  if (d.deleteExample) {
+    if (!confirm('Delete the example project? This cannot be undone.')) return;
+    return act(t, async () => {
+      await C.write('project.remove', {project: d.deleteExample});
+      D = await C.load(D.workspace); closeDrawer();
+      go({projectId: D.projects[0]?.id || null, view: D.projects.length ? 'overview' : 'projects', reqId: null, respId: null, viewId: null});
+    }, 'Example project deleted');
+  }
   if (d.file) { if (d.file === 'all') return downloadAll(); return C.download(d.file); }
   if (d.file === '') return notify('Save the request first; new files download once saved.');
   if (d.nav) { closeDrawer(); return go({view: d.nav, reqId: null, building: null, draft: null, respId: null, viewId: null, atHighlight: null}); }
@@ -989,6 +1004,7 @@ async function onClick(t, d) {
   if (d.sendNotice) return outcomeDrawer(d.sendNotice, p.award.notices[d.sendNotice][0] === 'Award' ? 'Selected' : 'Not selected', true);
   if (d.confirmOutcome) {
     const [vid, seg, only] = d.confirmOutcome.split('|'), v = V(p, vid), mail = $('[data-outcome-email]').checked, message = $('#msg-body')?.value || '';
+    if (mail && p.example) return exampleGate(p);
     if (mail && !canSend()) return planGate('Award and outcome notices are sent from Premium or Business. You can still change the segment without emailing.');
     return act(t, async () => {
       if (only) await W('award.notice', {vendor: vid, message});
@@ -998,6 +1014,7 @@ async function onClick(t, d) {
   }
   if (d.confirmAward != null) {
     const vid = $('[data-award-vendor]').value, notices = $$('[data-notice-send]:checked').map(b => ({vendor: b.dataset.noticeSend, message: ''}));
+    if (notices.length && p.example) return exampleGate(p);
     if (notices.length && !canSend()) return planGate('Award and outcome notices are sent from Premium or Business. You can record the award without emailing.');
     return act(t, async () => { await W('award.save', {vendor: vid, rationale: $('#award-why').value, approver: $('#award-approver').value.trim(), notices}); closeDrawer(); render(); }, 'Award recorded');
   }

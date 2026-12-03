@@ -69,7 +69,7 @@ function toProject(s, settings) {
   const award = a && {vendorId: a.vendor_id, responseId: a.vendor_id, rationale: a.rationale, approver: a.approver, date: iso(a.decided_at),
     notices: Object.fromEntries(s.recipients.map(x => { const v = s.vendors.find(o => o.id === x.vendor_id); return [x.vendor_id, [x.vendor_id === a.vendor_id ? 'Award' : 'Non-selection', iso(v?.notice?.at)]] })),
     onboarding: a.onboarding.map(o => [o.text, o.done, o.date || ''])}
-  return {id: P.id, name: P.name, description: P.description || '', owner: P.owner, ownerId: P.ownerId, status: P.status, template: P.template, created: iso(P.created), revision: P.revision,
+  return {id: P.id, name: P.name, description: P.description || '', owner: P.owner, ownerId: P.ownerId, status: P.status, template: P.template, created: iso(P.created), revision: P.revision, example: Boolean(P.example),
     scope: {summary: '', geography: '', milestones: [], deliverables: [], qualifications: [], criteria: [], assumptions: '', ...P.scope, notes: (P.notes || []).map(n => ({...n, date: iso(n.date)}))},
     vendors, requests, responses, assessments, verdicts, award: award || undefined, views: []}
 }
