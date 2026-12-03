@@ -13,3 +13,25 @@ const billing=stripeBilling({stripeRequest,stripeMode,priceId:(mode:string,plan:
 export const runOutsource=outsource(db,{origin:OUTSOURCE_ORIGIN,billing:billing.checkout,directory:directoryLoader()});
 export const respondOutsource=respond(db,{origin:OUTSOURCE_ORIGIN});
 export const outsourceWebhook=(event:unknown)=>billing.webhook(db,event);
+
+// Claude: an MCP endpoint at https://mcp.trialagents.com/outsource/claude, forwarded here by the MCP service
+// (intel_mcp outsource_ingress.py). An access token issued for that resource with the MCP scope signs the person in;
+// every tool runs through runOutsource as them, recorded as Claude.
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {introspectAccessToken} from '@/app/lib/oauth-server';
+import {outsourceResource,oauthIssuer,OAUTH_SCOPE} from '@/app/lib/oauth-config';
+import {outsourceHttp,protectedResource} from './mcp/http.mjs';
+async function authorize(token:string,audience:string){
+  const info=await introspectAccessToken(token);
+  if(!info.active||!info.sub||!String(info.scope).split(' ').includes(OAUTH_SCOPE)||info.resource!==audience)return null;
+  const [row]=await getSql()`SELECT id,email,first_name AS "firstName",last_name AS "lastName" FROM users WHERE id=${info.sub}`;
+  return row??null;
+}
+const claudeView=()=>readFile(path.join(process.cwd(),'public/outsource-assets/outsource-claude.html'),'utf8');
+// The key behind workspace_context and panel instances, as in CTIS. They only make the panel come first and tie a panel to
+// its conversation; the store limits every read to the person. Changing it asks open conversations to show the panel again.
+const contextKey=process.env.OUTSOURCE_CONTEXT_KEY||'trialagents-outsource-workspace';
+export const outsourceClaudeMcp=outsourceHttp({authorize,run:runOutsource,readWidget:claudeView,audience:outsourceResource(),contextKey});
+// The authorization server is the shared service's MCP OAuth issuer (<issuer>/oauth/intel), as for CTIS.
+export const outsourceClaudeResourceMetadata=()=>protectedResource(oauthIssuer()+'/oauth/intel',outsourceResource());
