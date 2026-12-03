@@ -24,7 +24,7 @@ One layout for every email, matching the existing TrialAgents emails (`intel_age
 - a facts box (request, project, open until, and so on) and one green button (`#2fa66f`);
 - a footer that says who sent it, why the reader received it and, for team emails, where to change preferences.
 
-Each email has an HTML part and a text part built from the same template. Templates live in `prototype/src/emails.js`; `node build.mjs` writes every one to `prototype/dist/emails/` (HTML, text with headers, and `index.html` to review them side by side).
+Each email has an HTML part and a text part built from the same template. Templates live in `app/shared/emails.js`, used by both the prototype and the production server; `node build.mjs` writes every one to `prototype/dist/emails/` (HTML, text with headers, and `index.html` to review them side by side).
 
 Messages the user edits in the app (invitation, reminder, resend, deactivation, award and outcome notices) are sent as written. A greeting is added only when the text has none, and the request details and button are always appended below it.
 

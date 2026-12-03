@@ -1499,7 +1499,7 @@ const T = {
 const text = html => html.replace(/<head>.*?<\/head>/, '').replace(/<div style="display:none[^>]*>.*?<\/div>/, '').replace(/<\/td><td valign="top"/g, ':</td><td valign="top"').replace(/<\/td>/g, ' ').replace(/<br>/g, '\n').replace(/<\/(p|h1|tr)>/g, '\n\n').replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g, '$2: $1').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, '\n\n').trim();
 function render(key, c, logo) {
   const t = T[key], parts = t.render(c), html = layout({logo, ...parts});
-  return {key, audience: t.audience, category: t.category, from: fromHeader(c.org, c.user), replyTo: t.audience === 'vendor' ? c.user + ' <' + c.userEmail + '>' : '', subject: t.subject(c), html, text: text(html)};
+  return {key, audience: t.audience, category: t.category, from: fromHeader(c.org, c.user), replyTo: t.audience === 'vendor' && c.userEmail ? c.user + ' <' + c.userEmail + '>' : '', subject: t.subject(c), html, text: text(html)};
 }
 const api = {ADDRESS, senderName, fromHeader, T, render};
 if (typeof window !== 'undefined') window.OUTSOURCE_EMAILS = api;

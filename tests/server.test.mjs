@@ -1,0 +1,260 @@
+import {test, before, after} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {randomUUID} from 'node:crypto'
+import {PGlite} from '@electric-sql/pglite'
+import {outsource} from '../app/server/store.mjs'
+import {respond} from '../app/server/respond.mjs'
+import {deliverMail} from '../app/server/mail.mjs'
+import {stripeBilling} from '../app/server/billing.mjs'
+
+const pg = new PGlite()
+const db = {transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))}
+const run = outsource(db), vendorRun = respond(db)
+const owner = {id: 'u:owner', email: 'alex@example.com', firstName: 'Alex', lastName: 'Example'}
+const editor = {id: 'u:editor', email: 'priya@example.com', firstName: 'Priya', lastName: 'Example'}
+const reader = {id: 'u:reader', email: 'jordan@example.com', firstName: 'Jordan', lastName: 'Example'}
+const dana = {id: 'v:dana', email: 'dana@northbridge.example', firstName: 'Dana', lastName: 'Whitfield'}
+const mira = {id: 'v:mira', email: 'mira@aster.example', firstName: 'Mira', lastName: 'Jansen'}
+const stranger = {id: 'v:x', email: 'someone@else.example'}
+let w, project, revision = 0, north, aster, request
+const req = (op, input = {}, extra = {}) => ({op, input, workspace: w, requestId: randomUUID(), ...extra})
+const vreq = (op, token, input = {}) => ({op, token, input, requestId: randomUUID()})
+const outbox = async () => (await pg.query('SELECT template,recipient,category,context,due_at,sent_at FROM outsource.mail ORDER BY due_at,id')).rows
+const deliver = async () => { const sent = []; await deliverMail(db, async m => { sent.push(m) }); return sent }
+const tokenOf = async vendor => (await pg.query('SELECT token FROM outsource.recipient WHERE vendor_id=$1', [vendor])).rows[0].token
+const pay = plan => pg.query("UPDATE outsource.workspace SET plan=$2,paid_until=now()+interval '1 month',suspended=false WHERE id=$1", [w, plan])
+
+const scope = {
+  summary: 'SAD/MAD study in 72 healthy volunteers.', geography: 'EU', assumptions: 'Sponsor provides IMP.',
+  milestones: [{text: 'Vendor selected', date: '2027-01-15'}],
+  deliverables: [{id: 'd1', text: 'Clinical conduct', level: 'Required'}, {id: 'd2', text: 'Bioanalysis', level: 'Optional'}],
+  qualifications: [{id: 'q1', text: 'EU Phase I unit', level: 'Required'}],
+  criteria: [{id: 'c1', text: 'Study approach'}, {id: 'c2', text: 'Price'}],
+}
+const draft = {title: 'Proposal request', weeks: 4, instructions: 'Prices in EUR.', sections: [
+  {id: 's1', name: 'Approach', questions: [
+    {id: 'k1', type: 'long_text', text: 'Describe your unit.', required: true},
+    {id: 'k2', type: 'number', text: 'Beds available?', min: 0, max: 200, unit: 'beds', required: true},
+    {id: 'k3', type: 'single_choice', text: 'Lab?', options: ['In-house', 'Partner'], required: false},
+  ]},
+  {id: 's2', name: 'Pricing', questions: [{id: 'k4', type: 'pricing', text: 'Price per deliverable', per: 'deliverable', deliverables: ['d1'], required: true}]},
+]}
+
+before(async () => { await pg.exec(await readFile(new URL('../app/server/schema.sql', import.meta.url), 'utf8')) })
+after(() => pg.close())
+
+test('a new owner gets a workspace and plans a project on Free; sending needs a paid plan', async () => {
+  const boot = await run(owner, {op: 'bootstrap'}); w = boot.workspace
+  assert.equal(boot.role, 'owner'); assert.equal(boot.plan, 'free'); assert.equal(boot.preferences.weekly, false)
+  project = (await run(owner, req('project.create', {name: 'CRO for EX-101', description: 'Phase I'}))).id
+  const saved = await run(owner, req('project.save', {project, name: 'CRO for EX-101', description: 'Phase I', status: 'Scoping', scope}, {revision}))
+  revision = saved.revision
+  await assert.rejects(run(owner, req('project.save', {project, name: 'Stale', status: 'Scoping'}, {revision: 0})), {status: 409})
+  await assert.rejects(run(owner, req('project.save', {project, name: 'X', status: 'Scoping', scope: {...scope, criteria: [{id: 'd1', text: 'clash'}]}}, {revision})), {status: 400})
+  north = (await run(owner, req('vendor.save', {project, vendor: {name: 'Northbridge Clinical Research', country: 'DE', contacts: [{id: 'c1', name: 'Dana Whitfield', email: 'Dana@Northbridge.example'}, {id: 'c2', name: 'Tomas Reiner', email: 't@northbridge.example'}]}}))).id
+  aster = (await run(owner, req('vendor.save', {project, vendor: {name: 'Aster Research Partners', segment: 'Shortlist', contacts: [{id: 'c3', name: 'Mira Jansen', email: 'mira@aster.example'}]}}))).id
+  await assert.rejects(run(owner, req('vendor.save', {project, vendor: {name: 'Bad', segment: 'Selected'}})), {status: 400})
+  await assert.rejects(run(owner, req('request.save', {project, request: {...draft, sections: [{id: 's1', name: 'A', questions: [{id: 'k1', type: 'essay', text: 'x'}]}]}})), /Invalid question/)
+  await assert.rejects(run(owner, req('request.save', {project, request: {...draft, sections: [{id: 's1', name: 'A', questions: [{id: 'k1', type: 'pricing', text: 'x', deliverables: ['d9']}]}]}})), /not in the scope/)
+  const created = await run(owner, req('request.save', {project, request: {...draft, attachments: [{name: 'Synopsis.pdf', url: 'data:application/pdf;base64,JVBERi0='}]}}))
+  request = created.id
+  await assert.rejects(run(owner, req('request.send', {project, request, recipients: [{vendor: north, contacts: ['c1']}]})), {status: 402})
+  const read = await run(owner, req('project.read', {project}))
+  assert.equal(read.vendors.length, 2); assert.equal(read.requests[0].attachments[0].name, 'Synopsis.pdf'); assert.equal(read.requests[0].sent, null)
+  assert.equal(read.vendors.find(v => v.id === north).contacts[0].email, 'dana@northbridge.example')
+})
+
+test('sending: one request per vendor per project, frozen once sent, invitations and reminders queued', async () => {
+  await pay('premium')
+  await assert.rejects(run(owner, req('request.send', {project, request, recipients: [{vendor: north, contacts: ['c9']}]})), /Choose at least one contact/)
+  const sent = await run(owner, req('request.send', {project, request, message: 'Dear Dana,\n\nPlease respond.', recipients: [{vendor: north, contacts: ['c1', 'c2']}, {vendor: aster, contacts: ['c3']}]}))
+  assert.equal(sent.sent, 2)
+  await assert.rejects(run(owner, req('request.send', {project, request, recipients: [{vendor: north, contacts: ['c1']}]})), {status: 409})
+  await assert.rejects(run(owner, req('request.save', {project, request: {id: request, ...draft}}, {revision: 0})), /not edited/)
+  await assert.rejects(run(owner, req('request.remove', {project, request})), {status: 409})
+  await assert.rejects(run(owner, req('vendor.remove', {project, vendor: north})), {status: 409})
+  await assert.rejects(run(owner, req('vendor.save', {project, vendor: {id: north, name: 'Northbridge Clinical Research', contacts: [{id: 'c1', name: 'Dana Whitfield', email: 'dana@northbridge.example'}]}})), /cannot be removed/)
+  const mail = await outbox()
+  assert.equal(mail.filter(m => m.template === 'vendorInvite').length, 3)
+  assert.equal(mail.filter(m => m.template === 'vendorReminder' && m.context.automatic).length, 3)
+  assert.equal(mail.filter(m => m.template === 'teamClosing').length, 2)
+  assert.equal((await run(owner, req('bootstrap'))).projects[0].status, 'Requesting')
+})
+
+test('vendors open the link only when signed in with an invited email, and never see internal scope', async () => {
+  const token = await tokenOf(north)
+  await assert.rejects(vendorRun(stranger, vreq('open', token)), {status: 403})
+  await assert.rejects(vendorRun(dana, vreq('open', 'x'.repeat(32))), {status: 404})
+  const view = await vendorRun(dana, vreq('open', token))
+  assert.equal(view.state, 'open'); assert.equal(view.vendor, 'Northbridge Clinical Research'); assert.equal(view.org, 'Alex Example')
+  assert.equal(view.overview.summary, scope.summary); assert.equal(view.overview.contact.email, owner.email)
+  for (const hidden of ['criteria', 'assumptions', 'notes']) assert.equal(view.overview[hidden], undefined)
+  assert.ok(!JSON.stringify(view).includes('Sponsor provides IMP'))
+  const file = await vendorRun(dana, vreq('file.get', token, {id: view.request.attachments[0].id}))
+  assert.equal(file.name, 'Synopsis.pdf')
+  assert.ok((await run(owner, req('project.read', {project}))).recipients.find(r => r.vendor_id === north).opened_at)
+})
+
+test('questions, drafts and submission notify the right people', async () => {
+  const token = await tokenOf(north)
+  const asked = await vendorRun(dana, vreq('ask', token, {text: 'Can bioanalysis be reported in two parts?'}))
+  await assert.rejects(vendorRun(dana, vreq('save', token, {answers: {k2: 500}})), /Invalid answer to question 2/)
+  await assert.rejects(vendorRun(dana, vreq('save', token, {answers: {zz: 'x'}})), /Unknown question/)
+  const save = vreq('save', token, {answers: {k1: 'A 72-bed unit in Berlin.', k3: 'In-house'}, comments: {k1: 'Owned since 2015.'}, files: {extra: [{name: 'Quality.pdf', url: 'data:application/pdf;base64,JVBERi0='}]}})
+  const first = await vendorRun(dana, save)
+  assert.deepEqual(await vendorRun(dana, save), first)
+  await assert.rejects(vendorRun(dana, {...save, input: {answers: {k1: 'changed'}}}), {status: 409})
+  await assert.rejects(vendorRun(dana, vreq('submit', token)), /2 required questions still need an answer: 2, 4/)
+  await vendorRun(dana, vreq('save', token, {answers: {k2: 60, k4: {d1: 2400000, total: 2400000}}}))
+  await run(owner, req('question.answer', {project, vendor: north, question: asked.id, text: 'Yes, describe both parts.'}))
+  await assert.rejects(run(owner, req('question.answer', {project, vendor: north, question: asked.id, text: 'Again'})), {status: 409})
+  await vendorRun(dana, vreq('submit', token))
+  await assert.rejects(vendorRun(dana, vreq('save', token, {answers: {k1: 'late'}})), /already submitted/)
+  await assert.rejects(vendorRun(dana, vreq('ask', token, {text: 'late'})), {status: 409})
+  const mail = await outbox()
+  const team = t => mail.filter(m => m.template === t)
+  assert.equal(team('teamQuestion').length, 1); assert.equal(team('teamQuestion')[0].category, 'question')
+  assert.equal(team('vendorAnswer')[0].recipient, dana.email)
+  assert.equal(team('vendorReceipt')[0].recipient, dana.email); assert.equal(team('vendorReceipt')[0].context.answers, '4 of 4')
+  assert.equal(team('teamResponse')[0].recipient, owner.email); assert.equal(team('teamResponse')[0].context.progress, '1 of 2 vendors')
+  assert.equal(mail.filter(m => m.template === 'vendorReminder' && m.context.automatic && m.context.vendor === 'Northbridge Clinical Research').length, 0)
+  const read = await run(owner, req('project.read', {project}))
+  const resp = read.responses.find(s => s.vendor_id === north)
+  assert.equal(resp.submitted_by_name, 'Dana Whitfield'); assert.equal(resp.files.extra[0].name, 'Quality.pdf')
+  assert.equal(read.recipients.find(r => r.vendor_id === north).state, 'submitted')
+})
+
+test('declined requests can be resent with a new link; the old link stops working and the draft is kept', async () => {
+  const token = await tokenOf(aster)
+  await vendorRun(mira, vreq('save', token, {answers: {k1: 'Draft from Leiden'}}))
+  await vendorRun(mira, vreq('decline', token, {reason: 'Fully booked until Q3.'}))
+  await assert.rejects(vendorRun(mira, vreq('save', token, {answers: {k1: 'x'}})), /declined/)
+  await assert.rejects(run(owner, req('recipient.remind', {project, vendor: aster})), {status: 409})
+  await run(owner, req('recipient.resend', {project, vendor: aster, message: 'Our timeline moved; please reconsider.'}))
+  await assert.rejects(vendorRun(mira, vreq('open', token)), {status: 404})
+  const view = await vendorRun(mira, vreq('open', await tokenOf(aster)))
+  assert.equal(view.state, 'open'); assert.equal(view.response.answers.k1, 'Draft from Leiden')
+  const mail = await outbox()
+  assert.equal(mail.filter(m => m.template === 'teamDeclined').length, 1)
+  assert.equal(mail.filter(m => m.template === 'vendorResend')[0].context.message, 'Our timeline moved; please reconsider.')
+})
+
+test('follow-ups go to one vendor after submission and replies reach the sender', async () => {
+  await assert.rejects(run(owner, req('followup.send', {project, vendor: aster, text: 'Too early'})), {status: 409})
+  const f = await run(owner, req('followup.send', {project, vendor: north, text: 'Confirm bed capacity for a repeated cohort.', files: [{name: 'Cohorts.xlsx', url: 'data:application/octet-stream;base64,AAAA'}]}))
+  const token = await tokenOf(north)
+  const view = await vendorRun(dana, vreq('open', token))
+  const followup = view.messages.find(x => x.kind === 'followup')
+  assert.equal(followup.files[0].name, 'Cohorts.xlsx')
+  assert.equal((await vendorRun(dana, vreq('file.get', token, {id: followup.files[0].id}))).name, 'Cohorts.xlsx')
+  await vendorRun(dana, vreq('reply', token, {followup: f.id, text: 'Two overflow beds are available.'}))
+  await assert.rejects(vendorRun(dana, vreq('reply', token, {followup: f.id, text: 'again'})), {status: 409})
+  const reply = (await outbox()).find(m => m.template === 'teamFollowUpReply')
+  assert.equal(reply.recipient, owner.email); assert.equal(reply.context.answer, 'Two overflow beds are available.')
+  assert.equal((await outbox()).filter(m => m.template === 'vendorFollowUp').length, 2)
+})
+
+test('assessment, award and opt-in outcome notices', async () => {
+  await assert.rejects(run(owner, req('rating.save', {project, vendor: aster, criterion: 'c1', rating: 'Strong'})), {status: 409})
+  await assert.rejects(run(owner, req('rating.save', {project, vendor: north, criterion: 'c9', rating: 'Strong'})), /Unknown criterion/)
+  await run(owner, req('rating.save', {project, vendor: north, criterion: 'c1', rating: 'Strong', comment: 'Clear plan.'}))
+  await run(owner, req('rating.save', {project, vendor: north, criterion: 'overall', rating: 'Viable'}))
+  await run(owner, req('award.save', {project, vendor: north, rationale: 'Best unit.', approver: 'Steering committee'}))
+  let read = await run(owner, req('project.read', {project}))
+  assert.equal(read.award.vendor_id, north); assert.equal(read.project.status, 'Awarded')
+  assert.equal(read.vendors.find(v => v.id === north).segment, 'Selected'); assert.equal(read.vendors.find(v => v.id === north).notice, null)
+  assert.equal((await outbox()).filter(m => m.template === 'vendorAward').length, 0)
+  await run(owner, req('award.notice', {project, vendor: north, message: ''}))
+  await assert.rejects(run(owner, req('award.notice', {project, vendor: north})), {status: 409})
+  await run(owner, req('vendor.segment', {project, vendor: aster, segment: 'Not selected', notice: {message: 'Thank you for your time.'}}))
+  read = await run(owner, req('project.read', {project}))
+  assert.equal(read.vendors.find(v => v.id === aster).notice.kind, 'nonSelection')
+  const mail = await outbox()
+  assert.equal(mail.filter(m => m.template === 'vendorAward').length, 2)
+  assert.equal(mail.filter(m => m.template === 'vendorNonSelection')[0].recipient, mira.email)
+  assert.equal(read.ratings.length, 2)
+})
+
+test('delivery renders branded emails, honours preferences and drops stale links', async () => {
+  await run(owner, req('settings.save', {orgName: 'Example Bio'}))
+  await run(owner, req('preferences.save', {followup: false}))
+  // A link-bearing email queued before a resend is dropped: its token is no longer current.
+  await pg.query("INSERT INTO outsource.mail(id,workspace_id,template,recipient,context,dedupe,project_id,vendor_id,token) VALUES($1,$2,'vendorReminder','old@aster.example','{}','stale',$3,$4,'stale-token')", [randomUUID(), w, project, aster])
+  const sent = await deliver()
+  assert.ok(sent.length > 10)
+  assert.ok(!sent.some(m => m.to === 'old@aster.example'))
+  assert.ok(!sent.some(m => /answered your follow-up/.test(m.subject)))
+  const invite = sent.find(m => /invites Northbridge/.test(m.subject))
+  assert.equal(invite.from, '"Alex Example via TrialAgents" <outsource@trialagents.com>')
+  assert.equal(invite.replyTo, 'Alex Example <alex@example.com>')
+  assert.match(invite.html, /Please respond\./); assert.match(invite.text, /Open the request: https:\/\/outsource\.trialagents\.com\/r\//)
+  const team = sent.find(m => /responded to Proposal request/.test(m.subject))
+  assert.equal(team.replyTo, ''); assert.equal(team.to, owner.email)
+  const rows = (await pg.query('SELECT count(*)::int AS n FROM outsource.mail WHERE sent_at IS NOT NULL AND context<>$1', ['{}'])).rows[0].n
+  assert.equal(rows, 0)
+  const logged = await run(owner, req('logs', {search: 'email.sent'}))
+  assert.ok(logged.entries.length >= 10)
+  // Scheduled reminders wait for their time.
+  assert.ok((await outbox()).some(m => !m.sent_at && m.template === 'vendorReminder'))
+  const later = await pg.query("UPDATE outsource.mail SET due_at=now() WHERE sent_at IS NULL RETURNING template")
+  assert.ok(later.rows.length >= 2)
+  const due = await deliver()
+  assert.ok(due.some(m => /^Reminder: Proposal request closes/.test(m.subject) && m.to === mira.email))
+  assert.ok(due.some(m => /closes .* for Aster/.test(m.subject)))
+})
+
+test('deactivation closes the link; failed sends retry with backoff', async () => {
+  await assert.rejects(run(owner, req('recipient.deactivate', {project, vendor: north})), {status: 409})
+  await run(owner, req('recipient.deactivate', {project, vendor: aster, message: 'We have closed this round.'}))
+  await assert.rejects(vendorRun(mira, vreq('open', await tokenOf(aster))), {status: 410})
+  let calls = 0
+  await deliverMail(db, async () => { calls++; throw new Error('provider down') })
+  assert.equal(calls, 1)
+  const [row] = (await pg.query("SELECT attempts,due_at>now() AS later FROM outsource.mail WHERE template='vendorDeactivated'")).rows
+  assert.equal(row.attempts, 1); assert.equal(row.later, true)
+})
+
+test('roles, Business-only team, idempotent writes and rollback', async () => {
+  await assert.rejects(run(owner, req('team.invite', {email: editor.email, role: 'editor'})), {status: 402})
+  await pay('business')
+  for (const [u, role] of [[editor, 'editor'], [reader, 'reader']]) {
+    await run(owner, req('team.invite', {email: u.email, role}))
+    let token; await deliverMail(db, async m => { token = m.html.match(/invite=([\w-]+)/)?.[1] ?? token })
+    await assert.rejects(run(owner, req('team.accept', {token})), {status: 403})
+    assert.equal((await run(u, req('team.accept', {token}))).workspace, w)
+  }
+  await assert.rejects(run(reader, req('vendor.comment', {project, vendor: north, text: 'Hi'})), {status: 403})
+  await run(reader, req('preferences.save', {weekly: true}))
+  assert.equal((await run(reader, req('project.read', {project}))).vendors.length, 2)
+  await assert.rejects(run(editor, req('settings.save', {orgName: 'X'})), {status: 403})
+  const comment = req('vendor.comment', {project, vendor: north, text: 'Confirm MAD overlap.'})
+  const a = await run(editor, comment), b = await run(editor, comment)
+  assert.deepEqual(a, b)
+  assert.equal((await run(editor, req('project.read', {project}))).vendors.find(v => v.id === north).comments.length, 1)
+  await assert.rejects(run(editor, {...comment, input: {...comment.input, text: 'other'}}), {status: 409})
+  const before = (await run(owner, req('logs'))).entries.length
+  await assert.rejects(run(editor, req('vendor.log', {project, vendor: north, kind: 'Meeting', text: 'Visit', date: '2026-02-30'})), {status: 400})
+  assert.equal((await run(owner, req('logs'))).entries.length, before)
+  // Project owner changes email the new owner.
+  const p = await run(owner, req('project.read', {project}))
+  await run(owner, req('project.save', {project, name: p.project.name, description: '', status: 'Awarded', owner: editor.id, scope}, {revision: p.project.revision}))
+  assert.equal((await outbox()).filter(m => m.template === 'teamOwner')[0].recipient, editor.email)
+  await assert.rejects(run(owner, req('project.save', {project, name: 'x', status: 'Awarded', owner: reader.id}, {revision: p.project.revision + 1})), /editor/)
+})
+
+test('billing webhook sets the plan from the subscription price, and expiry removes team access', async () => {
+  await pg.query("UPDATE outsource.workspace SET stripe_mode='test',customer='cus_1',plan=NULL,paid_until=NULL WHERE id=$1", [w])
+  let status = 'active', price = 'price_business'
+  const stripe = stripeBilling({stripeMode: () => 'test', priceId: (mode, plan) => 'price_' + plan,
+    stripeRequest: async () => Response.json({data: [{id: 'sub_1', status, metadata: {outsource_workspace: w}, items: {data: [{price: {id: price}, quantity: 1, current_period_end: Math.floor(Date.now() / 1000) + 3600}]}}]})})
+  const event = id => ({id, type: 'customer.subscription.updated', livemode: false, data: {object: {customer: 'cus_1', metadata: {outsource_workspace: w}}}})
+  await stripe.webhook(db, event('evt_1'))
+  assert.equal((await run(owner, req('bootstrap'))).plan, 'business'); assert.equal((await run(editor, req('bootstrap'))).role, 'editor')
+  price = 'price_premium'; await stripe.webhook(db, event('evt_2')); await stripe.webhook(db, event('evt_2'))
+  assert.equal((await run(owner, req('bootstrap'))).plan, 'premium')
+  await assert.rejects(run(editor, req('bootstrap')), {status: 403})
+  status = 'canceled'; await stripe.webhook(db, event('evt_3'))
+  assert.equal((await run(owner, req('bootstrap'))).plan, 'free')
+  await assert.rejects(run(owner, req('recipient.remind', {project, vendor: north})), {status: 402})
+})

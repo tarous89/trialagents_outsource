@@ -7,7 +7,7 @@ const dataUri = async p => 'data:image/png;base64,' + (await readFile(here(p))).
 const mark = svg => svg.replace('<svg role="img"', '<svg class="assistant-mark" aria-hidden="true" fill="currentColor" width="18" height="18"')
 const [shell, intel, account, ours, header, data, emails, app, white, black, chatgpt, claude, personal, support] = await Promise.all([
   read('vendor/pipeline-shell.css'), read('vendor/intel-workspace.css'), read('vendor/account-settings.css'), read('src/outsourcing.css'), read('vendor/pipeline-header.html'),
-  read('src/data.js'), read('src/emails.js'), read('src/app.js'), dataUri('assets/trialagents-mark-white.png'), dataUri('assets/trialagents-mark-black.png'),
+  read('src/data.js'), read('../app/shared/emails.js'), read('src/app.js'), dataUri('assets/trialagents-mark-white.png'), dataUri('assets/trialagents-mark-black.png'),
   read('assets/chatgpt.svg'), read('assets/claude.svg'), read('vendor/account-personal.html'), read('vendor/account-support.html')])
 const headerHtml = header.replace('/trialagents-mark-white.png', white).replace('TrialAgents Pipeline', 'TrialAgents Outsource').replace('Open Pipeline in an assistant', 'Open Outsource in an assistant')
 const marks = 'window.OUTSOURCE_MARKS=' + JSON.stringify({ChatGPT: mark(chatgpt), Claude: mark(claude)}) + ';window.OUTSOURCE_ACCOUNT=' + JSON.stringify({Personal: personal, Support: support}) + ';'
