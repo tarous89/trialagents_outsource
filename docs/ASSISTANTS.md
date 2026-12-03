@@ -1,6 +1,6 @@
 # Outsource in Claude and ChatGPT: plugin scope
 
-Status: scoping, 3 Dec 2026. Claude first; ChatGPT shares the server and follows.
+Status: scoped and agreed, 3 Dec 2026. Claude end to end first; ChatGPT then reuses the same server.
 
 ## What the user gets
 
@@ -38,8 +38,18 @@ Pipeline shows Claude read tools plus two combined write tools, so the user appr
 | `prepare_outsource_view`, `read_outsource_view`, `list_outsource_views` | Custom views |
 | `edit_outsource_project` | Every project write: create a project, draft the scope, add/update/segment/remove vendors, record qualification checks with sources, notes and logs, draft and edit requests, draft ratings, answer settings |
 | `change_outsource_views` | Create, revise or retry a custom view, then show it |
-| `send_outsource_email` | Anything that emails a vendor: send a request, remind, resend, answer a question, send a follow-up, award and non-selection notices (question 1) |
+| `send_outsource_email` | Anything that emails a vendor: send a request, remind, resend, answer a question, send a follow-up, award and non-selection notices. Claude sends; the user approves each call |
+| `prepare_outsource_email` | Opens the same email in the panel's send drawer with Claude's draft filled in, for the user to edit and send there |
 | `outsource_workspace_request` | App-only: the panel's own reads and writes |
+
+### Editing vendor emails
+
+Every vendor email has editable text (the invitation message, reminder, resend note, answer, follow-up, award or non-selection notice) above the fixed parts the app adds (the vendor's link, the request summary, the sign-off). Claude writes that text and shows it before sending. The user can edit it in two ways:
+
+- **In the chat:** Claude shows the recipients and the full message; the user asks for changes; Claude sends the final version through `send_outsource_email`, which Claude asks the user to approve, showing the same text.
+- **In the panel:** `prepare_outsource_email` opens the send drawer with Claude's draft. The user edits it there and clicks Send, or tells Claude to send what is in the drawer (Claude reads it with `read_current_outsource_screen`).
+
+The email preview shows the vendor's view, as on the web.
 
 Every write carries the expected revision and a request UUID, as the web app does; retries never duplicate. Assistant drafts keep the assistant's name (vendors show *Suggested by Claude*, ratings *Drafted by Claude*) until a person accepts or edits them.
 
@@ -47,7 +57,7 @@ Every write carries the expected revision and a request UUID, as the web app doe
 
 Pipeline's guardrails, kept: `prepare_…_view` first, which returns the data bindings, the theme and the save procedure; three renderers: **live** (a saved query, always current), **static** (as-of HTML/SVG snapshot with its date) and **interactive** (HTML with labelled inputs whose state is saved); 200 KB cap; sanitised markup (no scripts, iframes, forms posting out); a content hash verified after saving; version check on revise; retry under the same request ID; an audit entry. Theme: the Outsource tokens (Inter, its colours and spacing) so a view looks like the other tabs.
 
-Outsource additions: a view belongs to a project (question 3); it can read only that project's records; vendor-facing data (what vendors see) is never mixed with internal ratings in a view shared outside the team. Suggested starting views: CDA tracker, bid-defence scorecard, price comparison, response completeness, timeline to award.
+Outsource additions: a view belongs to a project and lives where the prototype already puts it, in **Assessment › Custom views** (the Table / Custom views toggle); it can read only that project's records; vendor-facing data (what vendors see) is never mixed with internal ratings in a view shared outside the team. Suggested starting views: CDA tracker, bid-defence scorecard, price comparison, response completeness, timeline to award.
 
 ## Building the vendor list
 
