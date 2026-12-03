@@ -1,6 +1,6 @@
 # TrialAgents Outsource — emails and notifications
 
-Status: designed and previewed in the prototype, revision 9 (3 Dec 2026). The prototype sends no email. Production sends through the same outbox pattern as Pipeline (below).
+Status: designed and previewed in the prototype, revision 10 (3 Dec 2026). The prototype sends no email. Production sends through the same outbox pattern as Pipeline (below).
 
 ## Sender
 
@@ -39,8 +39,7 @@ Sent only when someone acts. The user sees and can edit the message before anyth
 | `vendorResend` | *Resend* after a decline, expiry or deactivation | The request's contacts | Open the request |
 | `vendorDeactivated` | *Deactivate* | The request's contacts | None; the link stops working |
 | `vendorAnswer` | An answer to a vendor's question | The vendor who asked | Open the request |
-| `vendorClarification` | An answer shared with every vendor on the request; the asker is not named | Every other vendor on the request | Open the request |
-| `vendorFollowUp` | A follow-up after submission, to one vendor or to all who responded | The vendor(s) | Reply in TrialAgents |
+| `vendorFollowUp` | A follow-up after submission | That vendor | Reply in TrialAgents |
 | `vendorReceipt` | A vendor submits | The person who submitted | View your response |
 | `vendorAward` | Opt-in: ticked in *Record award*, sent later with *Send notice* on Overview, or ticked when moving a vendor to Selected | The selected vendor | None |
 | `vendorNonSelection` | Opt-in, as above, or ticked when moving a vendor to Not selected | Each vendor you tick | None |
@@ -68,7 +67,7 @@ Based on how sourcing tools handle supplier email (SAP Ariba, Workday Strategic 
 - **The first send of a request**: the send panel is a review step. It lists the vendors and contacts, the open-until date and the message, and the button names the count ("Send to 3 vendors").
 - **Outcome notices**: optional, chosen per vendor, off by default.
 - **Automatic emails** (scheduled reminders, receipts, team notifications): no confirmation; set in Settings.
-- **One message to several vendors** (a follow-up sent to everyone who responded, or an answer shared with every other vendor on the request): the composer button names the count ("Send follow-up to 4 vendors"), then a confirmation lists every vendor and contact, what each receives (answer, or clarification without the asker's name), with a preview of each email. Sending to one vendor has no extra step.
+- **Answers and follow-ups go to one vendor at a time.** There is no send-to-all: each is written and sent from that vendor's response page, so no message reaches several vendors at once.
 - **Changing a sent request**: not allowed. If amendments are added later, every vendor holding the request must be told, with a review step before it goes out.
 
 ## Delivery (production)
