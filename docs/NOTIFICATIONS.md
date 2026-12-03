@@ -1,6 +1,6 @@
 # TrialAgents Outsource — emails and notifications
 
-Status: designed and previewed in the prototype, revision 7 (2 Dec 2026). The prototype sends no email. Production sends through the same outbox pattern as Pipeline (below).
+Status: designed and previewed in the prototype, revision 8 (3 Dec 2026). The prototype sends no email. Production sends through the same outbox pattern as Pipeline (below).
 
 ## Sender
 
@@ -30,7 +30,7 @@ Messages the user edits in the app (invitation, reminder, resend, deactivation, 
 
 ## Emails to vendors
 
-Sent only when someone acts. The user sees and can edit the message before anything is sent. These cannot be switched off.
+Sent only when someone acts. The user sees and can edit the message before anything is sent. These cannot be switched off. Outcome notices (award and non-selection) are opt-in: nothing is emailed unless the user ticks it.
 
 | Template | Sent when | To | Button |
 | --- | --- | --- | --- |
@@ -42,8 +42,8 @@ Sent only when someone acts. The user sees and can edit the message before anyth
 | `vendorClarification` | An answer shared with every vendor on the request; the asker is not named | Every other vendor on the request | Open the request |
 | `vendorFollowUp` | A follow-up after submission, to one vendor or to all who responded | The vendor(s) | Reply in TrialAgents |
 | `vendorReceipt` | A vendor submits | The person who submitted | View your response |
-| `vendorAward` | *Record award*, for the notices left ticked | The selected vendor | None |
-| `vendorNonSelection` | *Record award*, for the notices left ticked | Each other vendor that responded | None |
+| `vendorAward` | Opt-in: ticked in *Record award*, sent later with *Send notice* on Overview, or ticked when moving a vendor to Selected | The selected vendor | None |
+| `vendorNonSelection` | Opt-in, as above, or ticked when moving a vendor to Not selected | Each vendor you tick | None |
 
 ## Emails to the team
 
@@ -59,6 +59,17 @@ Sent only when someone acts. The user sees and can edit the message before anyth
 | `teamWeekly` | Mondays: responses to assess, open questions, requests closing that week | Each member, for the projects they own | Weekly summary (off by default) |
 
 Preferences are per member, in Settings › Notifications. Each row there has a preview built from the open project.
+
+## Confirming before sending
+
+Based on how sourcing tools handle supplier email (SAP Ariba, Workday Strategic Sourcing, Coupa, Jaggaer, Bonfire):
+
+- **One message to one vendor** (answer, follow-up, reminder, resend, deactivation): the composer is the confirmation. It shows the recipients, the sender line and a preview; *Send* sends. No extra "Are you sure?" step.
+- **The first send of a request**: the send panel is a review step. It lists the vendors and contacts, the open-until date and the message, and the button names the count ("Send to 3 vendors").
+- **Outcome notices**: optional, chosen per vendor, off by default.
+- **Automatic emails** (scheduled reminders, receipts, team notifications): no confirmation; set in Settings.
+- **Fan-out to several vendors from a one-to-one composer** (a follow-up sent to everyone who responded, or an answer shared with every vendor): planned, not yet built. The button names the count and a short step lists who receives it before sending.
+- **Changing a sent request**: not allowed. If amendments are added later, every vendor holding the request must be told, with a review step before it goes out.
 
 ## Delivery (production)
 

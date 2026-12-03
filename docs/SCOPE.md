@@ -1,6 +1,6 @@
 # TrialAgents Outsource — scope and interface decisions
 
-Status: interface prototype for review, revision 7 (2 Dec 2026).
+Status: interface prototype for review, revision 8 (3 Dec 2026).
 
 ## Structure
 
@@ -10,7 +10,7 @@ Status: interface prototype for review, revision 7 (2 Dec 2026).
 | --- | --- |
 | Project | One vendor selection decision. Only a new project starts from a template; templates are not offered again afterwards. |
 | Scope (one per project) | Work summary and geography. Timeline milestones, each with a date. Deliverables, each Required or Optional. Vendor qualifications, each Required or Preferred, checked before a request to decide the shortlist. Owner and contact, picked from the team or typed in. **Internal only:** assumptions, assessment criteria, and notes saved with name and date. |
-| Vendor | Contacts. A **segment** set by you or an assistant: Longlist, Shortlist, Finalist, On hold, Selected, Not selected. A segment describes where the vendor stands; it is not an event and never appears as an update. Request, response and assessment status are computed from records. Clicking a vendor name, anywhere, opens the vendor panel: progress, qualifications, contacts, comments and a communication log built from sent and received items, plus entries you add, such as scheduled meetings. |
+| Vendor | Contacts. A **segment** set by you or an assistant: Longlist, Shortlist, Finalist, On hold, Selected, Not selected. A segment describes where the vendor stands; it is not an event and never appears as an update. Moving a vendor to Selected or Not selected asks first, and offers an email to the vendor that is off until you tick it. Request, response and assessment status are computed from records. Clicking a vendor name, anywhere, opens the vendor panel: progress, qualifications, contacts, comments and a communication log built from sent and received items, plus entries you add, such as scheduled meetings. |
 | Request | Overview (built automatically from Scope and the contact), optional instructions, then sections of typed questions ([schema](REQUEST_SCHEMA.md)). A project can have several requests for different vendors, but **each vendor receives one request per project**. Requests stay open a set number of weeks after sending. **A sent request is not edited**; further questions go through follow-ups. |
 | Response | One vendor's answers and files, submitted once. The vendor can add a comment and attach files to any answer. Vendor questions are asked before submitting and answered by you; you can share an answer with every vendor without the asker's name. **Follow-ups** go to the whole response after submitting, with files on both sides. |
 | Assessment | A team member rates each criterion (Strong, Viable, Weak, Needs clarification) with a comment, and gives an **overall verdict** informed by the ratings and by how complete the response is (required questions answered). An assistant can draft ratings on request; drafts carry its name. There is no weighting and no blind review. |
@@ -80,7 +80,7 @@ Sending anything to a vendor needs a paid plan: requests, reminders, resends, de
 | Plan | Price | Includes |
 | --- | --- | --- |
 | Free | €0 | Projects, scope, vendor lists, draft requests and vendor preview |
-| Premium | €99 / month (placeholder, to confirm) | Everything in Free, plus sending, responses, assessment and custom views |
+| Premium | €99 / month | Everything in Free, plus sending, responses, assessment and custom views |
 | Business | €249 / month | Everything in Premium, plus unlimited team members and the team audit log |
 
 ## Open for discussion

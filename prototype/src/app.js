@@ -531,7 +531,7 @@ function assessmentTable(p) {
 }
 function awardPanel(p) {
   const a = p.award, done = a.onboarding.filter(x => x[1]).length;
-  return '<section class="panel award"><div class="pad"><div class="line"><h2>' + icon(I.award) + ' Awarded to ' + E(V(p, a.vendorId).name) + '</h2>' + tag('Selected', 'good') + '</div><dl class="grid3"><div><dt>Decided</dt><dd>' + dayY(a.date) + ' · ' + E(a.approver) + '</dd></div><div><dt>Response</dt><dd>Received ' + day(respById(p, a.responseId).submitted) + '</dd></div><div><dt>Notices</dt><dd>' + Object.entries(a.notices).map(([o, [k, d]]) => E(V(p, o).name) + ': ' + E(k) + (d ? ' sent ' + day(d) : ' ready to review')).join('<br>') + '</dd></div></dl><p style="margin-top:12px"><strong>Rationale.</strong> ' + E(a.rationale) + '</p></div><h2 style="border-top:1px solid #e1e6ec">Onboarding · ' + done + ' of ' + a.onboarding.length + ' done</h2><div class="pad checklist" style="padding-top:0">' + a.onboarding.map(([t, d, dt], i) => '<label><input type="checkbox" data-onboard="' + i + '"' + (d ? ' checked' : '') + '>' + E(t) + '<small>' + (dt ? day(dt) : '') + '</small></label>').join('') + '</div></section>';
+  return '<section class="panel award"><div class="pad"><div class="line"><h2>' + icon(I.award) + ' Awarded to ' + E(V(p, a.vendorId).name) + '</h2>' + tag('Selected', 'good') + '</div><dl class="grid3"><div><dt>Decided</dt><dd>' + dayY(a.date) + ' · ' + E(a.approver) + '</dd></div><div><dt>Response</dt><dd>Received ' + day(respById(p, a.responseId).submitted) + '</dd></div><div><dt>Notices</dt><dd>' + Object.entries(a.notices).map(([o, [k, d]]) => E(V(p, o).name) + ': ' + E(k) + (d ? ' sent ' + day(d) : ' not sent · <button type="button" class="text-link" data-send-notice="' + o + '">Send notice</button>')).join('<br>') + '</dd></div></dl><p style="margin-top:12px"><strong>Rationale.</strong> ' + E(a.rationale) + '</p></div><h2 style="border-top:1px solid #e1e6ec">Onboarding · ' + done + ' of ' + a.onboarding.length + ' done</h2><div class="pad checklist" style="padding-top:0">' + a.onboarding.map(([t, d, dt], i) => '<label><input type="checkbox" data-onboard="' + i + '"' + (d ? ' checked' : '') + '>' + E(t) + '<small>' + (dt ? day(dt) : '') + '</small></label>').join('') + '</div></section>';
 }
 function renderViews(p) {
   if (S.viewId) {
@@ -696,6 +696,19 @@ function messageDrawer(kind, rid, vid) {
     '<h3 class="sub-h">To</h3>' + v.contacts.map(c => '<label class="send-contact" style="margin-left:0"><input type="checkbox"' + (rec.to.includes(c.id) ? ' checked' : '') + '> ' + E(c.name) + ' <small>' + E(c.email) + '</small></label>').join('') +
     '<label class="field">Message<textarea rows="9" id="msg-body">' + E(t[2]) + '</textarea></label>' + emailPreviewLink({remind: 'vendorReminder', deactivate: 'vendorDeactivated', resend: 'vendorResend'}[kind], ' data-email-vendor="' + vid + '" data-email-request="' + rid + '"') + '<p class="muted mail-from">From ' + E(MAIL().senderName(D.sponsor, D.user.name)) + ' &lt;' + MAIL().ADDRESS + '&gt; · replies go to you</p>', '<button type="button" class="primary" data-send-message="' + kind + '|' + rid + '|' + vid + '">' + t[3] + '</button>');
 }
+// Selected / Not selected from Vendors or the vendor panel. The email is off until the user ticks it.
+function outcomeDrawer(vid, seg, noticeOnly) {
+  const p = P(), v = V(p, vid), x = recipientOf(p, vid), first = contact(p, x.rec.to[0]).name.split(' ')[0], sel = seg === 'Selected';
+  const sign = '\n\nKind regards,\n' + D.user.name + '\n' + org();
+  const text = sel ? 'Dear ' + first + ',\n\nWe are pleased to tell you that ' + org() + ' has selected ' + v.name + ' for ' + p.name + '. We will contact you shortly about the contract and kick-off.' + sign
+    : 'Dear ' + first + ',\n\nThank you for responding to our ' + x.r.title + '. After careful review, we have decided not to continue with ' + v.name + ' for ' + p.name + '. We appreciate the time your team put into the response.' + sign;
+  const label = noticeOnly ? 'Send ' + (sel ? 'award' : 'non-selection') + ' notice' : 'Mark as ' + seg;
+  drawer(E(label) + ' · ' + E(v.name), (noticeOnly ? '<input type="checkbox" data-outcome-email checked hidden>' : '<p style="font-size:14px">' + E(v.name) + ' moves to ' + segDot(seg) + ' ' + E(seg) + '. ' + (sel ? 'This does not record an award; use <em>Record award</em> on Assessment for the decision and its approver.' : 'Its response stays available to you.') + '</p>' +
+    '<label class="toggle outcome-opt"><input type="checkbox" data-outcome-email> Email ' + E(v.name) + ' that it has ' + (sel ? 'been selected' : 'not been selected') + '</label>') +
+    '<div data-outcome-part' + (noticeOnly ? '' : ' hidden') + '><h3 class="sub-h">To</h3>' + v.contacts.map(c => '<label class="send-contact" style="margin-left:0"><input type="checkbox"' + (x.rec.to.includes(c.id) ? ' checked' : '') + '> ' + E(c.name) + ' <small>' + E(c.email) + '</small></label>').join('') +
+    '<label class="field">Message<textarea rows="10" id="msg-body">' + E(text) + '</textarea></label>' + emailPreviewLink(sel ? 'vendorAward' : 'vendorNonSelection', ' data-email-vendor="' + vid + '"') + '<p class="muted mail-from">From ' + E(MAIL().senderName(D.sponsor, D.user.name)) + ' &lt;' + MAIL().ADDRESS + '&gt; · replies go to you</p></div>',
+    '<button type="button" class="primary" data-confirm-outcome="' + vid + '|' + seg + (noticeOnly ? '|notice' : '') + '" data-label="' + label + '">' + label + '</button>');
+}
 function planGate(what) {
   drawer('Sending needs a paid plan', '<p style="font-size:14px">' + what + ' Projects, scope, vendor lists and draft requests stay free; you can also preview any request as a vendor.</p><div class="plan-grid compact">' + D.plans.slice(1).map(planCard).join('') + '</div>', '<button type="button" data-settings-go="Billing">See plans in Billing</button>');
 }
@@ -731,8 +744,8 @@ function updateSend() {
 }
 function awardDrawer() {
   const p = P(), subs = submitted(p);
-  const notice = p.requests.flatMap(r => r.recipients).map(rec => { const v = V(p, rec.vendorId), c = contact(p, rec.to[0]); return '<tr><td><input type="checkbox" checked></td><td><span class="item-name">' + E(v.name) + '</span><small class="row-sub">' + E(c.email) + '</small></td><td data-notice="' + v.id + '">' + (v.id === subs[0].vendorId ? tag('Award', 'good') : tag('Non-selection')) + ' ' + emailPreviewLink(v.id === subs[0].vendorId ? 'vendorAward' : 'vendorNonSelection', ' data-email-vendor="' + v.id + '"', 'Preview') + '</td></tr>'; });
-  drawer('Record award', '<label class="field">Vendor<select data-award-vendor>' + subs.map(s => '<option value="' + s.id + '">' + E(V(p, s.vendorId).name) + ' · overall ' + (verdictOf(p, s)?.[0] || 'not decided') + '</option>').join('') + '</select></label><label class="field">Rationale<textarea id="award-why">' + E(verdictOf(p, subs[0])?.[1] || '') + '</textarea></label><div class="grid"><label class="field">Approver' + ownerInput('id="award-approver"', 'Head of Clinical Operations') + '</label><label class="field">Decision date<input type="date" value="' + D.today + '"></label></div><details open><summary>Notices to review</summary><p style="font-size:14px">Drafted for review and sent only when you confirm.</p><div class="panel" style="margin:0">' + table(['', 'Vendor', 'Notice'], notice, 'recipient-table') + '</div></details>', '<button type="button" class="primary" data-confirm-award>Record award</button>');
+  const notice = p.requests.flatMap(r => r.recipients).map(rec => { const v = V(p, rec.vendorId), c = contact(p, rec.to[0]); return '<tr><td><input type="checkbox" data-notice-send="' + v.id + '" aria-label="Email ' + E(v.name) + '"></td><td><span class="item-name">' + E(v.name) + '</span><small class="row-sub">' + E(c.email) + '</small></td><td data-notice="' + v.id + '">' + (v.id === subs[0].vendorId ? tag('Award', 'good') : tag('Non-selection')) + ' ' + emailPreviewLink(v.id === subs[0].vendorId ? 'vendorAward' : 'vendorNonSelection', ' data-email-vendor="' + v.id + '"', 'Preview') + '</td></tr>'; });
+  drawer('Record award', '<label class="field">Vendor<select data-award-vendor>' + subs.map(s => '<option value="' + s.id + '">' + E(V(p, s.vendorId).name) + ' · overall ' + (verdictOf(p, s)?.[0] || 'not decided') + '</option>').join('') + '</select></label><label class="field">Rationale<textarea id="award-why">' + E(verdictOf(p, subs[0])?.[1] || '') + '</textarea></label><div class="grid"><label class="field">Approver' + ownerInput('id="award-approver"', 'Head of Clinical Operations') + '</label><label class="field">Decision date<input type="date" value="' + D.today + '"></label></div><details open><summary>Notify vendors</summary><p style="font-size:14px">Optional. Tick the vendors to email; preview each notice first. Nothing is emailed unless you tick it, and you can send notices later from the project overview.</p><div class="panel" style="margin:0">' + table(['Email', 'Vendor', 'Notice'], notice, 'recipient-table') + '</div></details>', '<button type="button" class="primary" data-confirm-award>Record award</button>');
 }
 const LEVELS = {del: ['Required', 'Optional'], qual: ['Required', 'Preferred']};
 const rowInput = (kind, text, level) => '<div class="row-input k-' + kind + '"><input value="' + E(text) + '" aria-label="Text">' + (LEVELS[kind] ? '<select aria-label="Level">' + LEVELS[kind].map(l => '<option' + (l === level ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' : kind === 'mile' ? '<input type="date" value="' + E(level || '') + '" aria-label="Date">' : '') + '<button type="button" data-row-remove aria-label="Remove">✕</button></div>';
@@ -774,7 +787,7 @@ document.addEventListener('click', e => {
   const d = t.dataset, p = P();
   if (t.tagName === 'A') e.preventDefault();
   // Anything that emails a vendor needs Premium or Business.
-  const gate = {sendVendor: 'Requests are sent', send: 'Requests are sent', message: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', followup: 'Follow-ups are sent', answer: 'Answers to vendor questions are sent', confirmSend: 'Requests are sent'};
+  const gate = {sendVendor: 'Requests are sent', send: 'Requests are sent', message: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', followup: 'Follow-ups are sent', answer: 'Answers to vendor questions are sent', confirmSend: 'Requests are sent', sendNotice: 'Award and outcome notices are sent'};
   const gated = Object.keys(gate).find(k => d[k] != null);
   if (gated && !canSend()) return planGate(gate[gated] + ' from Premium or Business.');
   if (d.file) { notify(d.file === 'all' ? 'Prototype: all files would download as a ZIP' : 'Prototype: ' + d.file + ' would download'); return; }
@@ -858,7 +871,16 @@ document.addEventListener('click', e => {
   if (d.followup) { const text = $('#new-followup').value.trim(); if (!text) return notify('Write a follow-up first'); const all = $('#followup-all')?.checked, g = all ? 'g' + Date.now() : undefined; const own = respOf(p, d.followup), targets = all ? submitted(p, own.requestId) : [own]; targets.forEach(s => s.followups.push({id: 'f' + Date.now() + s.id, group: g, q: text, by: D.user.name, date: D.today, files: []})); notify('Follow-up sent to ' + plural(targets.length, 'vendor')); return render(); }
   if (d.atab) return go({atab: d.atab, viewId: null});
   if (d.award != null) return awardDrawer();
-  if (d.confirmAward != null) { const s = respById(p, $('[data-award-vendor]').value); p.award = {vendorId: s.vendorId, responseId: s.id, rationale: $('#award-why').value, approver: $('#award-approver').value, date: D.today, notices: Object.fromEntries(p.requests.flatMap(r => r.recipients).map(x => [x.vendorId, [x.vendorId === s.vendorId ? 'Award' : 'Non-selection', '']])), onboarding: [['Award and non-selection notices sent', false, ''], ['Contract and work order executed', false, ''], ['Quality agreement signed', false, ''], ['Kick-off meeting', false, ''], ['Vendor set up in finance system', false, ''], ['Hand off to the study team in TrialAgents Pipeline', false, '']]}; p.status = 'Awarded'; p.vendors.forEach(v => { if (v.id === s.vendorId) v.segment = 'Selected'; else if (respOf(p, v.id)?.submitted) v.segment = 'Not selected'; }); closeDrawer(); notify('Award recorded'); return render(); }
+  if (d.sendNotice) return outcomeDrawer(d.sendNotice, p.award.notices[d.sendNotice][0] === 'Award' ? 'Selected' : 'Not selected', true);
+  if (d.confirmOutcome) {
+    const [vid, seg, only] = d.confirmOutcome.split('|'), v = V(p, vid), mail = $('[data-outcome-email]').checked;
+    if (mail && !canSend()) return planGate('Award and outcome notices are sent from Premium or Business. You can still change the segment without emailing.');
+    if (only) { p.award.notices[vid][1] = D.today; closeDrawer(); notify((seg === 'Selected' ? 'Award' : 'Non-selection') + ' notice sent to ' + v.name); return render(); }
+    v.segment = seg;
+    if (mail) (v.log = v.log || []).push({date: D.today, kind: 'Sent', text: (seg === 'Selected' ? 'Selection' : 'Non-selection') + ' notice emailed', by: D.user.name});
+    closeDrawer(); notify(v.name + ' marked ' + seg + (mail ? '; email sent' : '; no email sent')); return render();
+  }
+  if (d.confirmAward != null) { const s = respById(p, $('[data-award-vendor]').value); p.award = {vendorId: s.vendorId, responseId: s.id, rationale: $('#award-why').value, approver: $('#award-approver').value, date: D.today, notices: Object.fromEntries(p.requests.flatMap(r => r.recipients).map(x => [x.vendorId, [x.vendorId === s.vendorId ? 'Award' : 'Non-selection', $('[data-notice-send="' + x.vendorId + '"]')?.checked ? D.today : '']])), onboarding: [['Award and non-selection notices sent', false, ''], ['Contract and work order executed', false, ''], ['Quality agreement signed', false, ''], ['Kick-off meeting', false, ''], ['Vendor set up in finance system', false, ''], ['Hand off to the study team in TrialAgents Pipeline', false, '']]}; p.status = 'Awarded'; p.vendors.forEach(v => { if (v.id === s.vendorId) v.segment = 'Selected'; else if (respOf(p, v.id)?.submitted) v.segment = 'Not selected'; }); closeDrawer(); notify('Award recorded'); return render(); }
   if (d.openView) return go({viewId: d.openView});
   if (d.viewBack != null) return go({viewId: null});
   if (d.addVendor != null) return addVendorDrawer();
@@ -875,7 +897,12 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset, p = S.surface === 'sponsor' ? P() : null;
   if (d.vf && t.tagName === 'SELECT') { S.vf[d.vf] = t.value; return render(); }
-  if (d.segment) { V(p, d.segment).segment = t.value; notify('Segment updated'); render(); if ($('#drawer').open) vendorDrawer(d.segment); return; }
+  if (d.segment) {
+    const v = V(p, d.segment), target = t.value;
+    if (['Selected', 'Not selected'].includes(target) && recipientOf(p, v.id)) { t.value = v.segment; return outcomeDrawer(v.id, target); }
+    v.segment = target; notify('Segment updated'); render(); if ($('#drawer').open) vendorDrawer(d.segment); return;
+  }
+  if (d.outcomeEmail != null) { const on = t.checked, b = $('[data-confirm-outcome]'); $$('[data-outcome-part]').forEach(x => { x.hidden = !on; }); b.textContent = b.dataset.label + (on ? ' and email' : ''); return; }
   if (d.fit) { const [o, q] = d.fit.split(':'), v = V(p, o); v.fit[q] = [t.value, D.user.name + ' · ' + day(D.today)]; if (p.scope.qualifications.every(x => fitOf(v, x) !== 'Unknown')) v.qualDone = v.qualDone || {by: D.user.name, date: D.today}; else delete v.qualDone; render(); return vendorDrawer(o); }
   if (d.af) { if (d.af === 'request') S.atRequest = t.value; else S.af[d.af] = t.value; return render(); }
   if (d.qAttach) { $('#qf-' + d.qAttach).innerHTML = fileChips([...t.files].map(f => ({name: f.name, size: Math.max(1, Math.round(f.size / 1024)) + ' KB'}))); return; }
@@ -890,7 +917,7 @@ document.addEventListener('change', e => {
   if (d.d && S.draft) { S.draft[d.d] = d.d === 'weeks' ? +t.value : t.value; return; }
   if (d.sendV || d.sendC) return updateSend();
   if (d.sendPick) { const btn = $('[data-confirm-send]'), r = R(p, d.sendPick), m = $('#send-msg'); btn.dataset.confirmSend = d.sendPick; $('[data-email-preview="vendorInvite"]').dataset.emailRequest = d.sendPick; m.value = m.value.replace(/our .+?\. It is open/, 'our ' + r.title + '. It is open'); return; }
-  if (d.awardVendor != null) { const s = respById(p, t.value); $('#award-why').value = verdictOf(p, s)?.[1] || ''; $$('[data-notice]').forEach(c => c.innerHTML = c.dataset.notice === s.vendorId ? tag('Award', 'good') : tag('Non-selection')); return; }
+  if (d.awardVendor != null) { const s = respById(p, t.value); $('#award-why').value = verdictOf(p, s)?.[1] || ''; $$('[data-notice]').forEach(c => { const win = c.dataset.notice === s.vendorId; c.innerHTML = (win ? tag('Award', 'good') : tag('Non-selection')) + ' ' + emailPreviewLink(win ? 'vendorAward' : 'vendorNonSelection', ' data-email-vendor="' + c.dataset.notice + '"', 'Preview'); }); return; }
 });
 document.addEventListener('input', e => { if (e.target.dataset.vf === 'q') { S.vf.q = e.target.value; const pos = e.target.selectionStart; render(); const i = $('[data-vf="q"]'); i.focus(); i.setSelectionRange(pos, pos); } });
 document.addEventListener('submit', e => {
