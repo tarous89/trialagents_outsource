@@ -4,6 +4,7 @@
 // never allows email). Every call runs through the same store as the web app, as the signed-in person, recorded with
 // the assistant as its source, so permissions, plan limits, retries and the audit log are the web app's.
 import {z} from 'zod'
+import {randomUUID} from 'node:crypto'
 import '../app/shared/views.js'
 import {chatgptOperations, fileParams} from './chatgpt-operations.mjs'
 
@@ -229,9 +230,22 @@ const chatgptToolList = chatgptTools()
 export const toolListFor = assistant => assistant === 'ChatGPT' ? chatgptToolList : toolList
 export const templateUriFor = assistant => assistant === 'ChatGPT' ? chatgptWidgetUri : claudeWidgetUri
 
+// An unexpected failure (status 500 or none) is logged with a short reference the user and model see, so the server log
+// shows what happened: the tool, the store operation, the error's class and code, and for database errors the
+// constraint, table and column. No arguments, records, user IDs or emails, and not the database's detail line, which
+// can quote row values.
+export function unexpected(e, {tool, op, assistant, log = console.error} = {}) {
+  const reference = randomUUID().slice(0, 8)
+  const fields = {reference, assistant, tool, op, error: e?.name ?? typeof e, code: e?.code, status: e?.status,
+    constraint: e?.constraint_name ?? e?.constraint, table: e?.table_name ?? e?.table, column: e?.column_name ?? e?.column,
+    message: String(e?.message ?? e).slice(0, 300), at: String(e?.stack ?? '').split('\n').slice(1, 4).map(l => l.trim()).join(' < ')}
+  try { log('Outsource tool failed ' + JSON.stringify(Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined && v !== '')))) } catch {}
+  return reference
+}
+
 // The panel runs the web app's own operations, except billing checkout (it opens on the website) and accepting invitations.
 const notFromPanel = new Set(['team.accept'])
-export async function invokeWorkspaceRequest(args, run) {
+export async function invokeWorkspaceRequest(args, run, {assistant, log} = {}) {
   const parsed = workspaceRequest.safeParse(args ?? {})
   if (!parsed.success) return {isError: true, content: [{type: 'text', text: 'Invalid workspace request.'}], structuredContent: {status: 400}}
   const {request} = parsed.data
@@ -241,7 +255,8 @@ export async function invokeWorkspaceRequest(args, run) {
     return {content: [{type: 'text', text: 'Outsource workspace data.'}], structuredContent: {result: result ?? {}}}
   } catch (e) {
     const status = e.status ?? 500
-    return {isError: true, content: [{type: 'text', text: status < 500 ? e.message : 'Outsource request failed'}], structuredContent: {status}}
+    const text = status < 500 ? e.message : 'Outsource request failed (reference ' + unexpected(e, {tool: workspaceRequestTool, op: request.op, assistant, log}) + ')'
+    return {isError: true, content: [{type: 'text', text}], structuredContent: {status}}
   }
 }
 
@@ -547,7 +562,7 @@ function resolve(name, args, assistant) {
 // context: this conversation's workspace_context (mcp/http.mjs). Without it (direct calls in tests) nothing is gated.
 // assistant: the host ('Claude' or 'ChatGPT'), for its tool names, provenance and texts. panelOk(workspace, instance):
 // whether a panel_instance was signed for this conversation (http.mjs). fetcher: downloads attachments (tests pass their own).
-export async function invoke(called, given, run, {context, assistant = 'Claude', panelOk, fetcher = fetch} = {}) {
+export async function invoke(called, given, run, {context, assistant = 'Claude', panelOk, fetcher = fetch, log} = {}) {
   const fail = (text, status) => ({isError: true, content: [{type: 'text', text}], structuredContent: {status}})
   const r = resolve(called, given, assistant)
   if (r.error) return fail(r.error, r.status)
@@ -560,9 +575,11 @@ export async function invoke(called, given, run, {context, assistant = 'Claude',
   if (context && needsContext.has(name) && workspace_context !== context) return fail(contextMissing, 409)
   if (panelOk && name === 'read_outsource' && a.what === 'screen' && !panelOk(a.workspace, a.panel_instance))
     return fail('This panel is not from this conversation. Use the panel_instance from the latest open_outsource result here.', 403)
+  let op // the store operation running when a call fails, for the log
+  const tracked = request => { op = request?.op; return run(request) }
   try {
     const files = file === undefined || file === null ? [] : [await fetchAttachment(file, fetcher)]
-    const {data, show} = await handlers[name](a, retrying(run), {assistant, files})
+    const {data, show} = await handlers[name](a, retrying(tracked), {assistant, files})
     const result = {...data}
     const showing = showsPanel.has(name) && show
     if (show) result.url = show.url
@@ -570,7 +587,7 @@ export async function invoke(called, given, run, {context, assistant = 'Claude',
     return describe({structuredContent: {result}, ...(showing ? {_meta: {outsource: show}} : {})})
   } catch (e) {
     const status = e.status ?? 500
-    const text = status < 500 ? e.message : 'Outsource could not complete the request. Try again; a retry with the same request_id is safe.'
+    const text = status < 500 ? e.message : 'Outsource could not complete the request (reference ' + unexpected(e, {tool: name, op, assistant, log}) + '). Try again; a retry with the same request_id is safe.'
     return fail(text, status)
   }
 }

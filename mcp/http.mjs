@@ -55,7 +55,7 @@ export function outsourceHttp({authorize, run, readWidget, audience = claudeReso
       const server = new Server({name: 'TrialAgents Outsource', version}, {capabilities: {tools: {}, resources: {}}, instructions})
       server.setRequestHandler('tools/list', async () => ({tools: await tools()}))
       server.setRequestHandler('tools/call', async ({params}) => {
-        if (params.name === workspaceRequestTool) return invokeWorkspaceRequest(params.arguments, r => run(user, r, assistant + ' workspace'))
+        if (params.name === workspaceRequestTool) return invokeWorkspaceRequest(params.arguments, r => run(user, r, assistant + ' workspace'), {assistant})
         // As in CTIS: workspace_context ties later calls to a workspace shown in this conversation. It is made from the
         // person and the host's conversation, never from the access token, which is refreshed mid-conversation.
         const session = params._meta?.['openai/session']

@@ -62,6 +62,8 @@ The ingress changes only when `integration/shared-mcp/` does. Copy `outsource_in
 6. As the sponsor, answer the question, rate, and record the award with a notice ticked. Settings › Logs lists each step and every email sent.
 7. Resend the request from Vendors. The old link stops working.
 
+When an assistant's tool or panel request fails unexpectedly, the user sees "Outsource could not complete the request (reference 1a2b3c4d)" or "Outsource request failed (reference …)". Search the Intel service's log for that reference: the line `Outsource tool failed {...}` gives the assistant, the tool, the store operation, the error's class and code, and for a database error its constraint, table and column. It holds no arguments, records, user IDs or emails, and not the database's detail line (a few database messages quote the malformed value they reject).
+
 ## Claude plugin
 
 The package is `plugins/claude/` (manifest, `.mcp.json` pointing at `https://mcp.trialagents.com/outsource/claude`, the `outsource` skill, README) with the marketplace at `.claude-plugin/marketplace.json`. Check it with `claude plugin validate plugins/claude` and `claude plugin validate .`.

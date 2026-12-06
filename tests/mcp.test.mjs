@@ -8,6 +8,7 @@ import {PGlite} from '@electric-sql/pglite'
 import {outsource} from '../app/server/store.mjs'
 import {index} from '../app/server/directory.mjs'
 import {outsourceHttp, protectedResource, claudeResource, chatgptResource, claudeDomain} from '../mcp/http.mjs'
+import {invoke, invokeWorkspaceRequest} from '../mcp/tools.mjs'
 import {chatgptOperations} from '../mcp/chatgpt-operations.mjs'
 
 const pg = new PGlite()
@@ -317,4 +318,30 @@ test('ChatGPT: operations run the shared handlers as the person, recorded as Cha
   const mineAudit = (await pg.query('SELECT source FROM outsource.audit WHERE workspace_id=$1', [workspace])).rows.map(a => a.source)
   assert.deepEqual([...new Set(mineAudit)].sort(), ['ChatGPT', 'ChatGPT workspace', 'system'])
   assert.ok(requests.every(q => q.source === 'ChatGPT' || q.source === 'ChatGPT workspace'))
+})
+
+test('an unexpected failure is logged with a reference the result names, without personal data or row values', async () => {
+  const lines = [], log = line => lines.push(line)
+  // A database error as postgres.js raises it, from the first store request (bootstrap).
+  const dbError = Object.assign(new Error('duplicate key value violates unique constraint "recipient_token_key"'), {name: 'PostgresError', code: '23505',
+    constraint_name: 'recipient_token_key', table_name: 'recipient', detail: 'Key (token)=(secret-token) already exists.'})
+  const ops = []
+  const run = async request => { ops.push(request.op); throw dbError }
+  const r = await invoke('open_outsource', {read: 'projects'}, run, {assistant: 'ChatGPT', log})
+  assert.equal(r.isError, true); assert.equal(r.structuredContent.status, 500)
+  const reference = /\(reference ([0-9a-f]{8})\)/.exec(r.content[0].text)?.[1]
+  assert.ok(reference, r.content[0].text)
+  assert.equal(lines.length, 1)
+  const logged = JSON.parse(lines[0].replace(/^Outsource tool failed /, ''))
+  assert.deepEqual({...logged, at: undefined, message: undefined}, {reference, assistant: 'ChatGPT', tool: 'open_outsource', op: 'bootstrap', error: 'PostgresError', code: '23505',
+    constraint: 'recipient_token_key', table: 'recipient', at: undefined, message: undefined})
+  assert.match(logged.message, /recipient_token_key/)
+  assert.doesNotMatch(lines[0], /secret-token|sam@example|u:claude/)
+  // Refusals (4xx) say what is wrong and are not logged.
+  const refused = await invoke('open_outsource', {}, async () => { throw Object.assign(new Error('Workspace access unavailable'), {status: 403}) }, {log})
+  assert.equal(refused.content[0].text, 'Workspace access unavailable'); assert.equal(lines.length, 1)
+  // The panel's requests too.
+  const panel = await invokeWorkspaceRequest({request: {op: 'project.read', workspace: randomUUID(), input: {}}}, run, {assistant: 'Claude', log})
+  assert.match(panel.content[0].text, /^Outsource request failed \(reference [0-9a-f]{8}\)$/)
+  assert.equal(JSON.parse(lines[1].replace(/^Outsource tool failed /, '')).op, 'project.read')
 })
