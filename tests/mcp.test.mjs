@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {randomUUID, createHash} from 'node:crypto'
 import {PGlite} from '@electric-sql/pglite'
+import {hostDb} from './host-db.mjs'
 import {outsource} from '../app/server/store.mjs'
 import {index} from '../app/server/directory.mjs'
 import {outsourceHttp, protectedResource, claudeResource, chatgptResource, claudeDomain} from '../mcp/http.mjs'
@@ -12,7 +13,7 @@ import {invoke, invokeWorkspaceRequest} from '../mcp/tools.mjs'
 import {chatgptOperations} from '../mcp/chatgpt-operations.mjs'
 
 const pg = new PGlite()
-const db = {transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))}
+const db = hostDb(pg)
 const fixture = {updated: '2026-10-09', fields: {services: ['Clinical monitoring', 'Data management'], country_codes: ['ES', 'FR'], therapeutic_areas: ['Solid Tumor Oncology', 'Neurology'], modalities: ['Small molecule'], phase: ['2', '3']},
   trials: [{country_codes: [0], therapeutic_areas: [0], modalities: [0], phase: [0]}, {country_codes: [1], therapeutic_areas: [0], modalities: [0], phase: [0]}],
   companies: [{name: 'Alpha CRO', slug: 'alpha', aliases: [], entries: [[0, [0]], [1, [0, 1]]]}, {name: 'Beta Research', slug: 'beta', aliases: [], entries: [[1, [0]]]}]}

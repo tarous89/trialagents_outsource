@@ -5,8 +5,11 @@ import {outsource} from './server/store.mjs';
 import {respond} from './server/respond.mjs';
 import {stripeBilling} from './server/billing.mjs';
 import {directoryLoader} from './server/directory.mjs';
+import {portable} from './server/params.mjs';
 export const OUTSOURCE_ORIGIN='https://outsource.trialagents.com';
-export const db={transaction:async <T>(fn:(q:(s:string,p:unknown[])=>Promise<unknown>)=>Promise<T>)=>getSql().begin(async t=>fn((s,p)=>t.unsafe(s,p as never[])))};
+// getSql() is the client drizzle also wraps (db/index.ts), with pass-through date and JSON serializers: portable() sends
+// Outsource's dates and objects as text (server/params.mjs).
+export const db=portable({transaction:async <T>(fn:(q:(s:string,p:unknown[])=>Promise<unknown>)=>Promise<T>)=>getSql().begin(async t=>fn((s,p)=>t.unsafe(s,p as never[])))});
 const env=(plan:string,mode:string)=>process.env['OUTSOURCE_'+plan.toUpperCase()+'_PRICE_'+(mode==='live'?'LIVE':'TEST')];
 const billing=stripeBilling({stripeRequest,stripeMode,priceId:(mode:string,plan:string)=>env(plan,mode),origin:OUTSOURCE_ORIGIN});
 // Personal and Support in the assistants' panels: the person's Intel account record and the support inbox.

@@ -13,6 +13,7 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
 import {PGlite} from '@electric-sql/pglite'
+import {hostDb} from './host-db.mjs'
 import {outsource} from '../app/server/store.mjs'
 import {outsourceHttp, chatgptResource} from '../mcp/http.mjs'
 
@@ -58,7 +59,7 @@ test('ChatGPT shows the workspace full screen: Open app, Ask ChatGPT, drafts, Pe
   await pg.exec(await readFile(new URL('../app/server/schema.sql', import.meta.url), 'utf8'))
   const profile = {email: 'sam@example.com', firstName: 'Sam', lastName: 'Example', organization: ''}, supportMessages = []
   const account = {read: async () => profile, save: async (u, x) => Object.assign(profile, x), support: async (u, message) => { supportMessages.push(message) }}
-  const store = outsource({transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))}, {account})
+  const store = outsource(hostDb(pg), {account})
   const user = {id: 'u:chatgpt-panel', email: 'sam@example.com', firstName: 'Sam', lastName: 'Example'}
   const sources = []
   const serve = outsourceHttp({audience: chatgptResource, authorize: async () => user, run: (u, r, source) => { sources.push(source); return store(u, r, source) }, readWidget: async () => widget})

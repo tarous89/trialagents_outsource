@@ -155,6 +155,10 @@ The connection requests the `mcp:tools` scope. Outsource checks the member's wor
 
 Attachments are downloaded only from ChatGPT's file store (`*.oaiusercontent.com`, `*.openai.com`, `*.oaistatic.com`, and its blob storage after a redirect), over https, up to 8 MB.
 
+## The shared database client
+
+In the Intel app, Outsource uses the postgres.js client from `getSql()`, which drizzle-orm also wraps (`db/index.ts`). Drizzle makes that client's serializers for dates and JSON pass-throughs, so a Date or object parameter would reach the driver unconverted and fail (`ERR_INVALID_ARG_TYPE`), and its timestamps come back as Postgres text. The adapter therefore wraps the client in `portable()` (`app/server/params.mjs`), which sends dates as ISO text and objects as JSON. The suites run every store call through a stand-in for that client (`tests/host-db.mjs`), which refuses such parameters and returns timestamps as text.
+
 ## Known limits of this release
 
 - **Vendor sign-in does not prove the email yet.** Intel accounts are not email-verified today, so anyone who has a vendor's link could create an account with that vendor's address. Until Intel verifies email, the 192-bit link is what protects a request. Requiring `users.email_verified` for vendors is a small change once Intel sends verification emails.

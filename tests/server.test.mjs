@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {PGlite} from '@electric-sql/pglite'
+import {hostDb} from './host-db.mjs'
 import {outsource} from '../app/server/store.mjs'
 import {respond} from '../app/server/respond.mjs'
 import {deliverMail, resendSender} from '../app/server/mail.mjs'
@@ -10,7 +11,7 @@ import {stripeBilling} from '../app/server/billing.mjs'
 import {index} from '../app/server/directory.mjs'
 
 const pg = new PGlite()
-const db = {transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))}
+const db = hostDb(pg)
 const run = outsource(db), vendorRun = respond(db)
 const owner = {id: 'u:owner', email: 'alex@example.com', firstName: 'Alex', lastName: 'Example'}
 const editor = {id: 'u:editor', email: 'priya@example.com', firstName: 'Priya', lastName: 'Example'}

@@ -14,6 +14,7 @@ import {randomUUID} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {PGlite} from '@electric-sql/pglite'
+import {hostDb} from './host-db.mjs'
 import {outsource} from '../app/server/store.mjs'
 import {index} from '../app/server/directory.mjs'
 import {outsourceHttp, claudeResource, chatgptResource} from '../mcp/http.mjs'
@@ -47,7 +48,7 @@ for (const [host, h] of Object.entries(hosts)) test(host + ' panel, tools, instr
   await pg.exec(await readFile(new URL('app/server/schema.sql', root), 'utf8'))
   const fixture = {updated: '2026-10-09', fields: {services: ['Clinical monitoring'], country_codes: ['ES'], therapeutic_areas: ['Oncology'], modalities: ['Small molecule'], phase: ['2']},
     trials: [{country_codes: [0], therapeutic_areas: [0], modalities: [0], phase: [0]}], companies: [{name: 'Alpha CRO', slug: 'alpha', aliases: [], entries: [[0, [0]]]}]}
-  const db = {transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))}
+  const db = hostDb(pg)
   const store = outsource(db, {directory: async () => index(fixture), account: {read: async () => ({email: 'kim@example.com', firstName: 'Kim', lastName: 'Example', organization: ''}), save: async () => ({}), support: async () => {}}})
   const widget = await readFile(new URL(h.panel, root), 'utf8')
   const user = {id: 'u:naming-' + host, email: 'kim@example.com', firstName: 'Kim', lastName: 'Example'}
