@@ -43,9 +43,14 @@ const KIND = {request: ['#3354ac', 'requests'], response: ['#14644e', 'responses
   assessment: ['#1f7a8c', 'assessment'], qualification: ['#5f7d2a', 'shield'], decline: ['#c8553f', 'decline'], note: ['#536478', 'note'],
   award: ['#14644e', 'award'], milestone: ['#536478', 'flag'], meeting: ['#536478', 'calendar'], vendor: ['#536478', 'vendors']};
 const SEG_COLOR = {Longlist: '#a3b1bf', Shortlist: '#6f95c9', 'Finalist': '#3354ac', 'On hold': '#e0a72e', Selected: '#2f8a64', 'Not selected': '#c8553f'};
-const A = window.OUTSOURCE_MARKS || {ChatGPT: '', Claude: ''};
-// Inside Claude (app/web/claude.js sets this): one Open app link instead of the assistant links, Ask Claude sends a
-// message into the chat, and checkout, the billing portal and other workspaces open through the host.
+// The assistants this page offers, set by scripts/build.mjs: both on the website, only the host's own inside an
+// assistant's panel, so a panel never names another assistant. Their marks, and each published listing
+// (app/web/listings.json; until one is set, the website prepares a request to copy instead).
+const ASSISTANTS = window.OUTSOURCE_ASSISTANTS || [];
+const A = window.OUTSOURCE_MARKS || {};
+const LISTINGS = window.OUTSOURCE_LISTINGS || {};
+// Inside an assistant's panel (app/web/claude.js or chatgpt.js sets this): one Open app link instead of the assistant
+// links, Ask <assistant> sends a message into the chat, and the billing portal and other workspaces open through the host.
 const HOST = window.outsourceHost || null;
 const PAGES = [['overview', 'Overview'], ['scope', 'Scope'], ['vendors', 'Vendors'], ['requests', 'Requests'], ['assessment', 'Assessment']];
 const SEGMENTS = ['Longlist', 'Shortlist', 'Finalist', 'On hold', 'Selected', 'Not selected'];
@@ -192,9 +197,9 @@ const segSelect = (v, attr) => '<select class="stage-select seg" style="--s:' + 
 const meter = (pct, color) => '<span class="meter"><i style="width:' + Math.round(pct) + '%' + (color ? ';background:' + color : '') + '"></i></span>';
 function notify(msg) { const n = $('#notice'); n.textContent = msg; clearTimeout(notify.t); notify.t = setTimeout(() => n.textContent = '', 2800); }
 const assistantButton = (name, verb, kind, hostVerb) => HOST ? '<button type="button" class="assistant-link" data-handoff="' + HOST.assistant + '" data-kind="' + E(kind || '') + '">' + (A[HOST.assistant] || '') + '<span>' + E(hostVerb || 'Ask') + ' ' + HOST.assistant + '</span></button>' : '<button type="button" class="assistant-link" data-handoff="' + name + '" data-kind="' + E(kind || '') + '">' + (A[name] || '') + '<span>' + E(verb) + ' ' + name + '</span></button>';
-const assistants = (verb, kind) => '<div class="assistant-actions">' + (HOST ? assistantButton(HOST.assistant, 'Ask', kind) : assistantButton('ChatGPT', verb, kind) + assistantButton('Claude', verb, kind)) + '</div>';
-// An empty page's actions in one row: the assistant drafts it (in the panel: "Draft with Claude"), or the user adds it.
-const startRow = (verb, hostVerb, kind, own) => '<div class="example-actions start-row">' + (HOST ? assistantButton(HOST.assistant, verb, kind, hostVerb) : assistantButton('ChatGPT', verb, kind) + assistantButton('Claude', verb, kind)) + own + '</div>';
+const assistants = (verb, kind) => '<div class="assistant-actions">' + (HOST ? assistantButton(HOST.assistant, 'Ask', kind) : ASSISTANTS.map(n => assistantButton(n, verb, kind)).join('')) + '</div>';
+// An empty page's actions in one row: the assistant drafts it (in the panel: "Draft with <assistant>"), or the user adds it.
+const startRow = (verb, hostVerb, kind, own) => '<div class="example-actions start-row">' + (HOST ? assistantButton(HOST.assistant, verb, kind, hostVerb) : ASSISTANTS.map(n => assistantButton(n, verb, kind)).join('')) + own + '</div>';
 const panel = (heading, body, cls = '') => '<section class="panel' + (cls ? ' ' + cls : '') + '">' + (heading ? '<h2>' + heading + '</h2>' : '') + body + '</section>';
 const table = (heads, rows, cls = '') => '<div class="scroll"><table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' + heads.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
 const intel = html => '<div class="intel-app root combined-workspace combined-extension-surface project-scope">' + html + '</div>';
@@ -271,7 +276,7 @@ function renderHeader() {
   nav.innerHTML = S.surface === 'supplier'
     ? (S.preview ? '' : (VX ? '<span style="color:#d8e6dd;font-size:14px">' + E(VX.contact.name) + ' · ' + E(VX.vendor) + '</span>' : '') + '<button type="button" class="assistant-link" data-sup-signout>Sign out</button>')
     : HOST ? '<a class="assistant-link" href="#" data-open-app style="white-space:nowrap">' + icon(I.external, 2).replace('<svg ', '<svg class="assistant-mark" width="18" height="18" ') + '<span>Open app</span></a>'
-    : ['ChatGPT', 'Claude'].map(n => '<a class="assistant-link" href="#" data-handoff="' + n + '">' + (A[n] || '') + '<span>Open in ' + n + '</span></a>').join('');
+    : ASSISTANTS.map(n => '<a class="assistant-link" href="#" data-handoff="' + n + '">' + (A[n] || '') + '<span>Open in ' + n + '</span></a>').join('');
   nav.onclick = e => { const b = e.target.closest('[data-handoff],[data-sup-signout],[data-open-app]'); if (!b) return; e.preventDefault(); if (b.dataset.openApp != null) HOST.openLink(appUrl()); else if (b.dataset.supSignout != null) C.signOut(); else handoff(b.dataset.handoff, ''); };
 }
 // The screen as an in-app link (see fromHash), so Open app lands where the user is.
@@ -281,8 +286,8 @@ function currentHash() {
   const tail = S.view === 'requests' ? S.reqId || S.building : S.view === 'responses' ? S.respId : S.view === 'assessment' && S.atab === 'Custom views' ? 'views' + (S.viewId ? '/' + S.viewId : '') : '';
   return [S.projectId, S.view, tail].filter(Boolean).join('/');
 }
-function appUrl() { return 'https://outsource.trialagents.com/?workspace=' + encodeURIComponent(D.workspace) + '#' + currentHash();
-}
+function appUrl() { return webUrl(currentHash()); }
+function webUrl(hash) { return 'https://outsource.trialagents.com/?workspace=' + encodeURIComponent(D.workspace) + '#' + hash; }
 function renderRail() {
   const p = P();
   const on = k => S.view === k || (k === 'vendors' && S.view === 'responses');
@@ -640,7 +645,7 @@ function planCard(pl) {
 }
 // Audit history comes from the server (Settings › Logs): who did what, from the app, an assistant,
 // a vendor or the email worker.
-const SOURCES = {web: 'App', ChatGPT: 'ChatGPT', Claude: 'Claude', vendor: 'Vendor', email: 'Email', system: 'System'};
+const SOURCES = {web: 'App', vendor: 'Vendor', email: 'Email', system: 'System'};
 async function loadLogs(more) {
   try {
     const before = more ? S.logs[S.logs.length - 1]?.id : undefined, {entries} = await C.query('logs', {search: S.logQ, ...(before ? {before} : {})});
@@ -649,6 +654,26 @@ async function loadLogs(more) {
   if (S.view === 'settings') render();
 }
 const logTarget = e => [D.projects.find(p => p.id === e.project_id)?.name, e.details?.vendor || e.details?.title || e.details?.name || e.details?.email].filter(Boolean).join(' · ') || 'Details';
+// Each assistant's connection to Outsource, on the website (Intel's /api/account/<assistant>?product=outsource):
+// its status, and Disconnect, which revokes that assistant's access to Outsource only. Nothing shows if it cannot load.
+const CONN = {};
+function connection(n) {
+  if (!(n in CONN)) {
+    CONN[n] = null;
+    fetch('/api/account/' + n.toLowerCase() + '?product=outsource', {credentials: 'same-origin'}).then(r => r.ok ? r.json() : null)
+      .then(j => { CONN[n] = typeof j?.connected === 'boolean' ? j.connected : undefined; if (S.view === 'settings') render(); }, () => { CONN[n] = undefined; });
+  }
+  return CONN[n] === true ? '<p class="muted conn-line">Connected · <button type="button" class="text-link" data-disconnect="' + E(n) + '">Disconnect</button></p>'
+    : CONN[n] === false ? '<p class="muted conn-line">Not connected</p>' : '';
+}
+async function disconnect(t, n) {
+  if (!await askFirst('Disconnect ' + n + ' from Outsource? ' + n + ' will need your permission again before it can use your workspace.', 'Disconnect')) return;
+  return act(t, async () => {
+    const r = await fetch('/api/account/' + n.toLowerCase() + '?product=outsource', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({confirm: true})});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Disconnection could not be completed. Try again.');
+    CONN[n] = false; render();
+  }, n + ' disconnected');
+}
 function personalPanel() {
   if (!S.account) { S.account = {loading: true}; C.query('account.read').then(a => { S.account = a; render(); }, e => { S.account = {error: e.message}; render(); }); }
   const a = S.account;
@@ -679,7 +704,8 @@ function renderSettings() {
       panel('Sender name', '<form class="pad gearform" data-save-sender>' + field('Organization name', '<input name="org" data-org-name value="' + E(D.sponsor || '') + '" placeholder="' + E(D.user.name) + '"' + dis + '>') + '<p class="muted mail-from" data-from-line>Emails come from <strong>' + E(MAIL().senderName(D.sponsor, D.user.name)) + '</strong> &lt;' + MAIL().ADDRESS + '&gt;. Without an organization name, your name is used.</p><button type="submit" class="primary"' + dis + '>Save sender name</button></form>') +
       panel('Request defaults', '<form class="pad gearform" data-save-settings>' + field('Currency', '<select name="currency"' + dis + '>' + opts(['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY'].map(x => [x, x]), st.currency) + '</select>') + field('Date format', '<select name="dateFormat"' + dis + '>' + opts([['short', '23 Nov'], ['dmy', 'DD/MM/YYYY'], ['mdy', 'MM/DD/YYYY'], ['iso', 'YYYY-MM-DD']], st.dateFormat) + '</select>') +
         field('Requests open for (weeks)', '<input type="number" name="weeks" min="1" max="26" value="' + st.weeks + '"' + dis + '>') + field('Remind vendors before a request closes (days)', '<input type="number" name="remindDays" min="0" max="14" value="' + st.remindDays + '"' + dis + '>') + '<button type="submit" class="primary"' + dis + '>Save settings</button></form>') +
-      '<div class="assistant-settings-cards">' + ['ChatGPT', 'Claude'].map(n => panel(n, '<div class="pad"><p>Use Outsource inside ' + n + '. With your permission, ' + n + ' can draft scopes, requests and follow-ups, find vendors in the TrialAgents CRO directory, draft ratings for you to review and save custom views. You review anything sent to vendors.</p>' + assistantButton(n, 'Open in') + '</div>')).join('') + '</div>';
+      '<div class="assistant-settings-cards">' + (HOST ? panel(HOST.assistant, '<div class="pad"><p>You are using Outsource inside ' + HOST.assistant + ', signed in as ' + E(D.user.email) + '. ' + HOST.assistant + ' works within your role in this workspace, and you review anything sent to vendors. Disconnect it in Settings › App on the website.</p><button type="button" data-open-app>Open on outsource.trialagents.com</button></div>')
+        : ASSISTANTS.map(n => panel(n, '<div class="pad"><p>Use Outsource inside ' + n + '. With your permission, ' + n + ' can draft scopes, requests and follow-ups, find vendors in the TrialAgents CRO directory, draft ratings for you to review and save custom views. You review anything sent to vendors.</p>' + connection(n) + assistantButton(n, 'Open in') + '</div>')).join('')) + '</div>';
   }
   if (tab === 'Team') {
     const owner = D.role === 'owner';
@@ -868,8 +894,19 @@ function handoff(name, kind) {
     view: 'Create a custom view for “' + p.name + '” and save it to the project.',
     request: 'Draft a request for “' + p.name + '” from its scope: sections of typed questions (text, number with range, date, choose one or several, yes/no, file, pricing) that test the project’s deliverables and qualifications. Save it as a draft for my review; do not send it.',
   };
-  if (HOST) return HOST.ask(prompts[kind] || 'Help me with “' + p.name + '” in TrialAgents Outsource.');
-  drawer('Continue in ' + (name || 'an assistant'), '<p style="font-size:14px">Copy this request into ' + (name || 'ChatGPT or Claude') + ' with TrialAgents connected. What it drafts or rates comes back here under its name for your review. Nothing is sent to vendors without your confirmation.</p><label class="field">Prepared request<textarea rows="6">' + E(prompts[kind] || 'Open TrialAgents Outsource for “' + p.name + '”.') + '</textarea></label>', '<button type="button" class="primary" data-copy>Copy</button>', {modal: true});
+  // In a panel the request goes straight into the chat; if the host declines, it is offered to copy instead.
+  if (HOST) { const text = prompts[kind] || 'Help me with “' + p.name + '” in TrialAgents Outsource.'; return HOST.ask(text).catch(() => copyDrawer(HOST.assistant, text)); }
+  const text = prompts[kind] || 'Open TrialAgents Outsource for “' + p.name + '”.', listing = LISTINGS[name];
+  // A published app opens at once: the request is copied first, to paste into the new chat.
+  if (listing) {
+    window.open(listing, '_blank', 'noopener');
+    if (kind) navigator.clipboard?.writeText(text).then(() => notify('Request copied. Paste it into ' + name + '.'), () => copyDrawer(name, text));
+    return;
+  }
+  copyDrawer(name, text);
+}
+function copyDrawer(name, text) {
+  drawer('Continue in ' + (name || 'an assistant'), '<p style="font-size:14px">Copy this request into ' + (name || ASSISTANTS.join(' or ')) + ' with TrialAgents connected. What it drafts or rates comes back here under its name for your review. Nothing is sent to vendors without your confirmation.</p><label class="field">Prepared request<textarea rows="6">' + E(text) + '</textarea></label>', '<button type="button" class="primary" data-copy>Copy</button>', {modal: true});
 }
 // From a request: choose vendors. From a vendor (only): choose which request to send it.
 function sendDrawer(rid, pre, only) {
@@ -908,7 +945,7 @@ function scopeDrawer() {
     '<button type="button" class="primary" data-save-scope>Save</button>');
 }
 function newRequestDrawer() {
-  const p = P(), who = HOST ? HOST.assistant : 'ChatGPT or Claude';
+  const p = P(), who = HOST ? HOST.assistant : ASSISTANTS.join(' or ');
   const choice = (attr, ic, label, sub) => '<button type="button" ' + attr + '>' + icon(ic) + '<span>' + label + '<small class="row-sub">' + sub + '</small></span></button>';
   drawer('New request', '<p class="drawer-lead">Vendors see an overview filled in from the scope, optional instructions and your sections of questions. Each vendor receives one request in a project.</p><div class="newchoices">' +
     choice('data-start="assistant"', I.spark, HOST ? 'Draft with ' + HOST.assistant : 'Assistant draft', who + ' drafts sections and questions from the scope for your review') +
@@ -1048,10 +1085,12 @@ async function onClick(t, d) {
   if (d.vfReset != null) { S.vf = {q: '', segment: '', qual: '', request: '', response: '', assessment: ''}; return render(); }
   if (d.afReset != null) { S.af = {segment: '', show: '', verdict: ''}; return render(); }
   if (d.settingsSection) return go({settingsTab: d.settingsSection});
+  if (d.disconnect) return disconnect(t, d.disconnect);
   if (d.settingsGo) { closeDrawer(); return go({view: 'settings', settingsTab: d.settingsGo}); }
   if (d.openApp != null && HOST) return HOST.openLink(appUrl());
   if (d.openLink) return HOST ? HOST.openLink(d.openLink) : window.open(d.openLink, '_blank', 'noopener');
   if (d.supportAgain != null) { S.supportSent = false; return render(); }
+  if ((d.plan || d.billingPortal != null) && HOST?.billingOnWebsite) return HOST.openLink(webUrl('settings/Billing'));
   if (d.plan) { if (D.role !== 'owner') return notify('Only the workspace owner changes the plan'); return act(t, async () => { const {url} = await C.query('billing.checkout', {plan: d.plan.toLowerCase()}); HOST ? HOST.openLink(url) : location.assign(url); }); }
   if (d.billingPortal != null) return act(t, async () => { const {url} = await C.query('billing.portal'); HOST ? HOST.openLink(url) : location.assign(url); });
   if (d.logsMore != null) return loadLogs(true);
@@ -1348,9 +1387,9 @@ if (token) {
 }
 
 // Live updates on the web (server/live.mjs): the server pushes the workspace's newest audit ID when any change commits
-// (Claude, ChatGPT, a teammate, a vendor). A new ID reloads the data, at once or as soon as the user stops editing;
+// (an assistant, a teammate, a vendor). A new ID reloads the data, at once or as soon as the user stops editing;
 // this tab's own writes already show. Returning to the tab also checks, in case a push was missed. In an assistant
-// panel the host's polling does this instead (claude.js).
+// panel the host's polling does this instead (claude.js, chatgpt.js).
 function live() {
   let seen = null, pending = false, timer = null, source = null, ws = null;
   const editing = () => { const a = document.activeElement; return $('#drawer').open || $('#confirm-dialog')?.open || S.draft || S.building || S.busy || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('main, #drawer')); };

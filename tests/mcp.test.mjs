@@ -1,13 +1,14 @@
-// The Claude MCP endpoint end to end: HTTP, OAuth challenge, tool list, workspace_context, panel instances, and each
-// tool against the real store on PGlite.
+// The MCP endpoints end to end (Claude at /outsource/claude, ChatGPT at /outsource/chatgpt): HTTP, OAuth challenge, tool
+// lists, workspace_context, panel instances and addresses, attachments, and each tool against the real store on PGlite.
 import {test, before, after} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
-import {randomUUID} from 'node:crypto'
+import {randomUUID, createHash} from 'node:crypto'
 import {PGlite} from '@electric-sql/pglite'
 import {outsource} from '../app/server/store.mjs'
 import {index} from '../app/server/directory.mjs'
-import {outsourceHttp, protectedResource, claudeResource, claudeDomain} from '../mcp/http.mjs'
+import {outsourceHttp, protectedResource, claudeResource, chatgptResource, claudeDomain} from '../mcp/http.mjs'
+import {chatgptOperations} from '../mcp/chatgpt-operations.mjs'
 
 const pg = new PGlite()
 const db = {transaction: fn => pg.transaction(tx => fn(async (sql, p) => (await tx.query(sql, p)).rows))}
@@ -168,4 +169,152 @@ test('the panel reports its screen; Claude reads it only with an instance from t
   await panel({op: 'project.note', requestId: randomUUID(), input: {project: pid, text: 'Added in the panel'}})
   assert.ok(BigInt(result(await panel({op: 'activity.latest'})).latest) > BigInt(latest))
   assert.equal((await audit()).at(-1).source, 'Claude workspace')
+})
+
+test('Claude panels keep their addresses: named by content, earlier Claude addresses readable, ChatGPT ones not', async () => {
+  const uri = 'ui://trialagents-outsource/claude-workspace-' + createHash('sha256').update('<!doctype html><title>Outsource</title>').digest('hex').slice(0, 12) + '.html'
+  const {tools} = await rpc('tools/list', {})
+  assert.equal(tools.find(t => t.name === 'open_outsource')._meta.ui.resourceUri, uri)
+  assert.ok(tools.every(t => !Object.keys(t._meta ?? {}).some(k => k.startsWith('openai/'))))
+  for (const old of [uri, 'ui://trialagents-outsource/claude-workspace.html', 'ui://trialagents-outsource/claude-workspace-v3.html'])
+    assert.match((await rpc('resources/read', {uri: old})).contents[0].text, /<title>Outsource/)
+  const res = await post('resources/read', {uri: 'ui://trialagents-outsource/chatgpt-workspace.html'}), raw = await res.text()
+  assert.match(raw, /error/)
+})
+
+// ChatGPT: its own endpoint and OAuth audience on the same store, one tool per operation, its file attachments.
+const chatgptPeople = {member: {id: 'u:chatgpt', email: 'kim@example.com', firstName: 'Kim', lastName: 'Example'}}
+const requests = [], downloads = []
+// ChatGPT's file store, simulated: a download_url on files.oaiusercontent.com that redirects to its blob storage.
+const fetcher = async (url, init) => {
+  downloads.push(url); assert.equal(init.redirect, 'manual')
+  const u = new URL(url)
+  if (u.hostname === 'files.oaiusercontent.com') return new Response(null, {status: 302, headers: {location: 'https://oaifiles.blob.core.windows.net/f/synopsis.pdf?sig=x'}})
+  if (u.hostname === 'oaifiles.blob.core.windows.net') return new Response('%PDF-1.4 synopsis', {headers: {'content-type': 'application/pdf'}})
+  return new Response('no', {status: 404})
+}
+const widget = '<!doctype html><title>Outsource for ChatGPT</title>'
+const serveChatGPT = outsourceHttp({audience: chatgptResource, fetcher, readWidget: async () => widget,
+  authorize: async (token, audience) => audience === chatgptResource ? chatgptPeople[token] ?? null : null,
+  run: (u, r, source) => { requests.push({op: r.op, input: r.input, source}); return store(u, r, source) }})
+const chatgptPost = (method, params, token = 'member', url = chatgptResource) => serveChatGPT(new Request(url, {method: 'POST',
+  headers: {authorization: 'Bearer ' + token, 'content-type': 'application/json', accept: 'application/json, text/event-stream'},
+  body: JSON.stringify({jsonrpc: '2.0', id: 1, method, params})}))
+async function chatgptRpc(method, params) {
+  const res = await chatgptPost(method, params), raw = await res.text()
+  assert.equal(res.status, 200, raw)
+  const json = JSON.parse(raw.startsWith('{') ? raw : raw.split('\n').find(l => l.startsWith('data: ')).slice(6))
+  assert.ifError(json.error); return json.result
+}
+const chatgpt = (name, args) => chatgptRpc('tools/call', {name, arguments: args})
+
+test('ChatGPT endpoint: its own OAuth audience, one tool per operation, the panel by content address', async () => {
+  const unauth = await chatgptPost('tools/list', {}, 'nobody')
+  assert.equal(unauth.status, 401)
+  assert.ok(unauth.headers.get('www-authenticate').includes('https://mcp.trialagents.com/.well-known/oauth-protected-resource/outsource/chatgpt'))
+  // A Claude token is not a ChatGPT token, and the other way round.
+  assert.equal((await post('tools/list', {}, 'member', chatgptResource)).status, 404)
+  assert.equal((await serveChatGPT(new Request(claudeResource, {method: 'POST'}))).status, 404)
+  assert.equal((await protectedResource(undefined, chatgptResource).json()).resource, chatgptResource)
+
+  const {tools} = await chatgptRpc('tools/list', {})
+  const model = tools.filter(t => !t._meta?.ui?.visibility?.includes('app'))
+  assert.deepEqual(model.map(t => t.name), ['open_outsource', ...chatgptOperations.keys(), 'send_outsource_email'])
+  assert.ok(model.every(t => t.name.length <= 64 && /^[a-z_]+$/.test(t.name) && t.title && t.description && t.annotations && t.securitySchemes && t.inputSchema.type === 'object'))
+  // Annotations by what each does: reads are read-only and closed; adds are not destructive; the email tool reaches the world.
+  for (const [name, op] of chatgptOperations) {
+    const a = tools.find(t => t.name === name).annotations
+    assert.equal(a.readOnlyHint, op.effect === 'read', name)
+    assert.equal(a.destructiveHint, op.effect === 'change', name)
+    assert.equal(a.openWorldHint, op.world, name)
+    assert.deepEqual(tools.find(t => t.name === name).inputSchema.required.filter(k => k !== 'workspace_context').sort(), [...op.required].sort(), name)
+  }
+  assert.deepEqual(tools.find(t => t.name === 'send_outsource_email').annotations, {...tools.find(t => t.name === 'send_outsource_email').annotations, readOnlyHint: false, destructiveHint: true, openWorldHint: true})
+  // Files: declared where a user's attachment is taken.
+  assert.deepEqual(tools.filter(t => t._meta?.['openai/fileParams']).map(t => [t.name, t._meta['openai/fileParams']]), [['save_outsource_request', ['file']], ['send_outsource_email', ['file']]])
+  // The panel's own tool: callable from the view, hidden from the model.
+  const own = tools.find(t => t.name === 'outsource_workspace_request')
+  assert.equal(own._meta['openai/widgetAccessible'], true); assert.equal(own._meta['openai/visibility'], 'private')
+  // The panel: one tool shows it, at an address named by its content.
+  const uri = 'ui://trialagents-outsource/chatgpt-workspace-' + createHash('sha256').update(widget).digest('hex').slice(0, 12) + '.html'
+  const shows = tools.filter(t => t._meta?.ui?.resourceUri)
+  assert.deepEqual(shows.map(t => [t.name, t._meta.ui.resourceUri, t._meta['openai/outputTemplate']]), [['open_outsource', uri, uri]])
+  const {resources: [r]} = await chatgptRpc('resources/list', {})
+  assert.equal(r.uri, uri); assert.equal(r.mimeType, 'text/html;profile=mcp-app')
+  assert.equal(r._meta['openai/widgetDomain'], 'https://outsource.trialagents.com')
+  assert.deepEqual(r._meta['openai/widgetCSP'].connect_domains, []); assert.deepEqual(r._meta['openai/widgetCSP'].resource_domains, [])
+  assert.deepEqual(r._meta['openai/ui'], {preferredDisplayMode: 'fullscreen', availableDisplayModes: ['fullscreen']})
+  for (const old of [uri, 'ui://trialagents-outsource/chatgpt-workspace.html', 'ui://trialagents-outsource/chatgpt-workspace-0123456789ab.html'])
+    assert.equal((await chatgptRpc('resources/read', {uri: old})).contents[0].text, widget)
+  assert.match(await (await chatgptPost('resources/read', {uri: 'ui://trialagents-outsource/claude-workspace.html'})).text(), /error/)
+  const init = await chatgptRpc('initialize', {protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {name: 'test', version: '1'}})
+  assert.match(init.instructions, /read_outsource_screen/); assert.match(init.instructions, /Drafted by ChatGPT/)
+})
+
+test('ChatGPT: operations run the shared handlers as the person, recorded as ChatGPT; attachments come from its file store', async () => {
+  const early = await chatgpt('list_outsource_projects', {})
+  assert.equal(early.isError, true); assert.match(early.content[0].text, /open_outsource/)
+  const opened = result(await chatgpt('open_outsource', {}))
+  const {workspace, workspace_context, panel_instance, projects} = opened
+  const ex = projects[0].id, ctx = {workspace, workspace_context}
+  const ok = async (name, args) => { const r = await chatgpt(name, {...ctx, ...args}); assert.ok(!r.isError, name + ': ' + r.content?.[0]?.text); return result(r) }
+  const err = async (name, args) => { const r = await chatgpt(name, {...ctx, ...args}); assert.equal(r.isError, true, name); return r.content[0].text }
+
+  assert.equal((await ok('list_outsource_projects', {})).projects.length, 1)
+  const exRead = await ok('read_outsource_project', {project: ex})
+  assert.ok((await ok('read_outsource_vendor', {project: ex, vendor: exRead.vendors[0].id})).answers.length > 0)
+  assert.match(await err('read_outsource_project', {}), /needs project/)
+  assert.match(await err('read_outsource_project', {project: ex, what: 'vendor'}), /does not take what/)
+
+  const created = await ok('create_outsource_project', {request_id: randomUUID(), name: 'CRO for EX-311'})
+  const project = created.project
+  const vendor = (await ok('add_outsource_vendor', {request_id: randomUUID(), project, details: {name: 'Alpha CRO', sources: ['Web search']}})).vendor
+  await ok('update_outsource_vendor', {request_id: randomUUID(), project, vendor, details: {country: 'ES'}})
+  await ok('move_outsource_vendor', {request_id: randomUUID(), project, vendor, segment: 'Shortlist'})
+  const mine = await ok('read_outsource_project', {project})
+  assert.deepEqual([mine.vendors[0].segment, mine.vendors[0].country, mine.vendors[0].suggested.by], ['Shortlist', 'ES', 'ChatGPT'])
+
+  // A file the user attached: downloaded from ChatGPT's file store (following its redirect), kept with the draft request.
+  const file = {download_url: 'https://files.oaiusercontent.com/file-abc?se=1', file_id: 'file-abc', mime_type: 'application/pdf', file_name: 'Synopsis EX-311.pdf'}
+  const body = {title: 'Phase 2 proposal', weeks: 3, sections: [{id: 's1', name: 'Approach', questions: [{id: 'k1', type: 'long_text', text: 'Your approach?'}]}]}
+  const rq = await ok('save_outsource_request', {request_id: randomUUID(), project, request_body: body, file})
+  assert.deepEqual(downloads, ['https://files.oaiusercontent.com/file-abc?se=1', 'https://oaifiles.blob.core.windows.net/f/synopsis.pdf?sig=x'])
+  const saved = requests.findLast(q => q.op === 'request.save').input.request.attachments
+  assert.deepEqual(saved, [{name: 'Synopsis EX-311.pdf', url: 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4 synopsis').toString('base64')}])
+  let stored = (await ok('read_outsource_project', {project})).requests.find(r => r.id === rq.request)
+  assert.deepEqual(stored.attachments, ['Synopsis EX-311.pdf'])
+  // Revising the draft keeps its file.
+  await ok('save_outsource_request', {request_id: randomUUID(), project, request: rq.request, revision: rq.revision, request_body: {...body, title: 'Phase 2 proposal v2'}})
+  stored = (await ok('read_outsource_project', {project})).requests.find(r => r.id === rq.request)
+  assert.deepEqual(stored.attachments, ['Synopsis EX-311.pdf'])
+  // Never from an address taken from text, and never as a name only.
+  const before = downloads.length
+  assert.match(await err('save_outsource_request', {request_id: randomUUID(), project, request_body: body, file: {download_url: 'https://evil.example/x.pdf', file_name: 'x.pdf'}}), /not on ChatGPT's file store/)
+  assert.match(await err('save_outsource_request', {request_id: randomUUID(), project, request_body: body, file: {download_url: 'http://files.oaiusercontent.com/x'}}), /not https/)
+  assert.match(await err('save_outsource_request', {request_id: randomUUID(), project, request_body: body, file: 'synopsis.pdf'}), /pass the file the user attached/)
+  assert.equal(downloads.length, before)
+  // Email: one tool of its own; a file only with an answer or a follow-up, and it reaches the store with the message.
+  assert.match(await err('send_outsource_email', {project, request_id: randomUUID(), action: 'remind', vendor, message: 'Hi', file}), /Only an answer to a vendor question or a follow-up carries a file/)
+  assert.equal(downloads.length, before)
+  const followup = await err('send_outsource_email', {project: ex, request_id: randomUUID(), action: 'send_followup', vendor: exRead.vendors[0].id, text: 'Please see the attached template.', file})
+  assert.match(followup, /example project never emails/)
+  assert.deepEqual(requests.findLast(q => q.op === 'followup.send').input.files.map(f => f.name), ['Synopsis EX-311.pdf'])
+  assert.equal((await pg.query('SELECT count(*)::int AS n FROM outsource.mail WHERE workspace_id=$1 AND vendor_id IS NOT NULL', [workspace])).rows[0].n, 0)
+
+  // The screen: only with a panel instance signed for this conversation.
+  const panel = request => chatgpt('outsource_workspace_request', {request: {workspace, ...request}})
+  assert.ok(!(await panel({op: 'screen.save', input: {instance: panel_instance, state: {project, screen: 'vendors'}}})).isError)
+  assert.equal((await ok('read_outsource_screen', {panel_instance})).screen, 'vendors')
+  assert.match(await err('read_outsource_screen', {panel_instance: panel_instance.split('.')[0] + '.' + 'A'.repeat(22)}), /not from this conversation/)
+  await panel({op: 'project.note', requestId: randomUUID(), input: {project, text: 'From the panel'}})
+
+  // Edits never show the panel again; open_outsource does.
+  const note = await chatgpt('add_outsource_note', {...ctx, request_id: randomUUID(), project, text: 'Shortlist agreed'})
+  assert.equal(note._meta?.outsource, undefined)
+  assert.ok((await chatgpt('open_outsource', {workspace, project}))._meta.outsource.panel_instance)
+
+  // Everything here was ChatGPT's, and nothing named Claude.
+  const mineAudit = (await pg.query('SELECT source FROM outsource.audit WHERE workspace_id=$1', [workspace])).rows.map(a => a.source)
+  assert.deepEqual([...new Set(mineAudit)].sort(), ['ChatGPT', 'ChatGPT workspace', 'system'])
+  assert.ok(requests.every(q => q.source === 'ChatGPT' || q.source === 'ChatGPT workspace'))
 })

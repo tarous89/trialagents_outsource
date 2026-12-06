@@ -1,3 +1,61 @@
+diff --git a/app/api/account/chatgpt/route.ts b/app/api/account/chatgpt/route.ts
+index b5781eb..47a3b3f 100644
+--- a/app/api/account/chatgpt/route.ts
++++ b/app/api/account/chatgpt/route.ts
+@@ -1,13 +1,15 @@
+-import {pipelineResource} from '@/app/lib/oauth-config';
++import {pipelineResource,outsourceResource} from '@/app/lib/oauth-config';
+ import {NextRequest} from 'next/server';
+ import {authenticatedUser} from '@/app/lib/auth';
+ import {hasChatGPTConnection,disconnectChatGPT} from '@/app/lib/oauth-connections';
+ import {requireWorkspaceSameOrigin} from '@/app/lib/workspace-origin';
+ export const runtime='nodejs';
++// The product whose connection is shown or removed (?product=pipeline|outsource); without one, research.
++const productResource=(request:NextRequest)=>{const product=request.nextUrl.searchParams.get('product');return product==='pipeline'?pipelineResource(false):product==='outsource'?outsourceResource(true):undefined};
+ const json=(body:Record<string,unknown>,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+ export async function GET(request:NextRequest){
+  const user=await authenticatedUser(request);if(!user)return json({error:'Sign in to manage your connection.'},401);
+- try{return json({connected:await hasChatGPTConnection(user.id,false,undefined,request.nextUrl.searchParams.get('product')==='pipeline'?pipelineResource(false):undefined)});}catch{return json({error:'The connection status could not be loaded.'},503);}
++ try{return json({connected:await hasChatGPTConnection(user.id,false,undefined,productResource(request))});}catch{return json({error:'The connection status could not be loaded.'},503);}
+ }
+ export async function POST(request:NextRequest){
+  // Mutations require a browser origin plus the existing proxy-aware origin check.
+@@ -16,5 +18,5 @@ export async function POST(request:NextRequest){
+  const user=await authenticatedUser(request);if(!user)return json({error:'Sign in to manage your connection.'},401);
+  const body=await request.json().catch(()=>null);
+  if(body?.confirm!==true)return json({error:'Confirm disconnection first.'},400);
+- try{await disconnectChatGPT(user.id,request.nextUrl.searchParams.get('product')==='pipeline'?pipelineResource(false):undefined);return json({disconnected:true});}catch{return json({error:'Disconnection could not be completed. Please retry.'},503);}
++ try{await disconnectChatGPT(user.id,productResource(request));return json({disconnected:true});}catch{return json({error:'Disconnection could not be completed. Please retry.'},503);}
+ }
+diff --git a/app/api/account/claude/route.ts b/app/api/account/claude/route.ts
+index 95cf3a1..797f085 100644
+--- a/app/api/account/claude/route.ts
++++ b/app/api/account/claude/route.ts
+@@ -1,13 +1,15 @@
+-import {pipelineResource} from '@/app/lib/oauth-config';
++import {pipelineResource,outsourceResource} from '@/app/lib/oauth-config';
+ import {NextRequest} from 'next/server';
+ import {authenticatedUser} from '@/app/lib/auth';
+ import {hasClaudeConnection,disconnectClaude} from '@/app/lib/oauth-connections';
+ import {requireWorkspaceSameOrigin} from '@/app/lib/workspace-origin';
+ export const runtime='nodejs';
++// The product whose connection is shown or removed (?product=pipeline|outsource); without one, research.
++const productResource=(request:NextRequest)=>{const product=request.nextUrl.searchParams.get('product');return product==='pipeline'?pipelineResource(true):product==='outsource'?outsourceResource():undefined};
+ const json=(body:Record<string,unknown>,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+ export async function GET(request:NextRequest){
+  const user=await authenticatedUser(request);if(!user)return json({error:'Sign in to manage your connection.'},401);
+- try{return json({connected:await hasClaudeConnection(user.id,false,undefined,request.nextUrl.searchParams.get('product')==='pipeline'?pipelineResource(true):undefined)});}catch{return json({error:'The connection status could not be loaded.'},503);}
++ try{return json({connected:await hasClaudeConnection(user.id,false,undefined,productResource(request))});}catch{return json({error:'The connection status could not be loaded.'},503);}
+ }
+ export async function POST(request:NextRequest){
+  // Mutations require a browser origin plus the existing proxy-aware origin check.
+@@ -16,5 +18,5 @@ export async function POST(request:NextRequest){
+  const user=await authenticatedUser(request);if(!user)return json({error:'Sign in to manage your connection.'},401);
+  const body=await request.json().catch(()=>null);
+  if(body?.confirm!==true)return json({error:'Confirm disconnection first.'},400);
+- try{await disconnectClaude(user.id,request.nextUrl.searchParams.get('product')==='pipeline'?pipelineResource(true):undefined);return json({disconnected:true});}catch{return json({error:'Disconnection could not be completed. Please retry.'},503);}
++ try{await disconnectClaude(user.id,productResource(request));return json({disconnected:true});}catch{return json({error:'Disconnection could not be completed. Please retry.'},503);}
+ }
 diff --git a/app/api/stripe/webhook/route.ts b/app/api/stripe/webhook/route.ts
 index 1331eb6..0f8fa69 100644
 --- a/app/api/stripe/webhook/route.ts
@@ -63,7 +121,7 @@ index af930e9..ea36e2f 100644
                ? "Your report plan is being prepared while you create your account."
                : intent === "max" ? "Create your account to begin a Max Report." : "One account for Intel.agent and Site.agent."
 diff --git a/app/lib/oauth-account-lock.ts b/app/lib/oauth-account-lock.ts
-index f3a9e65..9f26f9f 100644
+index f3a9e65..a3392ac 100644
 --- a/app/lib/oauth-account-lock.ts
 +++ b/app/lib/oauth-account-lock.ts
 @@ -1,8 +1,8 @@
@@ -75,10 +133,10 @@ index f3a9e65..9f26f9f 100644
  /** Serialize research token issuance with owner-requested disconnection only. */
  export async function lockResearchOAuthAccount(tx:Pick<ReturnType<typeof getDb>,'execute'>,userId:string,resource:string){
 - if(resource===oauthResearchResource()||resource===oauthClaudeResource()||resource===pipelineResource()||resource===pipelineResource(true)||resource===ctisResource()||resource===ctisResource(true))await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`research-oauth:${userId}`}),hashtext(${resource}))`);
-+ if(resource===oauthResearchResource()||resource===oauthClaudeResource()||resource===pipelineResource()||resource===pipelineResource(true)||resource===ctisResource()||resource===ctisResource(true)||resource===outsourceResource())await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`research-oauth:${userId}`}),hashtext(${resource}))`);
++ if(resource===oauthResearchResource()||resource===oauthClaudeResource()||resource===pipelineResource()||resource===pipelineResource(true)||resource===ctisResource()||resource===ctisResource(true)||resource===outsourceResource()||resource===outsourceResource(true))await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`research-oauth:${userId}`}),hashtext(${resource}))`);
  }
 diff --git a/app/lib/oauth-config.ts b/app/lib/oauth-config.ts
-index 9ee7464..d0bb453 100644
+index 9ee7464..53b14e9 100644
 --- a/app/lib/oauth-config.ts
 +++ b/app/lib/oauth-config.ts
 @@ -33,3 +33,8 @@ export function pipelineResource(claude=false){
@@ -86,12 +144,12 @@ index 9ee7464..d0bb453 100644
   return oauthResource().replace(/\/mcp$/, '')+(chatgpt?'/ctis/chatgpt':'/ctis/claude');
  }
 +
-+/** TrialAgents Outsource: served by this web service at /outsource/claude, forwarded from the MCP hostname. */
-+export function outsourceResource(){
-+ return oauthResource().replace(/\/mcp$/, '')+'/outsource/claude';
++/** TrialAgents Outsource: served by this web service at /outsource/claude and /outsource/chatgpt, forwarded from the MCP hostname. */
++export function outsourceResource(chatgpt=false){
++ return oauthResource().replace(/\/mcp$/, '')+(chatgpt?'/outsource/chatgpt':'/outsource/claude');
 +}
 diff --git a/app/lib/oauth-validation.ts b/app/lib/oauth-validation.ts
-index c2a935f..2960353 100644
+index c2a935f..16e276e 100644
 --- a/app/lib/oauth-validation.ts
 +++ b/app/lib/oauth-validation.ts
 @@ -1,5 +1,5 @@
@@ -105,20 +163,20 @@ index c2a935f..2960353 100644
        ...(process.env.MCP_RESEARCH_ACCESS_ENABLED === "true" ? [oauthResearchResource()] : []),
        ...(process.env.PIPELINE_MCP_ENABLED==='true'?[pipelineResource(),pipelineResource(true)]:[]),
        ...(process.env.CTIS_MCP_ENABLED!=='false'?[ctisResource(),ctisResource(true)]:[]),
-+      ...(process.env.OUTSOURCE_ENABLED!=='false'?[outsourceResource()]:[]),
++      ...(process.env.OUTSOURCE_ENABLED!=='false'?[outsourceResource(),outsourceResource(true)]:[]),
        ...(process.env.MCP_CLAUDE_ACCESS_ENABLED === "true" ? [oauthClaudeResource()] : []),
      ].includes(resource))
      || !scope
 diff --git a/app/lib/outsource-resource.ts b/app/lib/outsource-resource.ts
 new file mode 100644
-index 0000000..2e9c447
+index 0000000..42e1e9d
 --- /dev/null
 +++ b/app/lib/outsource-resource.ts
 @@ -0,0 +1,2 @@
-+// TrialAgents Outsource's OAuth resource for Claude. A module of its own, as ctis-resource.ts, so tests that replace oauth-config keep working.
++// TrialAgents Outsource's OAuth resources (Claude, and ChatGPT with outsourceResource(true)). A module of its own, as ctis-resource.ts, so tests that replace oauth-config keep working.
 +export { outsourceResource } from "./oauth-config";
 diff --git a/app/oauth/authorize/route.ts b/app/oauth/authorize/route.ts
-index da46eeb..43b3801 100644
+index da46eeb..107f6c8 100644
 --- a/app/oauth/authorize/route.ts
 +++ b/app/oauth/authorize/route.ts
 @@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
@@ -135,11 +193,12 @@ index da46eeb..43b3801 100644
    const isCtis=[ctisResource(),ctisResource(true)].includes(parameters.resource);
 -  const connected=(parameters.resource===oauthClaudeResource()||parameters.resource===pipelineResource(true)||parameters.resource===ctisResource())
 -    ? await hasClaudeConnection(user.id,true,parameters.clientId,isPipeline||isCtis?parameters.resource:undefined)
-+  const isOutsource=parameters.resource===outsourceResource();
-+  const connected=(parameters.resource===oauthClaudeResource()||parameters.resource===pipelineResource(true)||parameters.resource===ctisResource()||isOutsource)
-+    ? await hasClaudeConnection(user.id,true,parameters.clientId,isPipeline||isCtis||isOutsource?parameters.resource:undefined)
-     : await hasChatGPTConnection(user.id,true,parameters.clientId,isPipeline||isCtis?parameters.resource:undefined);
+-    : await hasChatGPTConnection(user.id,true,parameters.clientId,isPipeline||isCtis?parameters.resource:undefined);
 -  return consentPage(requestId, client.clientName, callbackHost, user.email,connected,isPipeline,isCtis);
++  const isOutsource=[outsourceResource(),outsourceResource(true)].includes(parameters.resource);
++  const connected=(parameters.resource===oauthClaudeResource()||parameters.resource===pipelineResource(true)||parameters.resource===ctisResource()||parameters.resource===outsourceResource())
++    ? await hasClaudeConnection(user.id,true,parameters.clientId,isPipeline||isCtis||isOutsource?parameters.resource:undefined)
++    : await hasChatGPTConnection(user.id,true,parameters.clientId,isPipeline||isCtis||isOutsource?parameters.resource:undefined);
 +  return consentPage(requestId, client.clientName, callbackHost, user.email,connected,isPipeline,isCtis,isOutsource);
  }
  
@@ -188,11 +247,12 @@ index 4134f22..dcddc88 100644
      const url=request.nextUrl.clone();url.pathname="/ctis-app";return NextResponse.rewrite(url);
 diff --git a/tests/oauth-outsource-consent.test.mjs b/tests/oauth-outsource-consent.test.mjs
 new file mode 100644
-index 0000000..0a2a4aa
+index 0000000..6ef1930
 --- /dev/null
 +++ b/tests/oauth-outsource-consent.test.mjs
-@@ -0,0 +1,46 @@
-+// The TrialAgents Outsource wording is swapped into the shared consent page (app/oauth/authorize/route.ts), as CTIS's is.
+@@ -0,0 +1,59 @@
++// The TrialAgents Outsource wording is swapped into the shared consent page (app/oauth/authorize/route.ts), as CTIS's is,
++// for both its resources: /outsource/claude (the Claude connection) and /outsource/chatgpt (the ChatGPT connection).
 +// Fixtures as in oauth-ctis-consent.test.mjs.
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
@@ -202,14 +262,14 @@ index 0000000..0a2a4aa
 +import {pathToFileURL} from 'node:url';
 +import {build} from 'esbuild';
 +
-+test('TrialAgents Outsource consent names Outsource and its emails, and uses the Claude connection', async t => {
++test('TrialAgents Outsource consent names Outsource and its emails, and uses the connection of its assistant', async t => {
 + const dir=await mkdtemp(join(tmpdir(),'outsource-consent-'));
 + t.after(async()=>{await rm(dir,{recursive:true,force:true});delete globalThis.oauthFixture;});
 + const params=new URLSearchParams({response_type:'code',client_id:'client',redirect_uri:'https://client.invalid/callback',scope:'mcp:tools',state:'state',code_challenge:'a'.repeat(43),code_challenge_method:'S256',resource:'https://mcp.trialagents.com/mcp'});
-+ const f=globalThis.oauthFixture={user:{id:'owner',email:'owner@synthetic.invalid'},record:null,codes:[],cleared:false};
++ const f=globalThis.oauthFixture={user:{id:'owner',email:'owner@synthetic.invalid'},record:null,codes:[],cleared:false,asked:[]};
 + const modules={
 + '@/app/lib/pipeline/adapter':`export const runPipeline=async()=>{}`,
-+ '@/app/lib/oauth-connections':`export const hasChatGPTConnection=async()=>globalThis.oauthFixture.connected===true;export const hasClaudeConnection=async()=>globalThis.oauthFixture.claudeConnected===true;`,
++ '@/app/lib/oauth-connections':`export const hasChatGPTConnection=async(u,a,c,resource)=>{globalThis.oauthFixture.asked.push(['ChatGPT',resource]);return globalThis.oauthFixture.connected===true};export const hasClaudeConnection=async(u,a,c,resource)=>{globalThis.oauthFixture.asked.push(['Claude',resource]);return globalThis.oauthFixture.claudeConnected===true};`,
 + 'next/server':`export const NextResponse={redirect:(url,status=307)=>new Response(null,{status,headers:{location:String(url)}})};`,
 + '@/app/lib/auth':`export const authenticatedUser=async()=>globalThis.oauthFixture.user; export const opaqueToken=()=>crypto.randomUUID();export const hashToken=x=>'hash-'+x;export const deleteRequestSession=async()=>{globalThis.oauthFixture.user=null};export const clearSessionCookie=()=>{globalThis.oauthFixture.cleared=true};`,
 + '@/app/lib/oauth-config':`export const oauthIssuer=()=> 'https://intel.trialagents.com';export const pipelineResource=(claude=false)=> 'https://mcp.trialagents.com/'+(claude?'pipeline-claude':'pipeline')+'/mcp';export const oauthClaudeResource=()=> 'https://mcp.trialagents.com/claude/mcp';`,
@@ -218,7 +278,7 @@ index 0000000..0a2a4aa
 + '@/app/lib/oauth-validation':`export const validAuthorizationRequest=p=>({clientId:p.get('client_id'),redirectUri:p.get('redirect_uri'),state:p.get('state'),codeChallenge:p.get('code_challenge'),resource:p.get('resource'),scope:p.get('scope')});`,
 + 'drizzle-orm':`export const eq=(a,b)=>b;export const sql=()=>null;`,
 + '@/db/schema':`export const oauthAuthorizationRequests={kind:'request',id:'id'};export const oauthAuthorizationCodes={kind:'code'};`,
-+ '@/app/lib/outsource-resource':`export const outsourceResource=()=> 'https://mcp.trialagents.com/outsource/claude';`,
++ '@/app/lib/outsource-resource':`export const outsourceResource=(chatgpt=false)=> 'https://mcp.trialagents.com/outsource/'+(chatgpt?'chatgpt':'claude');`,
 + '@/app/lib/ctis-resource':`export const ctisResource=(chatgpt=false)=> 'https://mcp.trialagents.com/ctis/'+(chatgpt?'chatgpt':'claude');`,
 + '@/db':`const f=()=>globalThis.oauthFixture;const db={execute:async()=>{},select:()=>({from:()=>({where:id=>({limit:async()=>f().record?.id===id?[f().record]:[]})})}),insert:table=>({values:async v=>{if(table.kind==='request')f().record=v;else f().codes.push(v)}}),delete:()=>({where:async()=>{f().record=null}}),transaction:async fn=>fn(db)};export const getDb=()=>db;`
 + };
@@ -236,5 +296,17 @@ index 0000000..0a2a4aa
 + f.connected=false;f.claudeConnected=true;
 + assert.match(await consent('https://mcp.trialagents.com/outsource/claude'),/Your account is connected\./);
 + f.claudeConnected=false;
++ assert.deepEqual(f.asked.at(-1),['Claude','https://mcp.trialagents.com/outsource/claude']);
++ // ChatGPT: the same wording, and "connected" from the ChatGPT connection for the ChatGPT resource.
++ const chatgpt=await consent('https://mcp.trialagents.com/outsource/chatgpt');
++ assert.match(chatgpt,/Run vendor selection in your TrialAgents Outsource projects/);
++ assert.match(chatgpt,/Emails to vendors are sent only when you approve them\./);
++ assert.doesNotMatch(chatgpt,/search results|save research|CTIS|Your account is connected\./);
++ assert.deepEqual(f.asked.at(-1),['ChatGPT','https://mcp.trialagents.com/outsource/chatgpt']);
++ f.claudeConnected=true;
++ assert.doesNotMatch(await consent('https://mcp.trialagents.com/outsource/chatgpt'),/Your account is connected\./);
++ f.claudeConnected=false;f.connected=true;
++ assert.match(await consent('https://mcp.trialagents.com/outsource/chatgpt'),/Your account is connected\./);
++ f.connected=false;
 + assert.doesNotMatch(await consent('https://mcp.trialagents.com/ctis/claude'),/Outsource/);
 +});

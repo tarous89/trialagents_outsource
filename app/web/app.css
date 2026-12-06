@@ -87,6 +87,8 @@ input[type=file]{font-size:14px}
 .section-head>.muted,.section-head>.text-link{font-size:14px!important;white-space:nowrap}
 .section-head input{font-size:15px}
 #drawer summary{font-size:15px}
+/* Filter bars: controls at 14px like every other control (they inherited the 15px body size). */
+.filters select,.filters input,.filters button{font-size:14px}
 #followups .panel>h2+.pad{padding-top:0}
 .composer-row{gap:14px}
 /* Vendor names in the overview flow as text, so a comma stays with the name before it. */

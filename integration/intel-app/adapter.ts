@@ -9,7 +9,7 @@ export const OUTSOURCE_ORIGIN='https://outsource.trialagents.com';
 export const db={transaction:async <T>(fn:(q:(s:string,p:unknown[])=>Promise<unknown>)=>Promise<T>)=>getSql().begin(async t=>fn((s,p)=>t.unsafe(s,p as never[])))};
 const env=(plan:string,mode:string)=>process.env['OUTSOURCE_'+plan.toUpperCase()+'_PRICE_'+(mode==='live'?'LIVE':'TEST')];
 const billing=stripeBilling({stripeRequest,stripeMode,priceId:(mode:string,plan:string)=>env(plan,mode),origin:OUTSOURCE_ORIGIN});
-// Personal and Support in the Claude panel: the person's Intel account record and the support inbox.
+// Personal and Support in the assistants' panels: the person's Intel account record and the support inbox.
 import {sendContactNotification} from '@/app/lib/email';
 type Person={id:string;email:string;firstName?:string;lastName?:string};
 const account={
@@ -38,9 +38,9 @@ export const outsourceLive=liveHub((channel:string,fn:(payload:string)=>void)=>l
 export const respondOutsource=respond(db,{origin:OUTSOURCE_ORIGIN});
 export const outsourceWebhook=(event:unknown)=>billing.webhook(db,event);
 
-// Claude: an MCP endpoint at https://mcp.trialagents.com/outsource/claude, forwarded here by the MCP service
-// (intel_mcp outsource_ingress.py). An access token issued for that resource with the MCP scope signs the person in;
-// every tool runs through runOutsource as them, recorded as Claude.
+// Claude and ChatGPT: MCP endpoints at https://mcp.trialagents.com/outsource/claude and /outsource/chatgpt, forwarded here
+// by the MCP service (intel_mcp outsource_ingress.py). An access token issued for that resource with the MCP scope signs
+// the person in; every tool runs through runOutsource as them, recorded as that assistant.
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {introspectAccessToken} from '@/app/lib/oauth-server';
@@ -52,10 +52,13 @@ async function authorize(token:string,audience:string){
   const [row]=await getSql()`SELECT id,email,first_name AS "firstName",last_name AS "lastName" FROM users WHERE id=${info.sub}`;
   return row??null;
 }
-const claudeView=()=>readFile(path.join(process.cwd(),'public/outsource-assets/outsource-claude.html'),'utf8');
+const view=(name:string)=>()=>readFile(path.join(process.cwd(),'public/outsource-assets/'+name),'utf8');
 // The key behind workspace_context and panel instances, as in CTIS. They only make the panel come first and tie a panel to
 // its conversation; the store limits every read to the person. Changing it asks open conversations to show the panel again.
 const contextKey=process.env.OUTSOURCE_CONTEXT_KEY||'trialagents-outsource-workspace';
-export const outsourceClaudeMcp=outsourceHttp({authorize,run:runOutsource,readWidget:claudeView,audience:outsourceResource(),contextKey});
+export const outsourceClaudeMcp=outsourceHttp({authorize,run:runOutsource,readWidget:view('outsource-claude.html'),audience:outsourceResource(),contextKey});
+// ChatGPT downloads the files a user attaches (openai/fileParams) from its own file store with the server's fetch.
+export const outsourceChatGPTMcp=outsourceHttp({authorize,run:runOutsource,readWidget:view('outsource-chatgpt.html'),audience:outsourceResource(true),contextKey});
 // The authorization server is the shared service's MCP OAuth issuer (<issuer>/oauth/intel), as for CTIS.
 export const outsourceClaudeResourceMetadata=()=>protectedResource(oauthIssuer()+'/oauth/intel',outsourceResource());
+export const outsourceChatGPTResourceMetadata=()=>protectedResource(oauthIssuer()+'/oauth/intel',outsourceResource(true));

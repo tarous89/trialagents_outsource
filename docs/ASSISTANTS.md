@@ -1,6 +1,6 @@
 # Outsource in Claude and ChatGPT: plugin scope
 
-Status: scoped and agreed, 3 Dec 2026. Steps 1 (server), 2 (MCP server, `mcp/`, `tests/mcp.test.mjs`) and 3 (Claude panel, `app/web/claude.js` → `dist/outsource-claude.html`, `tests/claude-widget.test.mjs`) and 4 (Intel wiring, the `mcp.trialagents.com` ingress and the plugin package `plugins/claude/`; see `docs/RELEASE.md` › Claude plugin) are built. The private test with a real Claude account is next. Claude end to end first; ChatGPT then reuses the same server.
+Status: scoped and agreed, 3 Dec 2026. Steps 1 (server), 2 (MCP server, `mcp/`, `tests/mcp.test.mjs`) and 3 (Claude panel, `app/web/claude.js` → `dist/outsource-claude.html`, `tests/claude-widget.test.mjs`) and 4 (Intel wiring, the `mcp.trialagents.com` ingress and the plugin package `plugins/claude/`; see `docs/RELEASE.md` › Claude plugin) are built. Step 5 (the ChatGPT endpoint `/outsource/chatgpt`, `mcp/chatgpt-operations.mjs`, the full-screen view `app/web/chatgpt.js` → `dist/outsource-chatgpt.html`, `tests/chatgpt-widget.test.mjs`, `tests/naming.test.mjs` and the package `plugins/chatgpt/`) is built on the same server and store, 6 Dec 2026; `docs/CHATGPT.md` sets out how it differs from Claude and `docs/RELEASE.md` › ChatGPT app how to test and submit it. Next: the private tests with real Claude and ChatGPT accounts.
 
 ## What the user gets
 

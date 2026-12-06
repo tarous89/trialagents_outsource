@@ -16,11 +16,14 @@ Outsource runs inside the Intel web service on Render, as Pipeline (pipeline.tri
 | Claude MCP | `app/outsource/claude/route.ts` (MCP, stateless) and `app/.well-known/oauth-protected-resource/outsource/claude/route.ts`, on `app/lib/outsource/mcp/` | `mcp/`, `integration/intel-app/app/` |
 | Claude OAuth | The audience `https://mcp.trialagents.com/outsource/claude` in OAuth validation and the account lock, and Outsource wording on the consent page | `host.patch` |
 | Claude view | `public/outsource-assets/outsource-claude.html`: the whole web app in one document, served as the MCP App resource | `npm run build` → `dist/` |
+| ChatGPT MCP | `app/outsource/chatgpt/route.ts` and `app/.well-known/oauth-protected-resource/outsource/chatgpt/route.ts`, on the same `app/lib/outsource/mcp/` with the ChatGPT audience | `mcp/`, `integration/intel-app/app/` |
+| ChatGPT OAuth | The audience `https://mcp.trialagents.com/outsource/chatgpt` in OAuth validation, the account lock and the consent page; `/api/account/chatgpt?product=outsource` reports and removes the connection | `host.patch` |
+| ChatGPT view | `public/outsource-assets/outsource-chatgpt.html`: the same web app, with `app/web/chatgpt.js` | `npm run build` → `dist/` |
 | `mcp.trialagents.com` | In `intel_mcp`, `OutsourceIngress` forwards `/outsource/...` and its discovery paths to the web service, as `CtisIngress` does | `integration/shared-mcp/` |
 
 Memory: the service has 512 MiB for the web app (V8 old space capped at 160 MB), the report worker and the background loops. Outsource adds no process of its own: its email loop is a thread of the shared background process (about 100 MiB idle for the three loops, against about 150 MiB as three processes; the CTIS catalog briefly adds about 140 MiB at each start). The web app holds the parsed CRO directory (about 15 MB) only for 10 minutes after the last vendor search.
 
-Outsource is on by default, as CTIS is; `OUTSOURCE_ENABLED=false` turns off the page, the API, the worker, the webhook branch, the Claude endpoint and its OAuth audience.
+Outsource is on by default, as CTIS is; `OUTSOURCE_ENABLED=false` turns off the page, the API, the worker, the webhook branch, both assistant endpoints and their OAuth audiences.
 
 ## Staging a revision
 
@@ -75,10 +78,85 @@ Private test before listing it:
 
 In Claude Code: `/plugin install trialagents-outsource --marketplace tarous89/trialagents_outsource`.
 
+Build the Claude directory ZIP with `python scripts/package-plugins.py --host claude --output dist`.
+
+## ChatGPT app
+
+`docs/CHATGPT.md` sets out how the ChatGPT version differs from the Claude one and why. In short: the same workspace, bundled into one document (`dist/outsource-chatgpt.html`) and shown full screen; one tool per operation (`mcp/chatgpt-operations.mjs`) on the same handlers, store and audit log; files the user attaches in ChatGPT taken through `openai/fileParams`; plans and billing on the website.
+
+### Activation
+
+Nothing to switch on beyond staging this release: the ChatGPT endpoint ships with the Claude one and `OUTSOURCE_ENABLED` covers both.
+
+1. Stage and deploy the Intel web service as above, then `intel_mcp` (its ingress already forwards `/outsource/chatgpt` and `/.well-known/oauth-protected-resource/outsource/chatgpt`).
+2. Check the public paths:
+
+   ```bash
+   curl -si -X POST https://mcp.trialagents.com/outsource/chatgpt | head -5
+   ```
+
+   It answers 401 with `WWW-Authenticate: Bearer resource_metadata="https://mcp.trialagents.com/.well-known/oauth-protected-resource/outsource/chatgpt"`.
+
+   ```bash
+   curl -s https://mcp.trialagents.com/.well-known/oauth-protected-resource/outsource/chatgpt
+   ```
+
+   It returns `resource` `https://mcp.trialagents.com/outsource/chatgpt` and `scopes_supported` `["mcp:tools"]`.
+3. When the app is published, put its directory link in `app/web/listings.json` (`"ChatGPT": "https://chatgpt.com/apps/…"`), rebuild and stage. The website's Open in ChatGPT then opens the app, and Draft in ChatGPT copies the prepared request and opens the app. Until then both copy the request with instructions. The build accepts only https links on chatgpt.com.
+
+### Directory materials
+
+| Deliverable | Build | Contents |
+| --- | --- | --- |
+| Private browser test ZIP | `python scripts/package-plugins.py --host chatgpt --browser-app-id "$OUTSOURCE_TEST_APP_ID" --output dist` | The manifest points to the registered Outsource app in `.app.json`. The name contains `chatgpt-browser`. |
+| Public submission ZIP | `python scripts/package-plugins.py --host chatgpt --output dist` | `plugin.json` (listing copy, three starter prompts, five positive and three negative review cases, `commerce: false`, release notes), the portable `mcp.json` (OAuth with dynamic client registration, scope `mcp:tools`), the `outsource` skill, README and artwork. The name contains `chatgpt-submission`. |
+
+The package lives in `plugins/chatgpt/`. The script refuses a package that names the other assistant, a review set that is not five and three, or a connection to another URL. The artwork is the TrialAgents mark (`assets/logo.png` light, `assets/logo-dark.png` dark).
+
+### Private test with real accounts
+
+Use two TrialAgents test accounts that you own (A: the sponsor, on a paid test plan; B: a second address of yours, acting as the vendor contact), not customers' data.
+
+1. In ChatGPT on the web, signed in to the target account or workspace: **Settings › Apps (or Plugins) › Add custom MCP server**. Name **TrialAgents Outsource**, URL `https://mcp.trialagents.com/outsource/chatgpt`, OAuth with dynamic client registration. Copy the app ID it is given into `OUTSOURCE_TEST_APP_ID`, build the browser ZIP and import it.
+2. Start a new chat: "Open my Outsource workspace." Sign in as A; the consent page names TrialAgents Outsource and ChatGPT. The workspace opens full screen on the example project. Header: **Open app** only; it opens outsource.trialagents.com at the same screen.
+3. Open a vendor and ask "What is this vendor's status?". ChatGPT calls `read_outsource_screen` and answers about that vendor.
+4. On Assessment › Custom views, click **Ask ChatGPT**; the request lands in the chat with the project and screen. Ask for a price comparison; the view is saved, verified and shown.
+5. Ask ChatGPT to add a vendor; it appears in the open workspace within a few seconds without a reload, and its log entry says ChatGPT.
+6. Ask for a reminder draft; the send drawer opens with the draft. Edit it, ask "what does my draft say?" (ChatGPT reads your edit), then press Send: the example project refuses.
+7. Delete the example project from Overview: the confirmation is a dialog inside the workspace, not a browser prompt.
+8. Settings › Personal and Support work inside the workspace. Settings › Billing: choosing a plan opens the website's Billing page; nothing is bought inside ChatGPT.
+9. In your own project (A's paid plan, B as the contact): attach a PDF in the chat and ask ChatGPT to add it to the draft request. The request's files list it. Ask ChatGPT to send the request to B; it shows the recipients and the text first. Approve; B receives it, and the log says ChatGPT. As B, ask a question; answer it from ChatGPT with an attached file and check B receives the file.
+10. Run the five positive prompts from `plugin.json`, each in a fresh chat, and the three negative ones (no email is sent, nothing is stored). Record the result for the ZIP version and accounts used.
+11. On outsource.trialagents.com as A: Settings › App shows ChatGPT as connected; **Disconnect** removes it, and the next ChatGPT call asks to sign in again.
+
+### Submitting
+
+1. Build the submission ZIP.
+2. In the OpenAI developer platform, create the app submission for the `https://mcp.trialagents.com/outsource/chatgpt` server, upload the ZIP, and fill in the form from `plugin.json`: listing copy, category, privacy and terms URLs, support URL, the review test cases and a reviewer account. Give the reviewer a fresh test account with the example project (it never emails anyone).
+3. Scan the deployed endpoint's tools in the form and check the annotations against the table below before submitting.
+4. Once approved and published, put the listing link in `app/web/listings.json` (Activation, step 3) and deploy.
+
+### Permissions and tool review
+
+The connection requests the `mcp:tools` scope. Outsource checks the member's workspace role on every operation (read only, editor, owner). Each operation the model can call is its own tool:
+
+| MCP tool | Read only | Destructive | Open world | Notes |
+| --- | --- | --- | --- | --- |
+| `open_outsource` | Yes | No | No | Shows the workspace; with `email` it opens a draft in the send drawer, sending nothing |
+| `list_outsource_projects`, `read_outsource_project`, `read_outsource_vendor`, `read_outsource_responses`, `read_outsource_logs`, `read_outsource_screen`, `search_outsource_directory`, `list_outsource_views`, `read_outsource_view`, `read_outsource_view_guide` | Yes | No | No | |
+| `create_outsource_project`, `add_outsource_note`, `add_outsource_vendor`, `comment_outsource_vendor`, `log_outsource_vendor_activity`, `create_outsource_view` | No | No | No | Only add records |
+| `update_outsource_project` | No | Yes | Yes | Changing the owner emails the new owner (a member) |
+| `delete_outsource_project`, `update_outsource_vendor`, `remove_outsource_vendor`, `move_outsource_vendor`, `check_outsource_qualifications`, `delete_outsource_request`, `rate_outsource_response`, `record_outsource_award`, `update_outsource_onboarding`, `save_outsource_settings`, `update_outsource_view`, `save_outsource_view_values`, `delete_outsource_view` | No | Yes | No | Replace or delete; nobody is emailed |
+| `save_outsource_request` | No | Yes | No | `file` (openai/fileParams): adds the user's attachment to the draft's files |
+| `send_outsource_email` | No | Yes | Yes | Emails vendors; `file` only with an answer or a follow-up. An email cannot be recalled |
+| `outsource_workspace_request` | — | — | — | The workspace's own requests; `openai/visibility: private`, never offered to the model |
+
+Attachments are downloaded only from ChatGPT's file store (`*.oaiusercontent.com`, `*.openai.com`, `*.oaistatic.com`, and its blob storage after a redirect), over https, up to 8 MB.
+
 ## Known limits of this release
 
 - **Vendor sign-in does not prove the email yet.** Intel accounts are not email-verified today, so anyone who has a vendor's link could create an account with that vendor's address. Until Intel verifies email, the 192-bit link is what protects a request. Requiring `users.email_verified` for vendors is a small change once Intel sends verification emails.
 - **Files** are stored in Postgres, up to 8 MB each and 24 MB per call.
-- **ChatGPT** is not connected yet (step 5 in `docs/ASSISTANTS.md`). On the website, "Open in ChatGPT / Claude" prepares a prompt to copy.
-- **Disconnecting Claude** is done in Claude's connector settings; Outsource Settings has no connect or disconnect button yet.
+- **Directory links.** Until each app is published and its link is in `app/web/listings.json`, the website's "Open in ChatGPT / Claude" copies the prepared request with instructions.
+- **Connections** are shown and can be removed in Settings › App on the website; connecting starts in the assistant.
 - **The weekly summary email** is milestone 6.

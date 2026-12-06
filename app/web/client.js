@@ -24,9 +24,11 @@ const TEMPLATES = [
   {id: 't4', name: 'Laboratory or facility real estate', description: 'Location, fit-out, containment level, availability and lease terms.'},
 ]
 
+// A record an assistant made shows the assistant (its source); the app, a panel ("<assistant> workspace") and the system show the person.
+const assistantSource = src => Boolean(src) && !['web', 'system', 'vendor', 'email'].includes(src) && !/ workspace$/.test(src)
 class ApiError extends Error { constructor(status, message) { super(message); this.status = status } }
 async function post(path, body) {
-  // Inside Claude, requests run through the panel's own tool on the MCP connection (app/web/claude.js).
+  // Inside an assistant's panel, requests run through the panel's own tool on the MCP connection (app/web/claude.js, chatgpt.js).
   const T = window.outsourceTransport
   if (T) { try { return await T(body) } catch (e) { throw new ApiError(e.status ?? 0, e.message || 'Something went wrong. Try again.') } }
   let res
@@ -78,7 +80,7 @@ function toProject(s, settings) {
     scope: {summary: '', geography: '', milestones: [], deliverables: [], qualifications: [], criteria: [], assumptions: '', ...P.scope, notes: (P.notes || []).map(n => ({...n, date: iso(n.date)}))},
     vendors, requests, responses, assessments, verdicts, award: award || undefined, raw: s,
     views: (s.views || []).map(v => ({id: v.id, title: v.title, summary: v.summary, kind: v.kind, renderer: v.renderer, query: v.query, presentation: v.presentation, state: v.state || {}, version: v.version,
-      by: v.source === 'ChatGPT' || v.source === 'Claude' ? v.source : v.author_name, authorId: v.author_id, date: iso(v.updated_at), created: iso(v.created_at)}))}
+      by: assistantSource(v.source) ? v.source : v.author_name, authorId: v.author_id, date: iso(v.updated_at), created: iso(v.created_at)}))}
 }
 
 const C = {
@@ -130,6 +132,8 @@ const C = {
   readFiles: list => Promise.all([...list].map(f => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok({name: f.name, bytes: f.size, url: String(r.result).replace(/^data:;base64,/, 'data:application/octet-stream;base64,')}); r.onerror = () => fail(new ApiError(400, 'Could not read ' + f.name)); r.readAsDataURL(f) }))),
   async download(id, token) {
     const f = token ? await C.vendor('file.get', token, {id}) : await C.query('file.get', {id})
+    // A host that saves files itself (chatgpt.js) gets the file; elsewhere the browser downloads it.
+    if (window.outsourceHost?.download) return window.outsourceHost.download(f)
     const a = document.createElement('a'); a.href = f.content; a.download = f.name; document.body.append(a); a.click(); a.remove()
   },
 }

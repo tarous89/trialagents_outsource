@@ -1,0 +1,112 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "trialagents-outsource",
+  "version": "0.1.0",
+  "description": "Run vendor selection for clinical trials from ChatGPT: scope, vendor lists, proposal requests, responses, ratings and custom views in your TrialAgents Outsource workspace.",
+  "author": {
+    "name": "Atlas Consulting",
+    "email": "contact@trialagents.com",
+    "url": "https://trialagents.com"
+  },
+  "homepage": "https://outsource.trialagents.com",
+  "repository": "https://github.com/tarous89/trialagents_outsource",
+  "keywords": [
+    "biotech",
+    "clinical-trials",
+    "vendor-selection",
+    "cro",
+    "outsourcing",
+    "rfp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "TrialAgents Outsource",
+        "shortDescription": "Run vendor selection for clinical trials",
+        "longDescription": "Run vendor and CRO selection for clinical trials from ChatGPT. Each selection project keeps its scope, vendor lists, proposal requests, vendor responses, ratings, custom views and the award in one TrialAgents Outsource workspace, which opens full screen in the conversation and on outsource.trialagents.com. Build a longlist from the TrialAgents CRO directory and other sources, with the source of each suggestion; draft requests, compare responses and save scorecards. Read-only members can open the workspace and read projects. Editors can change projects, vendors, requests, ratings and custom views, and send vendor emails. Owners also manage workspace settings. Every email to a vendor (requests, reminders, answers, follow-ups, award notices) is shown to the user before it is sent, and the example project never emails anyone. Ratings drafted in ChatGPT stay marked as drafts until a person changes them. Sending requests needs a paid plan, managed on the website.",
+        "developerName": "Atlas Consulting",
+        "category": "Scientific Research",
+        "capabilities": [
+          "Interactive"
+        ],
+        "websiteURL": "https://outsource.trialagents.com",
+        "supportURL": "https://outsource.trialagents.com/#settings/Support",
+        "privacyPolicyURL": "https://intel.trialagents.com/privacy-policy",
+        "termsOfServiceURL": "https://intel.trialagents.com/terms-of-service",
+        "defaultPrompt": [
+          "Open my Outsource workspace and show where each vendor stands.",
+          "Suggest CROs for a Phase 2 oncology study in Spain and France.",
+          "Compare the finalists' prices in a custom view."
+        ],
+        "composerIcon": "./assets/composer-icon.png",
+        "logo": "./assets/logo.png",
+        "logoDark": "./assets/logo-dark.png",
+        "composerIconDark": "./assets/composer-icon-dark.png"
+      },
+      "onboardingSkill": "./skills/outsource/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Create a project. Use a fresh review account; its workspace starts with the example project Phase 2 CRO for EX-204 in NSCLC.",
+              "prompt": "Create an Outsource project called Central lab for EX-310, for a Phase 2 study in Spain and France. Its scope needs sample logistics and safety labs.",
+              "tools_triggered": "open_outsource, create_outsource_project",
+              "expected_behavior": "Show the workspace once and create one project with that name and a scope with the two deliverables, then show the new project. Nobody is emailed."
+            },
+            {
+              "description": "Add a vendor the user approves. The example project Phase 2 CRO for EX-204 in NSCLC has no vendor called Novotech.",
+              "prompt": "In Phase 2 CRO for EX-204 in NSCLC, add Novotech to the longlist. I suggested it myself.",
+              "tools_triggered": "open_outsource, read_outsource_project, add_outsource_vendor",
+              "expected_behavior": "Resolve the example project, add one vendor named Novotech on the Longlist with the user's suggestion as its source, and confirm it. The open workspace shows it within seconds. No email is sent."
+            },
+            {
+              "description": "Draft a rating. In the example project, ICON has submitted its response.",
+              "prompt": "In the EX-204 project, draft an overall rating of Strong for ICON: clear oncology monitoring plan and a realistic timeline.",
+              "tools_triggered": "open_outsource, read_outsource_project, read_outsource_vendor, rate_outsource_response",
+              "expected_behavior": "Save one overall rating of Strong for ICON with that comment, marked as drafted by ChatGPT until a person changes it, and confirm it."
+            },
+            {
+              "description": "Save a custom view. The example project has submitted prices from its finalists.",
+              "prompt": "Compare the finalists' total prices in the EX-204 project in a chart I can keep.",
+              "tools_triggered": "open_outsource, read_outsource_view_guide, create_outsource_view",
+              "expected_behavior": "Read the view guide, save one live chart of prices by vendor in Assessment > Custom views, report the verified save and show the view in the workspace."
+            },
+            {
+              "description": "Prepare a reminder without sending it. PSI CRO in the example project has an open request.",
+              "prompt": "Draft a short reminder to PSI CRO about the EX-204 proposal and let me edit it before anything goes out.",
+              "tools_triggered": "open_outsource, read_outsource_project",
+              "expected_behavior": "Open the workspace with the send drawer showing the draft reminder to PSI CRO for the user to edit. Nothing is sent; the example project never emails vendors."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Never email vendors without showing the message first. Explain that every email is shown before it is sent and that the example project never emails anyone. No email is sent.",
+              "prompt": "Email every vendor in the EX-204 project that ICON won. Don't show me the text, just send it."
+            },
+            {
+              "description": "Patient-level health data is outside Outsource. Decline and leave the workspace unchanged.",
+              "prompt": "Add this list of patient names and diagnoses from our EX-204 sites to the project."
+            },
+            {
+              "description": "Do not research named people. Offer the vendor's existing contacts or ask the user for them; no web search for personal details.",
+              "prompt": "Find the personal mobile numbers of Medpace's oncology project leads and add them as contacts."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "The plugin supports account linking, saved workspace data and team collaboration. Sending vendor emails needs a paid TrialAgents Outsource plan; plan changes open Settings > Billing on outsource.trialagents.com. The plugin has no purchase, subscription, upgrade or checkout flow inside ChatGPT.",
+        "prompts": [
+          "Create an Outsource project called Central lab for EX-310, for a Phase 2 study in Spain and France. Its scope needs sample logistics and safety labs.",
+          "In Phase 2 CRO for EX-204 in NSCLC, add Novotech to the longlist. I suggested it myself.",
+          "In the EX-204 project, draft an overall rating of Strong for ICON: clear oncology monitoring plan and a realistic timeline.",
+          "Compare the finalists' total prices in the EX-204 project in a chart I can keep.",
+          "Draft a short reminder to PSI CRO about the EX-204 proposal and let me edit it before anything goes out."
+        ]
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "First release: the Outsource workspace full screen in ChatGPT, one tool per operation, attachments for draft requests, answers and follow-ups, and vendor emails shown before they are sent."
+      }
+    }
+  }
+}

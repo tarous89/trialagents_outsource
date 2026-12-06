@@ -73,7 +73,7 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
     bridge.oninitialized = () => bridge.sendToolResult(${JSON.stringify({content: opened.content, structuredContent: opened.structuredContent, _meta: opened._meta})});
     bridge.connect(new PostMessageTransport(iframe.contentWindow, iframe.contentWindow)).then(() => iframe.src = '/widget');`}, bundle: true, write: false, format: 'iife'})
   const browser = await chromium.launch(); t.after(() => browser.close())
-  const page = await browser.newPage({viewport: {width: 1300, height: 900}}), links = [], messages = [], calls = [], errors = [], modes = []
+  const page = await browser.newPage({viewport: {width: 1300, height: 900}, deviceScaleFactor: process.env.SHOTS ? 2 : 1}), links = [], messages = [], calls = [], errors = [], modes = []
   page.on('pageerror', e => errors.push(e.message))
   await page.exposeFunction('sent', p => { messages.push(p) })
   await page.exposeFunction('opened', u => { links.push(u) })
@@ -95,6 +95,8 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   assert.ok(await frame.getByText('PSI CRO').first().isVisible())
   const shot = async name => { if (process.env.SHOTS) await new Promise(r => setTimeout(r, 600)), await page.screenshot({path: process.env.SHOTS + '/' + name + '.png'}) }
   await shot('claude-vendors')
+  // For comparison with the ChatGPT panel's shots: the same screen at the side panel's widths.
+  if (process.env.SHOTS) { for (const width of [420, 760]) { await page.setViewportSize({width, height: 900}); await shot('claude-vendors-' + width) } await page.setViewportSize({width: 1300, height: 900}) }
   await inFrame().evaluate(() => window.outsourcing.navigate({hash: 'settings/App'}))
   await shot('claude-settings')
   // Personal and Support open in the panel itself, not on the website.
@@ -138,8 +140,9 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   await inFrame().evaluate(() => document.getElementById('drawer').close())
 
   // A change made in the chat appears without reloading.
-  await claude('edit_outsource_project', {workspace, workspace_context, project: ex, request_id: randomUUID(), action: 'save_vendor', details: {name: 'Worldwide Clinical Trials', sources: ['You']}})
-  await frame.getByText('Worldwide Clinical Trials').first().waitFor({timeout: 12000})
+  await claude('edit_outsource_project', {workspace, workspace_context, project: ex, request_id: randomUUID(), action: 'save_vendor', details: {name: 'Novotech', sources: ['You']}})
+  assert.equal(await frame.getByText('Novotech').count(), 0)
+  await frame.getByText('Novotech').first().waitFor({timeout: 12000})
 
   // open_outsource with email opens the send drawer with Claude's draft; the user's edit reaches Claude.
   const psi = (await claude('read_outsource', {workspace, workspace_context, what: 'project', project: ex})).structuredContent.result.vendors.find(v => v.name === 'PSI CRO').id
