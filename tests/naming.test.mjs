@@ -1,4 +1,4 @@
-// Each assistant's version names only that assistant (docs/CHATGPT.md, "Naming"): nothing a ChatGPT user or model sees
+// Each assistant's version names only that assistant (docs/CHATGPT.md, "Naming the host"): nothing a ChatGPT user or model sees
 // says Claude, and nothing a Claude user or model sees says ChatGPT or OpenAI. Checked on the panel each host loads, the
 // tool list, instructions and resources each endpoint serves, the results of a session that uses every tool, the plugin
 // package and the audit sources. The web app (dist/outsource.html) offers both and is not checked.

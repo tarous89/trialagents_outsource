@@ -2,8 +2,8 @@
 // as Pipeline and CTIS are: the server code under app/lib/outsource, the routes, the worker and the
 // built pages under public/outsource-assets, and the MCP server for Claude and ChatGPT under app/lib/outsource/mcp. The
 // edits to Intel's own files (proxy.ts, the sign-in page, OAuth, the account connection routes and the Stripe webhook)
-// are in integration/intel-app/host.patch and are applied only if not already present. A checkout that has the
-// previous committed version of the patch is upgraded: that version is reversed first.
+// are in integration/intel-app/host.patch and are applied only if not already present. A checkout that has an
+// earlier committed version of the patch is upgraded: that version is reversed first.
 //   npm run build && node scripts/stage-app.mjs /path/to/intel_agent_app
 import {cp, mkdir, readFile, rm, writeFile} from 'node:fs/promises'
 import {execFileSync} from 'node:child_process'
@@ -17,10 +17,14 @@ const ok = (...a) => { try { apply(...a); return true } catch { return false } }
 if (ok('--check', src + '/host.patch')) { apply(src + '/host.patch'); console.log('host.patch applied') }
 else if (ok('--reverse', '--check', src + '/host.patch')) console.log('host.patch already applied')
 else {
-  // The checkout has an earlier version: reverse the last committed patch, then apply this one.
+  // The checkout has an earlier version: find it in the patch's history, reverse it, then apply this one.
   const previous = path.join(os.tmpdir(), 'outsource-host-previous.patch')
-  await writeFile(previous, execFileSync('git', ['show', 'HEAD:integration/intel-app/host.patch']))
-  if (!ok('--reverse', '--check', previous)) throw Error('host.patch does not apply, and the checkout does not have the previous version either. Bring Intel\'s files to one of them first.')
+  let found = false
+  for (const commit of git('log', '-n', '30', '--format=%H', '--', 'integration/intel-app/host.patch').split('\n').filter(Boolean)) {
+    await writeFile(previous, execFileSync('git', ['show', commit + ':integration/intel-app/host.patch']))
+    if (ok('--reverse', '--check', previous)) { found = true; break }
+  }
+  if (!found) throw Error('host.patch does not apply, and the checkout has none of its earlier versions either. Bring Intel\'s files to one of them first.')
   apply('--reverse', previous)
   if (!ok('--check', src + '/host.patch')) { apply(previous); throw Error('host.patch does not apply after reversing the previous version; the checkout is unchanged.') }
   apply(src + '/host.patch'); console.log('host.patch upgraded from the previous version')
