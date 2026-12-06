@@ -364,6 +364,10 @@ test('archiving from either assistant names the open requests and runs nothing u
     const done = (await archive({project: ex, close_open_requests: true})).structuredContent.result
     assert.deepEqual([done.archived, done.closed_requests], [true, 2])
     assert.ok(await listed())
+    const seen = (await invoke('open_outsource', {read: 'projects'}, run, {assistant})).structuredContent.result.projects.find(p => p.id === ex)
+    assert.equal(seen.archived, true, 'the assistant sees it is archived')
+    const brief = (await invoke(assistant === 'ChatGPT' ? 'read_outsource_project' : 'read_outsource', {project: ex, ...(assistant === 'ChatGPT' ? {} : {what: 'project'})}, run, {assistant})).structuredContent.result
+    assert.equal(brief.project.archived, true)
     const blocked = await call(assistant === 'ChatGPT' ? 'add_outsource_note' : 'edit_outsource_project', {project: ex, text: 'x', ...(assistant === 'ChatGPT' ? {} : {action: 'add_note'})})
     assert.match(blocked.content[0].text, /archived\. Restore it/)
     assert.equal((await restore({project: ex})).isError, undefined)

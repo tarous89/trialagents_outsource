@@ -269,7 +269,7 @@ const responseOf = (s, v) => s.responses.find(r => r.vendor_id === v)
 function projectBrief(s) {
   const P = s.project
   return {
-    project: {id: P.id, name: P.name, status: P.status, owner: P.owner, owner_id: P.ownerId, revision: P.revision, example: P.example || undefined,
+    project: {id: P.id, name: P.name, status: P.status, owner: P.owner, owner_id: P.ownerId, revision: P.revision, example: P.example || undefined, archived: P.archived ? true : undefined,
       template: P.template, description: P.description, scope: P.scope, notes: (P.notes || []).map(n => ({by: n.by, date: n.date, text: n.text}))},
     vendors: s.vendors.map(v => {
       const r = recipientOf(s, v.id)
@@ -315,7 +315,7 @@ async function readOutsource(a, run) {
     case 'projects': {
       const b = await run({op: 'bootstrap', workspace: w})
       return {data: {workspace: b.workspace, title: b.title, role: b.role, plan: b.plan, workspaces: b.workspaces,
-        projects: b.projects.map(p => omit({id: p.id, name: p.name, status: p.status, owner: p.owner_name, example: p.example || undefined, vendors: p.vendors, requests_sent: p.sent, responses: p.received})),
+        projects: b.projects.map(p => omit({id: p.id, name: p.name, status: p.status, owner: p.owner_name, example: p.example || undefined, archived: p.archived_at ? true : undefined, vendors: p.vendors, requests_sent: p.sent, responses: p.received})),
         members: b.members.map(m => ({id: m.id, name: m.name, role: m.role}))}, show: target(w, {screen: 'projects'})}
     }
     case 'project': needs(a, ['project'], 'read_outsource project'); return {data: {workspace: w, ...projectBrief(await readProject(run, w, a.project))}, show: target(w, {project: a.project, screen: 'overview'})}
@@ -334,7 +334,7 @@ const handlers = {
     if (a.project && !b.projects.some(p => p.id === a.project)) fail('Project unavailable', 404)
     const screen = a.screen ?? (a.project ? 'overview' : 'projects')
     return {data: {workspace: w, title: b.title, role: b.role, plan: b.plan,
-      projects: b.projects.map(p => omit({id: p.id, name: p.name, status: p.status, example: p.example || undefined}))},
+      projects: b.projects.map(p => omit({id: p.id, name: p.name, status: p.status, example: p.example || undefined, archived: p.archived_at ? true : undefined}))},
       show: target(w, omit({project: a.project, screen, id: screen === 'settings' ? undefined : a.id, tab: screen === 'settings' ? a.id : undefined}))}
   },
   async read_outsource(a, run, {assistant}) {
