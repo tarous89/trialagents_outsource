@@ -8,10 +8,13 @@ import '../app/shared/views.js'
 
 const V = globalThis.OUTSOURCE_VIEWS
 export const origin = 'https://outsource.trialagents.com'
-// A new address whenever the view's metadata changes: Claude keeps what it first read for an address.
-export const claudeWidgetUri = 'ui://trialagents-outsource/claude-workspace-v3.html'
-// Earlier addresses stay readable, so conversations that showed them still open (v1, v2: no side-panel preference).
-export const legacyWidgetUris = ['ui://trialagents-outsource/claude-workspace-v1.html', 'ui://trialagents-outsource/claude-workspace-v2.html']
+// Claude keeps what it first read for a panel address, so the address names the panel's content:
+// claude-workspace-<first 12 hex of sha256(panel html)>.html, set by http.mjs from the panel it serves (panelUri).
+// Every release that changes the panel gets a new address; earlier addresses (v1–v3 and older hashes) stay readable
+// and serve the current panel, so conversations that showed them still open.
+export const claudeWidgetUri = 'ui://trialagents-outsource/claude-workspace.html'
+export const panelUri = hash => 'ui://trialagents-outsource/claude-workspace-' + hash + '.html'
+export const isPanelUri = uri => /^ui:\/\/trialagents-outsource\/claude-workspace(-[a-z0-9]{1,64})?\.html$/.test(String(uri))
 export const workspaceRequestTool = 'outsource_workspace_request'
 
 export const instructions = 'TrialAgents Outsource runs vendor selection for biotech sponsors: projects with a scope (deliverables, milestones, qualifications, criteria), vendors in segments (Longlist, Shortlist, Finalist, On hold, Selected, Not selected), proposal requests sent to vendors, their responses, ratings, custom views and the award. '
@@ -45,7 +48,9 @@ const scopeSchema = z.object({
   criteria: z.array(z.object({id: key, text: s})).optional(),
   contact: z.object({name: s, email: z.email()}).nullable().optional(),
 }).describe('The whole scope. Keep existing item ids when revising; ids are unique short keys across deliverables, qualifications and criteria.')
-const contact = z.object({id: key.optional().describe('Keep for an existing contact.'), name: s, email: z.email(), title: s.optional()})
+// Contacts saved before first and last names were separate have name only.
+const splitName = c => c.firstName !== undefined ? c : {...c, firstName: String(c.name || '').split(' ')[0], lastName: String(c.name || '').split(' ').slice(1).join(' ')}
+const contact = z.object({id: key.optional().describe('Keep for an existing contact.'), firstName: s.max(120), lastName: s.max(120).optional(), email: z.email(), title: s.optional()})
 const vendorDetails = z.object({
   name: s.optional().describe('Required for a new vendor.'), country: s.length(2).optional().describe('ISO country code of the headquarters, e.g. DE.'),
   hq: s.optional().describe('Headquarters city or address.'), services: s.optional().describe('What it offers that matters for this scope.'),
@@ -196,7 +201,7 @@ function projectBrief(s) {
     vendors: s.vendors.map(v => {
       const r = recipientOf(s, v.id)
       return {id: v.id, name: v.name, segment: v.segment, rank: v.rank, country: v.country, hq: v.hq, services: v.services,
-        contacts: v.contacts, fit: v.fit, qualified: Boolean(v.qualified), suggested: v.suggested || undefined, notice: v.notice?.kind,
+        contacts: v.contacts.map(splitName), fit: v.fit, qualified: Boolean(v.qualified), suggested: v.suggested || undefined, notice: v.notice?.kind,
         request: r ? {request: r.request_id, state: r.state, sent: r.sent_at, open_until: r.due_at} : undefined}
     }),
     requests: s.requests.map(r => ({id: r.id, title: r.title, revision: r.revision, sent: r.sent, weeks: r.weeks, instructions: r.instructions,

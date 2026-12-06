@@ -61,7 +61,8 @@ test('sponsor and vendor complete a selection in the browser', {skip: !chromium 
   await alex.click('[data-nav="vendors"]')
   await alex.click('.title-actions [data-add-vendor]')
   await alex.fill('#av-name', 'Northbridge Clinical Research')
-  await alex.fill('#av-contacts [data-c="name"]', 'Dana Whitfield')
+  await alex.fill('#av-contacts [data-c="firstName"]', 'Dana')
+  await alex.fill('#av-contacts [data-c="lastName"]', 'Whitfield')
   await alex.fill('#av-contacts [data-c="email"]', 'dana@northbridge.example')
   await alex.click('[data-create-vendor]')
   await notice(alex, 'added to the longlist')
@@ -142,5 +143,21 @@ test('sponsor and vendor complete a selection in the browser', {skip: !chromium 
   assert.ok(subjects, 'award notice delivered')
   const dana2 = (await mail()).filter(m => m.to === 'dana@northbridge.example').map(m => m.subject)
   assert.ok(dana2.length >= 4, dana2.join('\n'))
+  assert.deepEqual(errors, [])
+})
+
+test('a change made elsewhere (Claude, a teammate) shows in an open tab without reloading', {skip: !chromium && 'Playwright is not installed'}, async () => {
+  const kim = await as('kim@example.com')
+  await kim.goto(server.origin + '/')
+  await kim.getByText('This is an example project').waitFor()
+  await kim.click('#rail [data-nav="projects"]')
+  const workspace = await kim.evaluate(() => window.outsourcing.D.workspace)
+  // The same person, through another client: the server's own write path, as the Claude panel uses.
+  const res = await fetch(server.origin + '/api/outsource', {method: 'POST', headers: {'content-type': 'application/json', cookie: 'dev_user=' + encodeURIComponent('kim@example.com')},
+    body: JSON.stringify({op: 'project.create', workspace, input: {name: 'Made in Claude'}, requestId: crypto.randomUUID()})})
+  assert.equal(res.status, 200, await res.clone().text())
+  const t0 = Date.now()
+  await kim.getByText('Made in Claude').first().waitFor({timeout: 4000})
+  assert.ok(Date.now() - t0 < 4000)
   assert.deepEqual(errors, [])
 })

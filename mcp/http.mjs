@@ -2,7 +2,7 @@
 // Served by the Intel web service at /outsource/claude and /outsource/chatgpt, forwarded from mcp.trialagents.com.
 import {createHash, createHmac, randomUUID} from 'node:crypto'
 import {Server, createMcpHandler} from '@modelcontextprotocol/server'
-import {toolList, invoke, invokeWorkspaceRequest, describe, instructions, origin, claudeWidgetUri, legacyWidgetUris, workspaceRequestTool} from './tools.mjs'
+import {toolList, invoke, invokeWorkspaceRequest, describe, instructions, origin, claudeWidgetUri, panelUri, isPanelUri, workspaceRequestTool} from './tools.mjs'
 
 export const claudeResource = 'https://mcp.trialagents.com/outsource/claude'
 export const chatgptResource = 'https://mcp.trialagents.com/outsource/chatgpt'
@@ -28,7 +28,11 @@ export function outsourceHttp({authorize, run, readWidget, audience = claudeReso
   const assistant = assistantFor(audience)
   // preferredDisplayMode (a Claude extension to _meta.ui, read from the resources/read item): Claude moves the view to the
   // side panel by itself once the tool call returns. A request from the view without a click is refused.
-  const view = {uri: claudeWidgetUri, meta: {ui: {domain: claudeDomain(audience), csp: {connectDomains: [], resourceDomains: []}, preferredDisplayMode: 'fullscreen'}}}
+  const view = {meta: {ui: {domain: claudeDomain(audience), csp: {connectDomains: [], resourceDomains: []}, preferredDisplayMode: 'fullscreen'}}}
+  // The panel's address comes from its content, read once per process (it changes only with a deploy).
+  let panel = null
+  const current = () => panel ??= Promise.resolve(readWidget ? readWidget() : '').then(html => ({html, uri: panelUri(createHash('sha256').update(html).digest('hex').slice(0, 12))}), e => { panel = null; throw e })
+  const tools = async () => { const {uri} = await current(); return toolList.map(t => t._meta?.ui?.resourceUri === claudeWidgetUri ? {...t, _meta: {...t._meta, ui: {...t._meta.ui, resourceUri: uri}}} : t) }
   return async request => {
     if (new URL(request.url).pathname !== new URL(audience).pathname) return new Response(null, {status: 404})
     const token = /^Bearer (\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]
@@ -38,7 +42,7 @@ export function outsourceHttp({authorize, run, readWidget, audience = claudeReso
       'WWW-Authenticate': 'Bearer resource_metadata="' + new URL(metadataPath(audience), audience).href + '", scope="mcp:tools"', 'Cache-Control': 'no-store'}})
     const handler = createMcpHandler(() => {
       const server = new Server({name: 'TrialAgents Outsource', version}, {capabilities: {tools: {}, resources: {}}, instructions})
-      server.setRequestHandler('tools/list', () => ({tools: toolList}))
+      server.setRequestHandler('tools/list', async () => ({tools: await tools()}))
       server.setRequestHandler('tools/call', async ({params}) => {
         if (params.name === workspaceRequestTool) return invokeWorkspaceRequest(params.arguments, r => run(user, r, assistant + ' workspace'))
         // As in CTIS: workspace_context ties later calls to a workspace shown in this conversation. It is made from the
@@ -61,10 +65,10 @@ export function outsourceHttp({authorize, run, readWidget, audience = claudeReso
         }
         return reply
       })
-      server.setRequestHandler('resources/list', () => ({resources: [{uri: view.uri, name: 'TrialAgents Outsource workspace', mimeType: mime, _meta: view.meta}]}))
+      server.setRequestHandler('resources/list', async () => ({resources: [{uri: (await current()).uri, name: 'TrialAgents Outsource workspace', mimeType: mime, _meta: view.meta}]}))
       server.setRequestHandler('resources/read', async ({params}) => {
-        if (![view.uri, ...legacyWidgetUris].includes(params.uri) || !readWidget) throw new Error('Unknown TrialAgents Outsource resource')
-        return {contents: [{uri: params.uri, mimeType: mime, text: await readWidget(), _meta: view.meta}]}
+        if (!isPanelUri(params.uri) || !readWidget) throw new Error('Unknown TrialAgents Outsource resource')
+        return {contents: [{uri: params.uri, mimeType: mime, text: (await current()).html, _meta: view.meta}]}
       })
       return server
     }, {legacy: 'stateless', maxRequestBodySize: 32_000_000}) // panel uploads: up to 24 MB of files per call, as on the web

@@ -389,8 +389,7 @@ function vendorDrawer(vid) {
   const logKind = k => ({Scheduled: 'meeting', Meeting: 'meeting', Call: 'meeting', Note: 'note', Sent: 'request', Received: 'response'}[k] || 'note');
   const log = [...events(p, vid).map(([d, k, t]) => [d, k, t, '']), ...(v.log || []).map(l => [l.date, logKind(l.kind), l.text, l.by])].sort((a, b) => b[0].localeCompare(a[0]));
   const logRows = log.map(([d, k, t, by]) => '<div class="log-row' + (d > D.today ? ' future' : '') + '"><span class="log-date">' + dayY(d) + '</span><span class="latest">' + kindIcon(k, 'sm') + '<span>' + (d > D.today ? tag('Scheduled', 'info') + ' ' : '') + E(t) + (by ? ' ' + meta(by) : '') + '</span></span></div>').join('');
-  drawer(E(v.name), '<p class="muted drawer-lead">' + [v.hq, v.services].filter(Boolean).map(E).join(' · ') + '</p>' + (v.suggested?.sources?.length ? '<p class="muted drawer-lead">Sources: ' + v.suggested.sources.map(E).join(' · ') + '</p>' : '') + '<label class="field">Segment' + segSelect(v, 'data-segment') + '</label>' +
-    '<div class="risk-summary">' + progress + '</div>' +
+  drawer(E(v.name), '<div class="risk-summary">' + progress + '</div>' + '<label class="field drawer-segment">Segment' + segSelect(v, 'data-segment') + '</label>' +
     '<details open><summary>Qualifications</summary><p class="muted" style="font-size:13px;margin:0 0 6px">Checked before sending a request, to decide the shortlist.' + (v.qualDone ? ' All checked by ' + E(v.qualDone.by) + ' on ' + day(v.qualDone.date) + '.' : '') + '</p>' + fitRows + '</details>' +
     '<details open><summary>Contacts · ' + v.contacts.length + '</summary>' + v.contacts.map(c => '<div class="contact-line"><span>' + E(c.name) + '<small>' + E(c.title) + '</small></span><span>' + E(c.email) + '</span></div>').join('') + '<div class="inline-add"><button type="button" data-add-contact="' + vid + '">＋ Add contact</button></div></details>' +
     '<details open><summary>Comments</summary>' + comments + '<div class="inline-add"><input placeholder="Add a comment" id="new-comment"><button type="button" data-comment="' + vid + '">Add</button></div></details>' +
@@ -832,7 +831,7 @@ function drawer(heading, body, actions, opts = {}) {
 }
 const closeDrawer = () => $('#drawer').open && $('#drawer').close();
 function messageDrawer(kind, rid, vid) {
-  const p = P(), r = R(p, rid), rec = r.recipients.find(x => x.vendorId === vid), v = V(p, vid), first = contact(p, rec.to[0]).name.split(' ')[0];
+  const p = P(), r = R(p, rid), rec = r.recipients.find(x => x.vendorId === vid), v = V(p, vid), first = firstOf(contact(p, rec.to[0]));
   const sign = '\n\nKind regards,\n' + D.user.name + '\n' + org();
   const t = {
     remind: ['Send reminder', 'Reminder: ' + r.title, 'Dear ' + first + ',\n\nThis is a reminder that our ' + r.title + ' is open until ' + dayY(expiry(r, rec)) + '. You can answer and ask us questions through the link in your invitation.' + sign, 'Send reminder'],
@@ -845,7 +844,7 @@ function messageDrawer(kind, rid, vid) {
 }
 // Selected / Not selected from Vendors or the vendor panel. The email is off until the user ticks it.
 function outcomeDrawer(vid, seg, noticeOnly) {
-  const p = P(), v = V(p, vid), x = recipientOf(p, vid), first = contact(p, x.rec.to[0]).name.split(' ')[0], sel = seg === 'Selected';
+  const p = P(), v = V(p, vid), x = recipientOf(p, vid), first = firstOf(contact(p, x.rec.to[0])), sel = seg === 'Selected';
   const sign = '\n\nKind regards,\n' + D.user.name + '\n' + org();
   const text = sel ? 'Dear ' + first + ',\n\nWe are pleased to tell you that ' + org() + ' has selected ' + v.name + ' for ' + p.name + '. We will contact you shortly about the contract and kick-off.' + sign
     : 'Dear ' + first + ',\n\nThank you for responding to our ' + x.r.title + '. After careful review, we have decided not to continue with ' + v.name + ' for ' + p.name + '. We appreciate the time your team put into the response.' + sign;
@@ -919,14 +918,16 @@ function newRequestDrawer() {
 function newProjectDrawer() {
   drawer('New project', '<p class="drawer-lead">One project for each vendor selection decision. Next, draft the scope with ' + (HOST ? HOST.assistant : 'an assistant') + ' or write it yourself.</p><label class="field">Project name *<input class="plan-name" placeholder="Select a CRO for…" id="np-name"></label><label class="field">Description<textarea id="np-desc" placeholder="The study or service, in a sentence or two"></textarea></label><label class="field">Owner' + ownerSelect('id="np-owner"', D.user.id) + '</label>', '<button type="button" class="primary" data-create-project>Create project</button>');
 }
-const contactRow = () => '<div class="contact-edit"><div class="grid"><label class="field">Name<input data-c="name"></label><label class="field">Title<input data-c="title"></label></div><label class="field">Email<input type="email" data-c="email"></label></div>';
+const contactRow = () => '<div class="contact-edit"><div class="grid"><label class="field">First name<input data-c="firstName" autocomplete="off"></label><label class="field">Last name<input data-c="lastName" autocomplete="off"></label></div><div class="grid"><label class="field">Title<input data-c="title"></label><label class="field">Email<input type="email" data-c="email"></label></div></div>';
+const firstOf = c => c?.firstName || String(c?.name || '').split(' ')[0];
 // Contacts typed in a drawer; rows left empty are skipped, half-filled ones are refused.
 function readContacts(root) {
   const out = [];
   for (const row of root.querySelectorAll('.contact-edit')) {
-    const v = k => row.querySelector('[data-c="' + k + '"]').value.trim(), c = {id: 'c' + Math.random().toString(36).slice(2, 10), name: v('name'), title: v('title'), email: v('email').toLowerCase()};
+    const v = k => row.querySelector('[data-c="' + k + '"]').value.trim(), c = {id: 'c' + Math.random().toString(36).slice(2, 10), firstName: v('firstName'), lastName: v('lastName'), title: v('title'), email: v('email').toLowerCase()};
+    c.name = [c.firstName, c.lastName].filter(Boolean).join(' ');
     if (!c.name && !c.email && !c.title) continue;
-    if (!c.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) { notify('Each contact needs a name and a valid email'); return null; }
+    if (!c.firstName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) { notify('Each contact needs a first name and a valid email'); return null; }
     out.push(c);
   }
   return out;
@@ -1342,7 +1343,45 @@ if (token) {
     fromHash();
     render();
     if (openVendor && V(P(), params.get('vendor'))) vendorDrawer(params.get('vendor'));
+    live();
   }
+}
+
+// Live updates on the web (server/live.mjs): the server pushes the workspace's newest audit ID when any change commits
+// (Claude, ChatGPT, a teammate, a vendor). A new ID reloads the data, at once or as soon as the user stops editing;
+// this tab's own writes already show. Returning to the tab also checks, in case a push was missed. In an assistant
+// panel the host's polling does this instead (claude.js).
+function live() {
+  let seen = null, pending = false, timer = null, source = null, ws = null;
+  const editing = () => { const a = document.activeElement; return $('#drawer').open || $('#confirm-dialog')?.open || S.draft || S.building || S.busy || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('main, #drawer')); };
+  const apply = async () => {
+    if (!pending) return;
+    if (editing()) { timer ??= setInterval(apply, 1500); return; }
+    clearInterval(timer); timer = null; pending = false;
+    try { await refresh(); } catch {}
+  };
+  const saw = id => {
+    if (seen === null || id === seen) { seen = id; return; }
+    seen = id;
+    if (C.writing || Date.now() - C.wrote < 2500) return;
+    pending = true; apply();
+  };
+  const connect = () => {
+    if (ws === D.workspace && source) return;
+    source?.close(); ws = D.workspace; seen = null;
+    if (!window.EventSource) return;
+    source = new EventSource('/api/outsource/events?workspace=' + encodeURIComponent(ws));
+    source.addEventListener('latest', e => saw(e.data));
+  };
+  const check = async () => {
+    if (document.hidden || !D) return;
+    if (ws !== D.workspace) return connect();
+    try { saw((await C.query('activity.latest')).latest); } catch {}
+  };
+  connect();
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('focus', check);
+  window.addEventListener('hashchange', () => { if (ws !== D?.workspace) connect(); });
 }
 window.outsourcing = {S, get D() { return D; }, get VX() { return VX; }, render, navigate, screen, refresh, currentHash};
 })();

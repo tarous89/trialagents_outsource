@@ -95,3 +95,11 @@ input[type=file]{font-size:14px}
 #followups .pad>.field:first-child{margin-top:0}
 .move{gap:6px}.move button{min-width:32px;padding:5px 8px}
 dialog.drawer.modal>.grip{display:none}
+
+/* A panel's title sits the same distance above its first field everywhere (settings, builder, scope, account). */
+.panel>h2+.pad{padding-top:0}
+.panel>h2+.pad>.field:first-child,.panel>h2+.pad>.grid:first-child>.field,.panel>h2+.pad>.grid:first-child>label{margin-top:4px}
+.account-email{display:flex;flex-direction:column;gap:4px}
+.account-email small{font-size:14px}
+/* Vendor drawer: Segment under the status summary. */
+.drawer-segment{margin:0 0 18px}

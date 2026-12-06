@@ -40,13 +40,19 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
     assert.ifError(json.error); return json.result
   }
   const claude = (name, args) => mcp('tools/call', {name, arguments: args})
-  // A new address for this panel, so Claude fetches it again; the old one still opens older conversations.
-  assert.equal(claudeWidgetUri, 'ui://trialagents-outsource/claude-workspace-v3.html')
-  const {contents: [resource]} = await mcp('resources/read', {uri: claudeWidgetUri})
+  // The panel's address names its content, so Claude fetches a changed panel instead of the copy it kept;
+  // earlier addresses still open older conversations, with the current panel.
+  const {createHash} = await import('node:crypto')
+  const uri = 'ui://trialagents-outsource/claude-workspace-' + createHash('sha256').update(widget).digest('hex').slice(0, 12) + '.html'
+  const listed = (await mcp('tools/list', {})).tools.find(x => x.name === 'open_outsource')
+  assert.equal(listed._meta.ui.resourceUri, uri)
+  assert.deepEqual((await mcp('resources/list', {})).resources.map(r => r.uri), [uri])
+  assert.ok(!(await mcp('tools/list', {})).tools.some(x => x._meta?.ui?.resourceUri === claudeWidgetUri))
+  const {contents: [resource]} = await mcp('resources/read', {uri})
   assert.equal(resource.text, widget)
   // Claude opens it in the side panel by itself: the preference is on the resources/read item.
   assert.equal(resource._meta.ui.preferredDisplayMode, 'fullscreen')
-  for (const old of ['v1', 'v2']) assert.equal((await mcp('resources/read', {uri: 'ui://trialagents-outsource/claude-workspace-' + old + '.html'})).contents[0].text, widget)
+  for (const old of ['v1', 'v2', 'v3', '0123456789ab']) assert.equal((await mcp('resources/read', {uri: 'ui://trialagents-outsource/claude-workspace-' + old + '.html'})).contents[0].text, widget)
 
   // Claude opens the example project's vendors.
   const first = await claude('open_outsource', {})

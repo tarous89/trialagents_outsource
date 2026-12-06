@@ -13,6 +13,7 @@ import {outsource} from '../app/server/store.mjs'
 import {directoryLoader} from '../app/server/directory.mjs'
 import {respond} from '../app/server/respond.mjs'
 import {deliverMail} from '../app/server/mail.mjs'
+import {liveHub, openStream, streamHeaders, UUID} from '../app/server/live.mjs'
 
 export async function startDevServer(port = 4317) {
   const here = p => new URL(p, import.meta.url)
@@ -25,6 +26,7 @@ export async function startDevServer(port = 4317) {
   const account = {read: async u => people.get(u.id) ?? {email: u.email, firstName: u.firstName ?? '', lastName: u.lastName ?? '', organization: ''},
     save: async (u, x) => { people.set(u.id, {email: u.email, ...x}); return people.get(u.id) }, support: async (u, message) => { support.push({email: u.email, message}) }}
   const sponsor = outsource(db, {origin, directory: directoryLoader(), account}), vendor = respond(db, {origin})
+  const hub = liveHub((channel, fn) => pg.listen(channel, fn))
   const mail = []
   const timer = setInterval(() => deliverMail(db, async m => { mail.push(m) }).catch(() => {}), 500)
   const userOf = req => {
@@ -45,6 +47,17 @@ export async function startDevServer(port = 4317) {
         try { return json(res, 200, await (url.pathname.endsWith('/respond') ? vendor(user, request) : sponsor(user, request, 'web'))) }
         catch (e) { return json(res, e.status || 500, {error: e.status ? e.message : 'Something went wrong'}) }
       }
+      if (req.method === 'GET' && url.pathname === '/api/outsource/events') {
+        const workspace = url.searchParams.get('workspace') || ''
+        if (!user) return json(res, 401, {error: 'Sign in to continue'})
+        if (!UUID.test(workspace)) return json(res, 400, {error: 'Choose a workspace'})
+        const latest = async () => (await sponsor(user, {op: 'activity.latest', workspace}, 'web')).latest
+        try { await latest() } catch (e) { return json(res, e.status || 500, {error: e.message}) }
+        res.writeHead(200, streamHeaders)
+        const stop = await openStream({hub, workspace, latest, write: t => res.write(t)})
+        req.on('close', stop)
+        return
+      }
       if (url.pathname === '/api/auth/logout') return send(res, 200, 'text/plain', 'ok', {'Set-Cookie': 'dev_user=; Path=/; Max-Age=0'})
       if (url.pathname === '/auth') {
         if (req.method === 'POST') { const f = new URLSearchParams(await body(req)), back = f.get('return') || '/'; return send(res, 303, 'text/plain', '', {'Set-Cookie': 'dev_user=' + encodeURIComponent(f.get('email')) + '; Path=/; SameSite=Lax', Location: back.startsWith('/') ? back : '/'}) }
@@ -63,7 +76,7 @@ export async function startDevServer(port = 4317) {
     } catch (e) { send(res, 500, 'text/plain', String(e.stack || e)) }
   })
   await new Promise(ok => server.listen(port, ok))
-  return {origin, pg, mail, close: async () => { clearInterval(timer); await new Promise(ok => server.close(ok)); await pg.close() }}
+  return {origin, pg, mail, close: async () => { clearInterval(timer); await new Promise(ok => { server.close(ok); server.closeAllConnections() }); await pg.close() }}
 }
 if (import.meta.url === 'file://' + process.argv[1]) {
   const s = await startDevServer(Number(process.argv[2]) || 4317)

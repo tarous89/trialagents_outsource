@@ -137,3 +137,9 @@ CREATE TABLE IF NOT EXISTS outsource.view (
 -- Ratings an assistant drafted keep its name until a person saves the rating again.
 ALTER TABLE outsource.rating ADD COLUMN IF NOT EXISTS draft_by text;
 CREATE TABLE IF NOT EXISTS outsource.screen (user_id text NOT NULL, instance text NOT NULL, workspace_id uuid NOT NULL REFERENCES outsource.workspace ON DELETE CASCADE, state jsonb NOT NULL, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(user_id,instance));
+-- Live updates: every audited change (web app, assistants, vendors, email, billing) notifies the web app when its
+-- transaction commits (app/server/live.mjs). Payload: <workspace id>:<audit id>.
+CREATE OR REPLACE FUNCTION outsource.notify_activity() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN PERFORM pg_notify('outsource_activity', NEW.workspace_id::text || ':' || NEW.id::text); RETURN NULL; END $$;
+DROP TRIGGER IF EXISTS outsource_audit_notify ON outsource.audit;
+CREATE TRIGGER outsource_audit_notify AFTER INSERT ON outsource.audit FOR EACH ROW EXECUTE FUNCTION outsource.notify_activity();

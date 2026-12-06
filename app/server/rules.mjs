@@ -74,11 +74,20 @@ export function scope(input) {
 export function contacts(arr) {
   check(list(arr, 20), 'Too many contacts')
   const ids = new Set()
-  for (const c of arr) {
-    check(plain(c) && key(c.id) && title(c.name) && email(c.email) && text(c.title, 240), 'Each contact needs a name and a valid email')
+  // A contact has a first and a last name; name is the two joined (what emails and lists show). Contacts saved
+  // before the split, or sent with name only, keep name as given and split it at the first space.
+  const out = arr.map(c => {
+    check(plain(c), 'Each contact needs a name and a valid email')
+    const firstName = String(c.firstName ?? '').trim(), lastName = String(c.lastName ?? '').trim()
+    const name = firstName || lastName ? [firstName, lastName].filter(Boolean).join(' ') : String(c.name ?? '').trim()
+    const [f = '', ...l] = name.split(/\s+/)
+    return {id: c.id, firstName: firstName || lastName ? firstName : f, lastName: firstName || lastName ? lastName : l.join(' '), name, title: c.title || '', email: typeof c.email === 'string' ? c.email.trim().toLowerCase() : c.email}
+  })
+  for (const c of out) {
+    check(key(c.id) && title(c.name) && text(c.firstName, 120) && text(c.lastName, 120) && email(c.email) && text(c.title, 240), 'Each contact needs a name and a valid email')
     check(!ids.has(c.id), 'Duplicate contact'); ids.add(c.id)
   }
-  return arr.map(c => ({id: c.id, name: c.name.trim(), title: c.title || '', email: c.email.trim().toLowerCase()}))
+  return out
 }
 export function vendor(input) {
   check(plain(input), 'Invalid vendor')

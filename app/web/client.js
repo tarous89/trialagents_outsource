@@ -109,7 +109,13 @@ const C = {
   },
   query: (op, input = {}) => post(API, {op, workspace: C.state.workspace, input}),
   // Every write carries a fresh request ID; a retry of the same call reuses it.
-  write: (op, input = {}, revision) => post(API, {op, workspace: C.state.workspace, input, requestId: uuid(), ...(revision === undefined ? {} : {revision})}),
+  // writing and wrote: the live updates (app.js) skip the notice of this tab's own change, which it already shows.
+  writing: 0, wrote: 0,
+  async write(op, input = {}, revision) {
+    C.writing++
+    try { return await post(API, {op, workspace: C.state.workspace, input, requestId: uuid(), ...(revision === undefined ? {} : {revision})}) }
+    finally { C.writing--; C.wrote = Date.now() }
+  },
   async team() {
     const t = await C.query('team.list')
     C.state.invitations = t.invitations.map(i => ({id: i.id, email: i.email, role: ROLE[i.role], expires: iso(i.expires)}))

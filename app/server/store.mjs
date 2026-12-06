@@ -139,7 +139,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
       }
       const people = (v, r) => v.body.contacts.filter(c => r.contacts.includes(c.id))
       const owner = async p => one(q, 'SELECT user_id,email,display_name FROM outsource.member WHERE workspace_id=$1 AND user_id=coalesce($2,(SELECT owner_id FROM outsource.workspace WHERE id=$1))', [w, p.owner_id])
-      const vendorCtx = (p, v, r, c, extra = {}) => ({...sender, vendor: v.body.name, contact: first(c.name), project: p.name, request: r.request.title, openUntil: day(r.due_at), link: vendorLink(r.token), ...extra})
+      const vendorCtx = (p, v, r, c, extra = {}) => ({...sender, vendor: v.body.name, contact: c.firstName || first(c.name), project: p.name, request: r.request.title, openUntil: day(r.due_at), link: vendorLink(r.token), ...extra})
       // One email per contact on the request; link-bearing rows carry the token so the
       // worker drops them if the request is resent or deactivated before delivery.
       const mailContacts = async (template, p, v, r, extra = {}, opts = {}) => {

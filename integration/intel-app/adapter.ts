@@ -29,6 +29,12 @@ const account={
 };
 // Vendor search reads the public CRO directory snapshot, cached for a day.
 export const runOutsource=outsource(db,{origin:OUTSOURCE_ORIGIN,billing:billing.checkout,directory:directoryLoader(),account});
+// Live updates (server/live.mjs): one LISTEN connection per process, opened with the first web tab. Set
+// OUTSOURCE_LISTEN_DATABASE_URL to a direct connection if DATABASE_URL goes through a transaction pooler.
+import postgres from 'postgres';
+import {liveHub} from './server/live.mjs';
+const listener=()=>process.env.OUTSOURCE_LISTEN_DATABASE_URL?.trim()?postgres(process.env.OUTSOURCE_LISTEN_DATABASE_URL.trim(),{max:1,idle_timeout:0}):getSql();
+export const outsourceLive=liveHub((channel:string,fn:(payload:string)=>void)=>listener().listen(channel,fn));
 export const respondOutsource=respond(db,{origin:OUTSOURCE_ORIGIN});
 export const outsourceWebhook=(event:unknown)=>billing.webhook(db,event);
 

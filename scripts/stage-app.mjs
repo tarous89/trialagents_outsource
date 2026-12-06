@@ -16,7 +16,7 @@ const lib = host + '/app/lib/outsource'
 await rm(lib, {recursive: true, force: true})
 await cp('app/server', lib + '/server', {recursive: true})
 await cp('app/shared', lib + '/shared', {recursive: true})
-for (const f of ['types.d.mts', 'store.d.mts', 'respond.d.mts', 'billing.d.mts', 'directory.d.mts']) await cp(src + '/types/' + f, lib + '/server/' + f)
+for (const f of ['types.d.mts', 'store.d.mts', 'respond.d.mts', 'billing.d.mts', 'directory.d.mts', 'live.d.mts']) await cp(src + '/types/' + f, lib + '/server/' + f)
 await cp(src + '/adapter.ts', lib + '/adapter.ts')
 // The MCP server sits beside server/ and shared/ there, so its import of the shared code moves up one level less.
 await mkdir(lib + '/mcp', {recursive: true})

@@ -107,9 +107,11 @@ test('the workspace comes first; reads, vendor search, edits, views and emails r
   assert.deepEqual(mine.vendors[0].suggested.sources, ['TrialAgents CRO directory: 2 matching trials']); assert.equal(mine.vendors[0].suggested.by, 'Claude')
   assert.deepEqual(mine.vendors[0].fit, {q1: ['Meets', 'Directory: 2 Phase 2 oncology trials'], q2: ['Unknown', '']})
   // Updating keeps what is not given, and adds contact IDs.
-  await ok('edit_outsource_project', {action: 'save_vendor', request_id: randomUUID(), project, vendor: alpha, details: {contacts: [{name: 'Rosa Diaz', email: 'rosa@alpha.example'}]}})
+  await ok('edit_outsource_project', {action: 'save_vendor', request_id: randomUUID(), project, vendor: alpha, details: {contacts: [{firstName: 'Rosa', lastName: 'Diaz', email: 'rosa@alpha.example'}]}})
   mine = await ok('read_outsource', {what: 'project', project})
   assert.equal(mine.vendors[0].country, 'DE'); assert.match(mine.vendors[0].contacts[0].id, /^c\w+$/); assert.ok(mine.vendors[0].fit.q1)
+  // First and last names are kept apart; name is the two joined, for emails and lists.
+  assert.deepEqual([mine.vendors[0].contacts[0].firstName, mine.vendors[0].contacts[0].lastName, mine.vendors[0].contacts[0].name], ['Rosa', 'Diaz', 'Rosa Diaz'])
 
   const draft = {title: 'Phase 2 proposal', weeks: 3, sections: [{id: 's1', name: 'Approach', questions: [{id: 'k1', type: 'long_text', text: 'Your monitoring approach?'},
     {id: 'k2', type: 'pricing', text: 'Price', per: 'deliverable', deliverables: ['d1']}]}]}
