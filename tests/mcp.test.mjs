@@ -346,3 +346,29 @@ test('an unexpected failure is logged with a reference the result names, without
   assert.match(panel.content[0].text, /^Outsource request failed \(reference [0-9a-f]{8}\)$/)
   assert.equal(JSON.parse(lines[1].replace(/^Outsource tool failed /, '')).op, 'project.read')
 })
+
+test('archiving from either assistant names the open requests and runs nothing until the user agrees; restoring reopens the project', async () => {
+  for (const assistant of ['Claude', 'ChatGPT']) {
+    const person = {id: 'u:archive-' + assistant, email: assistant.toLowerCase() + '-archive@example.com', firstName: 'Lee', lastName: 'Example'}
+    const run = r => store(person, r, assistant)
+    const call = (name, args) => invoke(name, {request_id: randomUUID(), ...args}, run, {assistant})
+    const opened = (await invoke('open_outsource', {read: 'projects'}, run, {assistant})).structuredContent.result, ex = opened.projects[0].id
+    const archive = assistant === 'ChatGPT' ? a => call('archive_outsource_project', a) : a => call('edit_outsource_project', {action: 'archive_project', ...a})
+    const restore = assistant === 'ChatGPT' ? a => call('restore_outsource_project', a) : a => call('edit_outsource_project', {action: 'restore_project', ...a})
+    const refused = await archive({project: ex})
+    assert.equal(refused.isError, true); assert.equal(refused.structuredContent.status, 409)
+    assert.match(refused.content[0].text, /2 open requests \(.*PSI.*\)|2 open requests \(.*Parexel.*\)/)
+    assert.match(refused.content[0].text, /This call has not run/)
+    const listed = async () => (await store(person, {op: 'bootstrap'})).projects.find(p => p.id === ex).archived_at
+    assert.equal(await listed(), null, 'nothing archived before the user agrees')
+    const done = (await archive({project: ex, close_open_requests: true})).structuredContent.result
+    assert.deepEqual([done.archived, done.closed_requests], [true, 2])
+    assert.ok(await listed())
+    const blocked = await call(assistant === 'ChatGPT' ? 'add_outsource_note' : 'edit_outsource_project', {project: ex, text: 'x', ...(assistant === 'ChatGPT' ? {} : {action: 'add_note'})})
+    assert.match(blocked.content[0].text, /archived\. Restore it/)
+    assert.equal((await restore({project: ex})).isError, undefined)
+    assert.equal(await listed(), null)
+    const sources = (await pg.query("SELECT source FROM outsource.audit WHERE action IN ('project.archive','project.restore') AND actor=$1", [person.id])).rows.map(r => r.source)
+    assert.deepEqual(sources, [assistant, assistant])
+  }
+})

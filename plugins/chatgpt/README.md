@@ -14,7 +14,7 @@ Run vendor selection for clinical trials from ChatGPT. TrialAgents Outsource kee
 
 1. Add TrialAgents Outsource from the ChatGPT app directory and start a conversation about vendor selection.
 2. When asked, sign in with your TrialAgents account (or create one) and approve the connection.
-3. Your workspace starts with an example project, *Phase 2 CRO for EX-204 in NSCLC*, with real CROs and invented responses. Explore it, then delete it and start your own. The example never emails anyone.
+3. Your workspace starts with an example project, *Phase 2 CRO for EX-204 in NSCLC*, with real CROs and invented responses. Explore it, then delete or archive it and start your own. Archived projects are listed apart, read-only until you restore them; archiving a project closes its open requests, after you confirm. The example never emails anyone.
 
 ## Permissions
 

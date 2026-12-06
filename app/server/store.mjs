@@ -124,7 +124,10 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
       const project = async (id, lock = false) => {
         check(uuid(id), 'Invalid project')
         const p = await one(q, 'SELECT * FROM outsource.project WHERE workspace_id=$1 AND id=$2' + (lock ? ' FOR UPDATE' : ''), [w, id])
-        check(p, 'Project unavailable', 404); return p
+        check(p, 'Project unavailable', 404)
+        // An archived project is read-only: only restoring or deleting it changes it.
+        check(!write || !p.archived_at || ['project.restore', 'project.remove'].includes(op), 'This project is archived. Restore it to change it.', 409)
+        return p
       }
       const vendor = async (p, id) => {
         check(uuid(id), 'Invalid vendor')
@@ -170,7 +173,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
         switch (op) {
           case 'bootstrap': {
             const memberships = await q('SELECT w.id,w.title,w.org_name,m.role,w.plan,w.paid_until,w.suspended FROM outsource.workspace w JOIN outsource.member m ON w.id=m.workspace_id WHERE m.user_id=$1 ORDER BY w.title,w.id', [user.id])
-            const projects = await q(`SELECT p.id,p.name,p.status,p.owner_id,p.owner_name,p.template,p.created_at,p.example,
+            const projects = await q(`SELECT p.id,p.name,p.status,p.owner_id,p.owner_name,p.template,p.created_at,p.example,p.archived_at,
               (SELECT count(*)::int FROM outsource.vendor v WHERE v.workspace_id=p.workspace_id AND v.project_id=p.id) AS vendors,
               (SELECT count(*)::int FROM outsource.recipient r WHERE r.workspace_id=p.workspace_id AND r.project_id=p.id) AS sent,
               (SELECT count(*)::int FROM outsource.response s WHERE s.workspace_id=p.workspace_id AND s.project_id=p.id AND s.submitted_at IS NOT NULL) AS received
@@ -293,6 +296,33 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           await q('DELETE FROM outsource.mail WHERE workspace_id=$1 AND project_id=$2 AND sent_at IS NULL', [w, p.id])
           await q('DELETE FROM outsource.project WHERE workspace_id=$1 AND id=$2', [w, p.id])
           await audit(q, w, null, user, source, op, p.id, {name: p.name}); break
+        }
+        // Archiving lists the project apart and makes it read-only. Requests still open for vendors are closed first:
+        // their links stop working and queued reminders are dropped (vendors are not emailed). It needs closeRequests
+        // when any are open, so the person confirms that first.
+        case 'project.archive': {
+          const p = await project(input.project, true)
+          check(!p.archived_at, 'This project is already archived', 409)
+          check(m.role === 'owner' || p.owner_id === user.id, 'Only the project owner or the workspace owner can archive a project', 403)
+          const recipients = await q('SELECT vendor_id,due_at,declined_at,deactivated_at FROM outsource.recipient WHERE workspace_id=$1 AND project_id=$2', [w, p.id])
+          const submitted = new Set((await q('SELECT vendor_id FROM outsource.response WHERE workspace_id=$1 AND project_id=$2 AND submitted_at IS NOT NULL', [w, p.id])).map(x => x.vendor_id))
+          const open = recipients.filter(r => recipientState(r, submitted.has(r.vendor_id) ? {submitted_at: true} : null) === 'open').map(r => r.vendor_id)
+          check(!open.length || input.closeRequests === true, 'Archiving closes ' + open.length + ' open request' + (open.length === 1 ? '' : 's') +
+            ': vendors can no longer open or answer ' + (open.length === 1 ? 'it' : 'them') + '. Confirm to close ' + (open.length === 1 ? 'it' : 'them') + ' and archive.', 409)
+          if (open.length) await q('UPDATE outsource.recipient SET deactivated_at=now() WHERE workspace_id=$1 AND project_id=$2 AND vendor_id=ANY($3::uuid[])', [w, p.id, open])
+          await q('DELETE FROM outsource.mail WHERE workspace_id=$1 AND project_id=$2 AND sent_at IS NULL', [w, p.id])
+          await q('UPDATE outsource.project SET archived_at=now(),archived_by=$3,revision=revision+1 WHERE workspace_id=$1 AND id=$2', [w, p.id, person(user)])
+          await audit(q, w, p.id, user, source, op, p.id, {name: p.name, closed: open.length})
+          result = {archived: true, closed: open.length, revision: p.revision + 1}; break
+        }
+        // Restoring makes the project editable again; requests archiving closed stay closed until resent.
+        case 'project.restore': {
+          const p = await project(input.project, true)
+          check(p.archived_at, 'This project is not archived', 409)
+          check(m.role === 'owner' || p.owner_id === user.id, 'Only the project owner or the workspace owner can restore a project', 403)
+          await q("UPDATE outsource.project SET archived_at=NULL,archived_by='',revision=revision+1 WHERE workspace_id=$1 AND id=$2", [w, p.id])
+          await audit(q, w, p.id, user, source, op, p.id, {name: p.name})
+          result = {archived: false, revision: p.revision + 1}; break
         }
 
         case 'vendor.save': {
@@ -596,7 +626,7 @@ export async function readProject(q, w, id) {
   ])
   const now = new Date()
   return {
-    project: {id: p.id, name: p.name, status: p.status, owner: p.owner_name, ownerId: p.owner_id, template: p.template, created: p.created_at, revision: p.revision, example: p.example, ...p.body},
+    project: {id: p.id, name: p.name, status: p.status, owner: p.owner_name, ownerId: p.owner_id, template: p.template, created: p.created_at, revision: p.revision, example: p.example, archived: p.archived_at ?? null, archivedBy: p.archived_by || undefined, ...p.body},
     vendors: vendors.map(v => ({id: v.id, ...v.body, segment: v.segment, comments: v.comments, log: v.log, qualified: v.qualified, notice: v.notice})),
     requests: requests.map(r => ({id: r.id, ...r.body, revision: r.revision, created: r.created_at, sent: r.sent_at})),
     recipients: recipients.map(r => ({...r, state: recipientState(r, responses.find(s => s.vendor_id === r.vendor_id)), expired: !r.deactivated_at && new Date(r.due_at) <= now})),

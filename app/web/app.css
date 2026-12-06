@@ -105,3 +105,5 @@ dialog.drawer.modal>.grip{display:none}
 .account-email small{font-size:14px}
 /* Vendor drawer: Segment under the status summary. */
 .drawer-segment{margin:0 0 18px}
+
+.example-label.archived-label{background:#eceef1;color:#4a5060}

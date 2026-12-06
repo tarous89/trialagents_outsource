@@ -41,6 +41,7 @@ export function instructionsFor(assistant = 'Claude') {
     + (chatgpt ? 'Changes do not show the workspace again; the open workspace updates by itself within seconds. Call open_outsource again only to show another place, at most once per answer, after its last change. ' : '')
     + 'When the user refers to what they are looking at, call ' + n.screen + ' and the panel_instance from the latest open_outsource result. '
     + 'Every change that emails nobody goes through ' + n.edits + ': projects, scope, vendors, qualification checks, notes, draft requests, draft ratings, award, settings and custom views (' + n.viewGuide + ' first). Each write needs a new request_id; reuse it only to retry the same call. '
+    + 'Archive a project only when the user asks: it is listed apart and read-only until restored. If it has requests still open for vendors, archiving closes them (vendors can no longer answer; nobody is emailed): tell the user which, and archive with close_open_requests only once they agree. '
     + 'Anything that emails a vendor goes through send_outsource_email. Before calling it, show the user the recipients and the full message text and let them change it; or call open_outsource with email so they can edit and send it in the panel. The example project never emails vendors. '
     + (chatgpt ? 'When the user attaches a file for vendors (a synopsis, a template), pass the attachment itself as file to save_outsource_request; for an answer to a vendor question or a follow-up, as file to send_outsource_email. One file per call; never record a file by its name only. ' : '')
     + 'To build a vendor list: read the scope; use ' + n.directory + ' (the TrialAgents CRO directory) only for clinical-trial services with EU/EEA geography; use web search and the user\'s suggestions for everything else, because the directory covers only providers named on EU/EEA clinical-trial applications; merge and propose a longlist with the source of each claim; add only the vendors the user approves, with their sources. Do not research named people for contacts. '
@@ -125,16 +126,18 @@ const schemas = {
     name: s.max(100).optional().describe('directory: look up one company by name or alias.'),
     limit: z.int().min(1).max(50).optional().describe('directory: default 20.')}),
   edit_outsource_project: z.strictObject({workspace_context: context, workspace, request_id: requestId,
-    action: z.enum(['create_project', 'update_project', 'delete_project', 'add_note', 'save_vendor', 'remove_vendor', 'move_vendor', 'comment_vendor', 'log_vendor',
+    action: z.enum(['create_project', 'update_project', 'delete_project', 'archive_project', 'restore_project', 'add_note', 'save_vendor', 'remove_vendor', 'move_vendor', 'comment_vendor', 'log_vendor',
       'check_qualifications', 'save_request', 'delete_request', 'rate', 'record_award', 'update_onboarding', 'save_settings',
       'create_view', 'update_view', 'save_view_values', 'delete_view']).describe(
-      'create_project: name, description, scope. update_project: revision and any of name, description, status, owner, scope. delete_project. add_note: text. '
+      'create_project: name, description, scope. update_project: revision and any of name, description, status, owner, scope. delete_project. '
+      + 'archive_project: lists the project apart, read-only until restore_project; close_open_requests true closes its open requests (only once the user agreed). add_note: text. '
       + 'save_vendor: details, plus vendor to update one (new vendors start on segment, default Longlist, and are saved with their sources). remove_vendor (only before it receives a request). '
       + 'move_vendor: segment (no email; notices go through send_outsource_email). comment_vendor: text. log_vendor: kind, text, date. '
       + 'check_qualifications: fit for the scope qualifications. save_request: a draft request (request and revision to revise one). delete_request: an unsent draft. '
       + 'rate: a submitted response, by criterion. record_award: vendor, rationale, approver (moves the others that responded to Not selected; emails nobody). update_onboarding: items. save_settings (workspace owner): org_name, settings. '
       + 'create_view, update_view: a custom view in Assessment > Custom views (read_outsource view_guide first; update_view needs view and version): title, summary, view_kind, renderer, query, presentation; the save is verified. save_view_values: an interactive view\'s control values (view, version, values). delete_view: view.'),
     project: project.optional().describe('Every action except create_project and save_settings.'),
+    close_open_requests: z.boolean().optional().describe('archive_project: true only after the user agreed to close the project\'s open requests (vendors can no longer answer them; nobody is emailed).'),
     revision: num.optional().describe('update_project: the project revision you read. save_request: the draft\'s revision when revising.'),
     name: s.max(240).optional(), description: s.max(4000).optional(), template: s.max(240).optional(),
     status: z.enum(['Scoping', 'Requesting', 'Evaluating', 'Awarded', 'Closed']).optional(), owner: s.optional().describe('update_project: a member\'s user ID.'),
@@ -385,6 +388,17 @@ const handlers = {
         return {data: {workspace: w, project: a.project, revision: r.revision}, show: at(a.scope ? 'scope' : 'overview')}
       }
       case 'delete_project': await write('project.remove', {project: a.project}); return {data: {workspace: w, deleted: a.project}, show: target(w, {screen: 'projects'})}
+      case 'archive_project': {
+        // The person decides on closing open requests: without close_open_requests, say which and run nothing.
+        if (a.close_open_requests !== true) {
+          const s = await readProject(run, w, a.project), open = s.recipients.filter(r => r.state === 'open').map(r => s.vendors.find(v => v.id === r.vendor_id)?.name).filter(Boolean)
+          if (open.length) fail('This project has ' + open.length + ' open request' + (open.length === 1 ? '' : 's') + ' (' + open.join(', ') + '). Archiving closes ' + (open.length === 1 ? 'it' : 'them')
+            + ': vendors can no longer open or answer ' + (open.length === 1 ? 'it' : 'them') + ', and nobody is emailed. Ask the user to confirm, then repeat this call with close_open_requests true. This call has not run.', 409)
+        }
+        const r = await write('project.archive', {project: a.project, closeRequests: a.close_open_requests === true})
+        return {data: {workspace: w, project: a.project, archived: true, closed_requests: r.closed}, show: target(w, {screen: 'projects'})}
+      }
+      case 'restore_project': await write('project.restore', {project: a.project}); return {data: {workspace: w, project: a.project, archived: false}, show: at('overview')}
       case 'add_note': needs(a, ['text'], 'add_note'); return {data: {workspace: w, ...await write('project.note', {project: a.project, text: a.text})}, show: at('overview')}
       case 'save_vendor': {
         needs(a, ['details'], 'save_vendor')

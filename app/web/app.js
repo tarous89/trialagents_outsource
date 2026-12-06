@@ -209,7 +209,7 @@ const tableWidth = (cols, min) => { const px = (cols.match(/(\d+)px/g) || []).ma
 const list = (cols, heads, rows, min, cls) => intel('<div class="SiteAgentWorkspace_tableViewport combined-entity-viewport' + (cls ? ' ' + cls : '') + '" tabindex="0" style="margin-top:0"><div class="SiteAgentWorkspace_tableCanvas combined-entity-canvas" style="--combined-table-width:' + tableWidth(cols, min) + 'px;min-width:' + tableWidth(cols, min) + 'px"><div class="SiteAgentWorkspace_listHeader combined-entity-header" style="' + cols + '">' + heads.map(h => '<span>' + h + '</span>').join('') + '</div><div class="SiteAgentWorkspace_resultList">' + (rows.join('') || '<p class="pad">Nothing matches.</p>') + '</div></div></div>');
 const row = (cols, cells, cls = '') => '<article class="SiteAgentWorkspace_resultRow combined-entity-row ' + cls + '" style="' + cols + '">' + cells.map(c => '<div class="cell">' + c + '</div>').join('') + '</article>';
 const vendorName = (p, id) => '<button type="button" class="vendor-link" data-vendor="' + id + '">' + E(V(p, id).name) + '</button>';
-const title = (h, actions = '', sub = '', crumb = '') => '<div class="title"><div>' + (crumb || '<small class="title-project">' + E(P().name) + '</small>') + '<h1>' + h + (P().example ? '<small class="example-label">Example data</small>' : '') + '</h1>' + (sub ? '<small class="title-sub">' + sub + '</small>' : '') + '</div><div class="title-actions">' + actions + '</div></div>';
+const title = (h, actions = '', sub = '', crumb = '') => '<div class="title"><div>' + (crumb || '<small class="title-project">' + E(P().name) + '</small>') + '<h1>' + h + (P().example ? '<small class="example-label">Example data</small>' : '') + (P().archived ? '<small class="example-label archived-label">Archived</small>' : '') + '</h1>' + (sub ? '<small class="title-sub">' + sub + '</small>' : '') + '</div><div class="title-actions">' + actions + '</div></div>';
 // Project owners are members who can edit; the approver of an award is free text.
 const editors = () => D.team.filter(m => m.key !== 'reader');
 const ownerSelect = (attrs, id) => '<select ' + attrs + '>' + editors().map(m => '<option value="' + E(m.id) + '"' + (m.id === id ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '</select>';
@@ -299,10 +299,14 @@ function renderRail() {
 /* ---------- Projects ---------- */
 function renderProjects() {
   const cols = 'grid-template-columns: minmax(260px, 2.4fr) 130px 110px minmax(150px, 1fr) minmax(140px, 1fr);';
-  const rows = D.projects.map(p => { const recs = p.requests.reduce((n, r) => n + r.recipients.length, 0); return row(cols, ['<button type="button" class="item-link" data-open-project="' + p.id + '">' + E(p.name) + '</button><small class="row-sub">' + E(p.description) + '</small>', tag(p.status, projCls[p.status]), String(p.vendors.length || '—'), recs ? submitted(p).length + ' of ' + recs + ' received' : '—', meta(p.owner)], p.id === S.projectId ? 'current' : ''); });
+  const archived = D.projects.filter(p => p.archived), shown = D.projects.filter(p => !p.archived === !S.archivedList);
+  const rows = shown.map(p => { const recs = p.requests.reduce((n, r) => n + r.recipients.length, 0); return row(cols, ['<button type="button" class="item-link" data-open-project="' + p.id + '">' + E(p.name) + '</button><small class="row-sub">' + E(p.description) + '</small>', tag(p.status, projCls[p.status]), String(p.vendors.length || '—'), recs ? submitted(p).length + ' of ' + recs + ' received' : '—', meta(p.owner)], p.id === S.projectId ? 'current' : ''); });
   const ws = D.workspaces.length > 1 ? '<label class="field" style="margin:0">Workspace<select data-workspace>' + D.workspaces.map(w => '<option value="' + E(w.id) + '"' + (w.id === D.workspace ? ' selected' : '') + '>' + E(w.title) + '</option>').join('') + '</select></label>' : '';
-  const head = '<div class="title"><div><h1>Projects</h1><small class="title-sub">One project for each vendor selection decision.</small></div><div class="title-actions">' + ws + (D.projects.length && D.projects.every(p => p.example) ? deleteExampleButton(D.projects[0]) + '<button data-new-project>＋ New project</button>' : '<button class="primary" data-new-project>＋ New project</button>') + '</div></div>';
-  if (!D.projects.length) return head + '<section class="panel empty-panel"><div><h2>Start your first project</h2><p>A project holds one vendor selection: its scope, the vendors you consider, the requests you send them, their responses and your assessment.</p></div><div class="example-actions"><button class="primary" data-new-project>New project</button></div></section>';
+  const toggle = S.archivedList ? '<button data-show-archived="0">Active projects</button>' : archived.length ? '<button data-show-archived="1">Archived (' + archived.length + ')</button>' : '';
+  if (S.archivedList) return '<div class="title"><div><h1>Archived projects</h1><small class="title-sub">Read-only. Restore a project to change it.</small></div><div class="title-actions">' + ws + toggle + '</div></div>' +
+    (rows.length ? list(cols, ['Project', 'Status', 'Vendors', 'Responses', 'Owner'], rows, 820) : '<section class="panel empty-panel"><div><h2>No archived projects</h2></div></section>');
+  const head = '<div class="title"><div><h1>Projects</h1><small class="title-sub">One project for each vendor selection decision.</small></div><div class="title-actions">' + ws + toggle + (shown.length && shown.every(p => p.example) ? deleteExampleButton(shown[0]) + '<button data-new-project>＋ New project</button>' : '<button class="primary" data-new-project>＋ New project</button>') + '</div></div>';
+  if (!shown.length) return head + '<section class="panel empty-panel"><div><h2>Start your first project</h2><p>A project holds one vendor selection: its scope, the vendors you consider, the requests you send them, their responses and your assessment.</p></div><div class="example-actions"><button class="primary" data-new-project>New project</button></div></section>';
   return head + list(cols, ['Project', 'Status', 'Vendors', 'Responses', 'Owner'], rows, 820);
 }
 
@@ -313,7 +317,11 @@ function reqBar(p, r) {
 }
 // The example project seeded into new workspaces: explore it, delete it, then create your own.
 const deleteExampleButton = p => '<button class="primary" data-delete-example="' + p.id + '">Delete example project</button>';
-const exampleBanner = () => '<div class="banner info"><span>This is an example project. The CROs are real and their trial counts come from the TrialAgents CRO directory; contacts, responses, prices and ratings are invented, and nothing here emails anyone. Explore it, then delete it and create your own project.</span></div>';
+// Archiving: the project owner or the workspace owner. Archiving closes the requests still open for vendors.
+const canArchive = p => D.role === 'owner' || p.ownerId === D.user.id;
+const openRequests = p => (p.raw?.recipients || []).filter(r => r.state === 'open').length;
+const firstActive = () => D.projects.find(p => !p.archived)?.id || null;
+const archiveButton = p => canArchive(p) ? (p.archived ? '<button class="primary" data-restore-project="' + p.id + '">Restore project</button>' : '<button data-archive-project="' + p.id + '">Archive</button>') : '';
 function exampleGate(p) {
   drawer('Emails are off in the example project', '<p class="drawer-lead">The example project never emails vendors. Delete it and create your own project to send requests, reminders, answers and notices.</p>', deleteExampleButton(p), {modal: true});
 }
@@ -329,7 +337,8 @@ function renderOverview(p) {
     kpi('question', 'Vendor questions to answer', oc.length, of.length ? plural(of.length, 'follow-up') + ' awaiting a vendor reply' : 'No follow-ups awaiting a reply') +
     kpi('milestone', 'Next milestone', nextMs ? daysTo(nextMs.date) + '<span> days</span>' : '—', nextMs ? E(nextMs.text) + ' · ' + dayY(nextMs.date) : 'No upcoming milestones') + '</div>';
   const link = (label, attrs) => '<button type="button" class="text-link" ' + attrs + '>' + label + '</button>';
-  const attention = [
+  // An archived project is read-only, so it offers nothing to act on.
+  const attention = p.archived ? [] : [
     ...oc.map(([r, c]) => ['question', c.date, r.vendorId, 'Vendor question', c.q, link('Answer', 'data-open-resp="' + r.vendorId + '" data-focus="vendor-questions"')]),
     ...toAssess.map(r => { const u = unassessed(p, r).length; return ['assessment', r.submitted, r.vendorId, 'Response to assess', (u ? u + ' of ' + crits(p).length + ' criteria not rated' : 'All criteria rated') + (verdictOf(p, r)?.[0] ? '' : ' · no overall verdict'), link('Assess', 'data-open-assess="' + r.vendorId + '"')]; }),
     ...of.map(([r, f]) => ['followup', f.date, r.vendorId, 'Follow-up awaiting reply', f.q, link('View', 'data-open-resp="' + r.vendorId + '" data-focus="followups"')]),
@@ -343,9 +352,9 @@ function renderOverview(p) {
   const reqPanel = p.requests.length ? p.requests.map(r => '<div class="req-row"><div class="req-row-head"><button class="item-link" data-open-request="' + r.id + '">' + E(r.title) + '</button><small class="muted">' + (r.recipients.length ? submitted(p, r.id).length + ' of ' + r.recipients.length + ' received' : 'Draft') + '</small></div>' + (r.recipients.length ? reqBar(p, r) : '') + statChips(p, r) + '</div>').join('') : '<p class="pad">No requests yet.</p>';
   const ms = p.scope.milestones, msPanel = ms.length ? '<ol class="ms-track">' + ms.map(m => { const st = m.date < D.today ? 'done' : m === nextMs ? 'next' : ''; return '<li class="' + st + '"><i></i><span>' + E(m.text) + '</span><small>' + dayY(m.date) + (st === 'next' ? ' · in ' + plural(daysTo(m.date), 'day') : '') + '</small></li>'; }).join('') + '</ol>' : '<p class="pad">No milestones yet. Add them in Scope.</p>';
   const ev = events(p).slice(0, 8).map(([d, k, t, , vn]) => '<div class="feed-row compact">' + kindIcon(k, 'sm') + '<div>' + (vn && vn !== 'A vendor' ? '<span class="item-name">' + E(vn) + '</span> <span class="muted">·</span> ' : '') + E(t) + '</div><div class="feed-end"><small class="muted">' + day(d) + '</small></div></div>').join('');
-  return title(E(p.name), tag(p.status, projCls[p.status]) + (p.example ? deleteExampleButton(p) : p.award ? '' : '<button class="primary" data-new-request>＋ New request</button>'), E(p.description), ' ') + (p.example ? exampleBanner() : '') +
+  return title(E(p.name), tag(p.status, projCls[p.status]) + (p.archived ? archiveButton(p) : archiveButton(p) + (p.example ? deleteExampleButton(p) : p.award ? '' : '<button class="primary" data-new-request>＋ New request</button>')), E(p.description), ' ') +
     (p.award ? awardPanel(p) : '') + kpis +
-    '<div class="split"><div>' + panel('Needs your attention' + (attention.length ? ' <span class="count">' + attention.length + '</span>' : ''), attention.length ? '<div class="feed">' + attRows + '</div>' : '<p class="pad">Nothing needs your attention.</p>') +
+    '<div class="split"><div>' + panel('Needs your attention' + (attention.length ? ' <span class="count">' + attention.length + '</span>' : ''), attention.length ? '<div class="feed">' + attRows + '</div>' : '<p class="pad">' + (p.archived ? 'Archived. Restore the project to act on it.' : 'Nothing needs your attention.') + '</p>') +
     panel('Recent activity', ev ? '<div class="feed">' + ev + '</div>' : '<p class="pad">No activity yet.</p>') + '<p class="muted small-note">Everything on this page is calculated from what happens in the project: requests, responses, questions, ratings and notes.</p></div><div>' +
     panel('Vendors by segment', segPanel) + panel('Requests', '<div class="pad" style="padding-top:0">' + reqPanel + '</div>') + panel('Timeline', '<div class="pad" style="padding-top:0">' + msPanel + '</div>') + '</div></div>';
 }
@@ -412,7 +421,7 @@ function statChips(p, r) {
 function renderRequests(p) {
   if (S.building) return renderBuilder(p);
   if (S.reqId) return renderRequest(p, R(p, S.reqId));
-  const head = title('Requests', '<button class="primary" data-new-request>＋ New request</button>') + (canSend() ? '' : '<div class="banner info"><span>You are on the Free plan. Draft and preview requests freely; sending them to vendors needs Premium or Team.</span><button type="button" data-settings-go="Billing">See plans</button></div>');
+  const head = title('Requests', '<button class="primary" data-new-request>＋ New request</button>');
   if (!p.requests.length) return head + '<section class="panel empty-panel"><div><h2>Prepare your first request</h2><p>A request has an overview taken from the scope, optional instructions and sections of questions. Send it to a group of vendors; each vendor receives one request in a project.</p></div>' + startRow('Draft in', 'Draft with', 'request', '<button type="button" data-new-request>New request</button>') + '</section>';
   const cols = 'grid-template-columns: minmax(240px, 1.6fr) minmax(280px, 2fr) 110px 200px;';
   const rows = p.requests.map(r => row(cols, ['<button type="button" class="item-link" data-open-request="' + r.id + '">' + E(r.title) + '</button><small class="row-sub">' + plural(r.sections.length, 'section') + ' · ' + plural(allQs(r).length, 'question') + ' · open ' + r.weeks + ' weeks' + (r.from ? ' · copy of ' + E(r.from) : '') + '</small>', statChips(p, r), when(r.created), '<span class="inline-actions">' + (r.recipients.length ? '<button type="button" class="text-link" data-duplicate="' + r.id + '">Duplicate</button><button type="button" class="text-link" data-send="' + r.id + '">Send to more vendors</button>' : '<button type="button" class="text-link" data-build="' + r.id + '">Edit</button><button type="button" class="text-link" data-send="' + r.id + '">Send</button><button type="button" class="text-link" data-remove-request="' + r.id + '">Delete</button>') + '</span>']));
@@ -1040,14 +1049,32 @@ async function onClick(t, d) {
   // Anything that emails a vendor needs Premium or Team.
   const gate = {sendVendor: 'Requests are sent', send: 'Requests are sent', message: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', followup: 'Follow-ups are sent', answer: 'Answers to vendor questions are sent', confirmSend: 'Requests are sent', sendMessage: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', sendNotice: 'Award and outcome notices are sent'};
   const gated = Object.keys(gate).find(k => d[k] != null);
+  if (gated && p?.archived) return notify('This project is archived. Restore it to change it.');
   if (gated && p?.example) return exampleGate(p);
   if (gated && !canSend()) return planGate(gate[gated] + ' from Premium or Team.');
+  if (d.showArchived != null) return go({archivedList: d.showArchived === '1', view: 'projects'});
+  if (d.archiveProject) {
+    const a = D.projects.find(x => x.id === d.archiveProject), n = openRequests(a), them = n === 1 ? 'it' : 'them', reqs = n + ' open request' + (n === 1 ? '' : 's');
+    const text = n ? 'Archive “' + a.name + '”? It has ' + reqs + '. Archiving closes ' + them + ': vendors can no longer open or answer ' + them + ', and no reminders are sent. Vendors are not emailed. You can restore the project later; closed requests stay closed until you resend them.'
+      : 'Archive “' + a.name + '”? It moves to Archived projects and becomes read-only. You can restore it any time.';
+    if (!await askFirst(text, n ? 'Close ' + reqs + ' and archive' : 'Archive project')) return;
+    return act(t, async () => {
+      await C.write('project.archive', {project: a.id, closeRequests: n > 0});
+      D = await C.load(D.workspace); closeDrawer();
+      go({projectId: firstActive(), view: 'projects', archivedList: false, reqId: null, respId: null, viewId: null});
+    }, n ? 'Project archived; ' + reqs + ' closed' : 'Project archived');
+  }
+  if (d.restoreProject) return act(t, async () => {
+    await C.write('project.restore', {project: d.restoreProject});
+    D = await C.load(D.workspace); closeDrawer();
+    go({projectId: d.restoreProject, view: 'overview', archivedList: false, reqId: null, respId: null, viewId: null});
+  }, 'Project restored');
   if (d.deleteExample) {
     if (!await askFirst('Delete the example project? This cannot be undone.', 'Delete example project')) return;
     return act(t, async () => {
       await C.write('project.remove', {project: d.deleteExample});
       D = await C.load(D.workspace); closeDrawer();
-      go({projectId: D.projects[0]?.id || null, view: D.projects.length ? 'overview' : 'projects', reqId: null, respId: null, viewId: null});
+      go({projectId: firstActive(), view: firstActive() ? 'overview' : 'projects', reqId: null, respId: null, viewId: null});
     }, 'Example project deleted');
   }
   if (d.file) { if (d.file === 'all') return downloadAll(); return C.download(d.file); }
@@ -1315,7 +1342,7 @@ document.addEventListener('load', e => {
 // with the assistant's draft.
 async function navigate(t) {
   if (!D) return;
-  if (t.workspace && t.workspace !== D.workspace) { D = await C.load(t.workspace); Object.assign(S, {projectId: D.projects[0]?.id || null, view: 'projects'}); }
+  if (t.workspace && t.workspace !== D.workspace) { D = await C.load(t.workspace); Object.assign(S, {projectId: firstActive(), view: 'projects'}); }
   else if (t.refresh) await refresh(false);
   if (t.hash) fromHash(t.hash);
   render();
@@ -1324,7 +1351,7 @@ async function navigate(t) {
 // Reload the records after changes made in the chat, keeping the screen.
 async function refresh(draw = true) {
   D = await C.load(D.workspace);
-  if (S.projectId && !D.projects.some(p => p.id === S.projectId)) Object.assign(S, {projectId: D.projects[0]?.id || null, view: 'projects'});
+  if (S.projectId && !D.projects.some(p => p.id === S.projectId)) Object.assign(S, {projectId: firstActive(), view: 'projects'});
   if (draw) render();
 }
 function openDraft(x) {
@@ -1371,7 +1398,7 @@ if (token) {
     if (e.status !== 401) { renderHeader(); $('#app').innerHTML = '<section class="panel empty-panel"><div><h2>Outsource could not open</h2><p>' + E(e.message) + '</p></div><div class="example-actions"><a class="button primary" href="/">Try again</a></div></section>'; }
     return;
   }
-  S.projectId = (params.get('project') && D.projects.some(p => p.id === params.get('project')) ? params.get('project') : D.projects[0]?.id) || null;
+  S.projectId = (params.get('project') && D.projects.some(p => p.id === params.get('project')) ? params.get('project') : firstActive()) || null;
   if (params.get('section')) Object.assign(S, {view: 'settings', settingsTab: params.get('section')});
   else if (!S.projectId) S.view = 'projects';
   const openVendor = params.get('project') && params.get('vendor');

@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS outsource.project (
 );
 -- The example project seeded into each new workspace (app/server/example.mjs). It never emails anyone.
 ALTER TABLE outsource.project ADD COLUMN IF NOT EXISTS example boolean NOT NULL DEFAULT false;
+-- An archived project is read-only and listed apart; archiving closed its open requests (app/server/store.mjs).
+ALTER TABLE outsource.project ADD COLUMN IF NOT EXISTS archived_at timestamptz;
+ALTER TABLE outsource.project ADD COLUMN IF NOT EXISTS archived_by text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS outsource.vendor (
  workspace_id uuid NOT NULL, project_id uuid NOT NULL, id uuid NOT NULL,
  body jsonb NOT NULL, segment text NOT NULL DEFAULT 'Longlist',

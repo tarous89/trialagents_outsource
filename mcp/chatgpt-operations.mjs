@@ -36,6 +36,9 @@ edit('create_outsource_project', 'create_project', 'Create a project', 'Create a
 edit('update_outsource_project', 'update_project', 'Update a project', 'Change a project\'s name, description, status, owner or scope. Given fields replace the current ones. Changing the owner emails the new owner.', ['project', 'revision'], ['name', 'description', 'status', 'owner', 'scope'],
   {world: true, describe: {revision: 'The project revision you read.', owner: 'A member\'s user ID.'}})
 edit('delete_outsource_project', 'delete_project', 'Delete a project', 'Delete a project and everything in it.', ['project'])
+edit('archive_outsource_project', 'archive_project', 'Archive a project', 'Archive a project when the user asks: it is listed apart and read-only until restored. Requests still open for vendors are closed (vendors can no longer answer; nobody is emailed), only with close_open_requests once the user agreed.', ['project'], ['close_open_requests'],
+  {describe: {close_open_requests: 'true only after the user agreed to close the project\'s open requests.'}})
+edit('restore_outsource_project', 'restore_project', 'Restore a project', 'Restore an archived project so it can be changed again. Requests that archiving closed stay closed until resent.', ['project'])
 edit('add_outsource_note', 'add_note', 'Add a project note', 'Add an internal note to a project.', ['project', 'text'], [], {effect: 'add'})
 edit('add_outsource_vendor', 'save_vendor', 'Add a vendor', 'Add a vendor the user approved to a project, saved at once with the source of each claim. New vendors start on the Longlist unless a segment is given. No email is sent.', ['project', 'details'], ['segment'],
   {effect: 'add', describe: {segment: 'Where the vendor starts. Default Longlist.'}})

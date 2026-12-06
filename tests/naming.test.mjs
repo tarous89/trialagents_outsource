@@ -93,7 +93,8 @@ for (const [host, h] of Object.entries(hosts)) test(host + ' panel, tools, instr
       record_outsource_award: {project, vendor: 'nope'}, update_outsource_onboarding: {project, items: []}, save_outsource_settings: {},
       create_outsource_view: {project: ex, title: 'Prices', summary: 'Totals', view_kind: 'Chart', renderer: 'live', query: {dataset: 'prices', group: 'vendor', sum: 'amount'}},
       update_outsource_view: {project: ex, view: 'nope', version: 1, title: 'X', renderer: 'live'}, save_outsource_view_values: {project: ex, view: 'nope', version: 1, values: {}},
-      delete_outsource_view: {project: ex, view: 'nope'}, remove_outsource_vendor: {project: ex, vendor: 'nope'}, delete_outsource_project: {project},
+      delete_outsource_view: {project: ex, view: 'nope'}, remove_outsource_vendor: {project: ex, vendor: 'nope'},
+      archive_outsource_project: {project}, restore_outsource_project: {project}, delete_outsource_project: {project},
     }
     assert.deepEqual(Object.keys(args).sort(), [...chatgptOperations.keys()].sort())
     for (const [name, a] of Object.entries(args)) await call(name, {...ctx, ...(chatgptOperations.get(name).required.includes('request_id') ? {request_id: randomUUID()} : {}), ...a})
@@ -102,7 +103,7 @@ for (const [host, h] of Object.entries(hosts)) test(host + ' panel, tools, instr
     await call('read_outsource', {...ctx, what: 'vendor', project: ex, vendor})
     await call('read_outsource', {...ctx, what: 'screen', panel_instance})
     for (const [action, a] of [['save_vendor', {project: ex, details: {name: 'Alpha CRO', sources: ['Directory']}}], ['rate', {project: ex, vendor, criterion, rating: 'Strong'}],
-      ['record_award', {project: ex, vendor: 'nope'}], ['create_view', {project: ex, title: 'Prices', summary: 'Totals', view_kind: 'Chart', renderer: 'live', query: {dataset: 'prices', group: 'vendor', sum: 'amount'}}]])
+      ['record_award', {project: ex, vendor: 'nope'}], ['archive_project', {project: ex}], ['create_view', {project: ex, title: 'Prices', summary: 'Totals', view_kind: 'Chart', renderer: 'live', query: {dataset: 'prices', group: 'vendor', sum: 'amount'}}]])
       await call('edit_outsource_project', {...ctx, request_id: randomUUID(), action, ...a})
   }
   for (const action of ['remind', 'award_notice', 'send_followup']) await call('send_outsource_email', {...ctx, request_id: randomUUID(), project: ex, action, vendor, message: 'Hello', text: 'Hello'})

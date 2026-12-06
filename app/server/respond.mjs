@@ -20,7 +20,7 @@ export function respond(db, {origin = 'https://outsource.trialagents.com'} = {})
     check(input && typeof input === 'object' && !Array.isArray(input), 'Invalid input')
     return db.transaction(async q => {
       const write = writeOps.has(op)
-      const r = await one(q, `SELECT r.*,q.body AS request,p.name AS project_name,p.body AS project_body,p.owner_id,p.owner_name,w.org_name,w.title AS workspace_title,w.plan,w.paid_until,w.suspended,v.body AS vendor
+      const r = await one(q, `SELECT r.*,q.body AS request,p.name AS project_name,p.archived_at,p.body AS project_body,p.owner_id,p.owner_name,w.org_name,w.title AS workspace_title,w.plan,w.paid_until,w.suspended,v.body AS vendor
         FROM outsource.recipient r JOIN outsource.request q ON q.workspace_id=r.workspace_id AND q.project_id=r.project_id AND q.id=r.request_id
         JOIN outsource.project p ON p.workspace_id=r.workspace_id AND p.id=r.project_id JOIN outsource.workspace w ON w.id=r.workspace_id
         JOIN outsource.vendor v ON v.workspace_id=r.workspace_id AND v.project_id=r.project_id AND v.id=r.vendor_id
@@ -33,6 +33,7 @@ export function respond(db, {origin = 'https://outsource.trialagents.com'} = {})
       const state = recipientState(r, resp)
       const org = r.org_name || r.workspace_title
       check(state !== 'deactivated', org + ' has closed this request.', 410)
+      check(!write || !r.archived_at, org + ' has closed this request.', 410) // an archived project takes no vendor changes
       const owner = await one(q, 'SELECT user_id,email FROM outsource.member WHERE workspace_id=$1 AND user_id=coalesce($2,(SELECT owner_id FROM outsource.workspace WHERE id=$1))', [w, r.owner_id])
       const sentBy = await one(q, 'SELECT email FROM outsource.member WHERE workspace_id=$1 AND user_id=$2', [w, r.sent_by])
       // Vendor emails reply to the person who sent the request.

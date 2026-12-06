@@ -348,3 +348,45 @@ test('assistant suggestions and draft ratings carry the assistant name; vendor s
   assert.equal((await call('project.read')).ratings.find(r => r.vendor_id === medpace).draft_by, null)
   await assert.rejects(run(u, {op: 'directory.search', workspace: ws, input: {}}), {status: 503})
 })
+
+test('archiving closes open requests only once confirmed, makes the project read-only and lists it apart; restoring reopens it for edits', async () => {
+  const sam = {id: 'u:archiver', email: 'sam@example.com', firstName: 'Sam', lastName: 'Example'}
+  const boot = await run(sam, {op: 'bootstrap'}), ws = boot.workspace, ex = boot.projects[0].id
+  const r = (op, input = {}, extra = {}) => ({op, input, workspace: ws, requestId: randomUUID(), ...extra})
+  const states = async () => Object.fromEntries((await pg.query(`SELECT v.body->>'name' AS name, r.deactivated_at IS NOT NULL AS closed FROM outsource.recipient r
+    JOIN outsource.vendor v ON v.workspace_id=r.workspace_id AND v.project_id=r.project_id AND v.id=r.vendor_id WHERE r.workspace_id=$1`, [ws])).rows.map(x => [x.name, x.closed]))
+  const tokens = Object.fromEntries((await pg.query(`SELECT v.body->>'name' AS name, r.token, v.body->'contacts'->0->>'email' AS email FROM outsource.recipient r
+    JOIN outsource.vendor v ON v.workspace_id=r.workspace_id AND v.project_id=r.project_id AND v.id=r.vendor_id WHERE r.workspace_id=$1`, [ws])).rows.map(x => [x.name, x]))
+  const icon = Object.keys(tokens).find(n => /ICON/i.test(n)), psi = Object.keys(tokens).find(n => /PSI/i.test(n))
+  const queued = async () => Number((await pg.query('SELECT count(*) FROM outsource.mail WHERE workspace_id=$1 AND sent_at IS NULL', [ws])).rows[0].count)
+
+  // Two requests are open (Parexel started, PSI CRO not); archiving needs the person to confirm closing them.
+  await assert.rejects(run(sam, r('project.archive', {project: ex})), e => e.status === 409 && /closes 2 open requests/.test(e.message))
+  assert.ok(Object.values(await states()).every(c => !c), 'nothing closed before confirming')
+  const done = await run(sam, r('project.archive', {project: ex, closeRequests: true}))
+  assert.equal(done.closed, 2)
+  const closed = await states()
+  assert.deepEqual(Object.entries(closed).filter(([, c]) => c).map(([n]) => n).sort(), Object.keys(closed).filter(n => !/ICON|Medpace/i.test(n)).sort(), 'only the open requests are closed')
+  assert.equal(await queued(), 0, 'no reminders left queued')
+  assert.equal((await pg.query("SELECT count(*) FROM outsource.mail WHERE workspace_id=$1 AND template='vendorDeactivated'", [ws])).rows[0].count, 0, 'vendors are not emailed')
+
+  // Listed apart and read-only; vendors can no longer change anything.
+  const listed = (await run(sam, {op: 'bootstrap', workspace: ws})).projects.find(p => p.id === ex)
+  assert.ok(listed.archived_at)
+  const read = await run(sam, {op: 'project.read', workspace: ws, input: {project: ex}})
+  assert.ok(read.project.archived); assert.equal(read.project.archivedBy, 'Sam Example')
+  await assert.rejects(run(sam, r('project.note', {project: ex, text: 'Late note'})), e => e.status === 409 && /archived/.test(e.message))
+  await assert.rejects(run(sam, r('project.archive', {project: ex, closeRequests: true})), {status: 409})
+  await assert.rejects(vendorRun({id: 'v:psi', email: tokens[psi].email}, vreq('save', tokens[psi].token, {answers: {}})), {status: 410})
+  await assert.rejects(vendorRun({id: 'v:icon', email: tokens[icon].email}, vreq('ask', tokens[icon].token, {text: 'One more question'})), {status: 410})
+
+  // Restoring makes it editable again; the closed requests stay closed until resent.
+  await run(sam, r('project.restore', {project: ex}))
+  await run(sam, r('project.note', {project: ex, text: 'Back in scoping'}))
+  assert.deepEqual(await states(), closed)
+  // A project with nothing open archives at once.
+  const plain = (await run(sam, r('project.create', {name: 'Second'}))).id
+  assert.equal((await run(sam, r('project.archive', {project: plain}))).closed, 0)
+  const sources = (await pg.query("SELECT action FROM outsource.audit WHERE workspace_id=$1 AND action IN ('project.archive','project.restore') ORDER BY id", [ws])).rows.map(x => x.action)
+  assert.deepEqual(sources, ['project.archive', 'project.restore', 'project.archive'])
+})

@@ -126,6 +126,7 @@ Use two TrialAgents test accounts that you own (A: the sponsor, on a paid test p
 5. Ask ChatGPT to add a vendor; it appears in the open workspace within a few seconds without a reload, and its log entry says ChatGPT.
 6. Ask for a reminder draft; the send drawer opens with the draft. Edit it, ask "what does my draft say?" (ChatGPT reads your edit), then press Send: the example project refuses.
 7. Delete the example project from Overview: the confirmation is a dialog inside the workspace, not a browser prompt.
+   Before that, archive it from Overview: the dialog names its 2 open requests; confirm, find it under Projects › Archived, and restore it. Ask the assistant to archive it too: it should name the open requests and ask before closing them.
 8. Settings › Personal and Support work inside the workspace. Settings › Billing: choosing a plan opens the website's Billing page; nothing is bought inside ChatGPT.
 9. In your own project (A's paid plan, B as the contact): attach a PDF in the chat and ask ChatGPT to add it to the draft request. The request's files list it. Ask ChatGPT to send the request to B; it shows the recipients and the text first. Approve; B receives it, and the log says ChatGPT. As B, ask a question; answer it from ChatGPT with an attached file and check B receives the file.
 10. Run the five positive prompts from `plugin.json`, each in a fresh chat, and the three negative ones (no email is sent, nothing is stored). Record the result for the ZIP version and accounts used.
@@ -149,6 +150,7 @@ The connection requests the `mcp:tools` scope. Outsource checks the member's wor
 | `create_outsource_project`, `add_outsource_note`, `add_outsource_vendor`, `comment_outsource_vendor`, `log_outsource_vendor_activity`, `create_outsource_view` | No | No | No | Only add records |
 | `update_outsource_project` | No | Yes | Yes | Changing the owner emails the new owner (a member) |
 | `delete_outsource_project`, `update_outsource_vendor`, `remove_outsource_vendor`, `move_outsource_vendor`, `check_outsource_qualifications`, `delete_outsource_request`, `rate_outsource_response`, `record_outsource_award`, `update_outsource_onboarding`, `save_outsource_settings`, `update_outsource_view`, `save_outsource_view_values`, `delete_outsource_view` | No | Yes | No | Replace or delete; nobody is emailed |
+| `archive_outsource_project`, `restore_outsource_project` | No | Yes | No | Archived projects are listed apart and read-only. Archiving closes the project's open requests (vendors can no longer answer; nobody is emailed), only with `close_open_requests` after the user agrees; otherwise the call names them and does not run |
 | `save_outsource_request` | No | Yes | No | `file` (openai/fileParams): adds the user's attachment to the draft's files |
 | `send_outsource_email` | No | Yes | Yes | Emails vendors; `file` only with an answer or a follow-up. An email cannot be recalled |
 | `outsource_workspace_request` | — | — | — | The workspace's own requests; `openai/visibility: private`, never offered to the model |
