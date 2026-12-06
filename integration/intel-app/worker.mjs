@@ -4,7 +4,10 @@
 import {readFile} from 'node:fs/promises'
 import postgres from 'postgres'
 import {deliverMail,resendSender} from '../app/lib/outsource/server/mail.mjs'
+// The worker's own client, without drizzle: JSON text goes to json and jsonb columns as it is, as the web app's shared
+// client sends it (Intel db/client-config.mjs). postgres.js would otherwise encode it again and store a JSON string.
 const sql=postgres(process.env.DATABASE_URL,{max:1})
+for(const type of [114,3802])sql.options.serializers[type]=x=>typeof x==='string'?x:JSON.stringify(x)
 const db={transaction:fn=>sql.begin(tx=>fn((s,p)=>tx.unsafe(s,p)))}
 try{
  await sql.begin(async tx=>{
