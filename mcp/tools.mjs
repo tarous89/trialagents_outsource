@@ -207,6 +207,10 @@ const chatgptDescriptions = {
   open_outsource: 'Show the Outsource workspace at a project, screen, vendor, request, response or custom view; with read, also return those records; with email, open the send drawer with your draft for the user to edit and send (nothing is sent). Returns workspace_context for later calls and panel_instance for read_outsource_screen.',
   send_outsource_email: descriptions.send_outsource_email + ' An answer to a vendor question or a follow-up can carry one file the user attached.',
 }
+// A file parameter is the attachment object ChatGPT fills in ({download_url, file_id, …}), declared with its type as
+// CTIS does: OpenAI's submission check requires every openai/fileParams entry to resolve to an object or array of objects.
+const fileSchema = {type: 'object', properties: {download_url: {type: 'string'}, file_id: {type: 'string'}, mime_type: {type: 'string'}, file_name: {type: 'string'}},
+  required: ['download_url', 'file_id'], additionalProperties: true}
 const property = (base, key, describe) => ({...base.inputSchema.properties[key], ...(describe ? {description: describe} : {})})
 function chatgptTools() {
   const base = Object.fromEntries(toolList.map(t => [t.name, t]))
@@ -214,7 +218,7 @@ function chatgptTools() {
   for (const [name, op] of chatgptOperations) {
     const from = base[op.handler], fields = ['workspace_context', ...op.required, ...op.optional]
     const describe = {project: 'Project ID from open_outsource or list_outsource_projects.', ...op.describe}
-    const properties = Object.fromEntries(fields.map(k => [k, fileParams.has(k) ? {description: fileParams.get(k)} : property(from, k, describe[k])]))
+    const properties = Object.fromEntries(fields.map(k => [k, fileParams.has(k) ? {...fileSchema, description: fileParams.get(k)} : property(from, k, describe[k])]))
     tools.push({name, title: op.title, description: op.description,
       inputSchema: {type: 'object', properties, required: ['workspace_context', ...op.required], additionalProperties: false, $schema: from.inputSchema.$schema},
       securitySchemes: oauth, _meta: {securitySchemes: oauth, ...(op.files.length ? {'openai/fileParams': op.files} : {})},
@@ -222,7 +226,7 @@ function chatgptTools() {
   }
   const email = base.send_outsource_email
   tools.push({...email, description: chatgptDescriptions.send_outsource_email,
-    inputSchema: {...email.inputSchema, properties: {...email.inputSchema.properties, file: {description: 'answer_question, send_followup: ' + fileParams.get('file')}}},
+    inputSchema: {...email.inputSchema, properties: {...email.inputSchema.properties, file: {...fileSchema, description: 'answer_question, send_followup: ' + fileParams.get('file')}}},
     _meta: {...email._meta, 'openai/fileParams': ['file']}})
   const panel = base[workspaceRequestTool]
   tools.push({...panel, _meta: {...panel._meta, 'openai/widgetAccessible': true, 'openai/visibility': 'private'}})

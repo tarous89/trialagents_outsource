@@ -234,6 +234,11 @@ test('ChatGPT endpoint: its own OAuth audience, one tool per operation, the pane
   assert.deepEqual(tools.find(t => t.name === 'send_outsource_email').annotations, {...tools.find(t => t.name === 'send_outsource_email').annotations, readOnlyHint: false, destructiveHint: true, openWorldHint: true})
   // Files: declared where a user's attachment is taken.
   assert.deepEqual(tools.filter(t => t._meta?.['openai/fileParams']).map(t => [t.name, t._meta['openai/fileParams']]), [['save_outsource_request', ['file']], ['send_outsource_email', ['file']]])
+  // OpenAI's submission check: every openai/fileParams entry resolves to an object (or array of objects).
+  for (const t of tools) for (const k of t._meta?.['openai/fileParams'] ?? []) {
+    assert.equal(t.inputSchema.properties[k].type, 'object', t.name + '.' + k)
+    assert.deepEqual(t.inputSchema.properties[k].required, ['download_url', 'file_id'])
+  }
   // The panel's own tool: callable from the view, hidden from the model.
   const own = tools.find(t => t.name === 'outsource_workspace_request')
   assert.equal(own._meta['openai/widgetAccessible'], true); assert.equal(own._meta['openai/visibility'], 'private')
