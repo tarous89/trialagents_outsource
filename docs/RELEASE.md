@@ -56,7 +56,7 @@ The ingress changes only when `integration/shared-mcp/` does. Copy `outsource_in
 
 1. `https://outsource.trialagents.com/` sends a signed-out visitor to sign in and back. A new account sees "Start your first project".
 2. Create a project, add a vendor with your own second email as its contact and save a draft request. Sending opens "Sending needs a paid plan" on the website; in an assistant panel it opens "Sending is not included", with no plans or prices.
-   The public pages answer without signing in: `/outsource-info/about`, `/support`, `/privacy` and `/terms` on outsource.trialagents.com. The send panel says whether automatic reminders are on.
+   The public pages answer without signing in: `/about`, `/connectors`, `/support`, `/privacy` and `/terms` on outsource.trialagents.com (proxy.ts rewrites them to `/outsource-info/<section>`). The send panel says whether automatic reminders are on.
 3. Upgrade in Settings › Billing (test mode first). After Stripe returns, Billing shows the plan.
 4. Send the request. The invitation arrives from `… via TrialAgents` at the `AUTH_FROM_EMAIL` address; its link opens `/r/<token>`, asks the vendor to create an account, then shows the request.
 5. As the vendor, ask a question, answer and submit. The sponsor gets "New question" and "responded" emails; the vendor gets a receipt.
@@ -136,7 +136,7 @@ Use two TrialAgents test accounts that you own (A: the sponsor, on a paid test p
 ### Submitting
 
 1. Build the submission ZIP.
-2. In the OpenAI developer platform, create the app submission for the `https://mcp.trialagents.com/outsource/chatgpt` server, upload the public ZIP (it declares the server in `mcp.json` and has no `.app.json`; the browser ZIP with the app ID is for private testing only), and fill in the form from `plugin.json`: listing copy, category, privacy, terms and support URLs (`/outsource-info/…`, public without sign-in), the review test cases and a reviewer account.
+2. In the OpenAI developer platform, create the app submission for the `https://mcp.trialagents.com/outsource/chatgpt` server, upload the public ZIP (it declares the server in `mcp.json` and has no `.app.json`; the browser ZIP with the app ID is for private testing only), and fill in the form from `plugin.json`: listing copy, category, privacy, terms and support URLs (outsource.trialagents.com `/privacy`, `/terms` and `/support`, public without sign-in), the review test cases and a reviewer account.
 
    Entered in the portal only, not in the ZIP:
    - a demo recording of the five positive cases;

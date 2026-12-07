@@ -1,6 +1,7 @@
-// Public listing, support and legal pages for TrialAgents Outsource (outsource.trialagents.com/outsource-info/<section>),
-// as CTIS's ctis-info pages. Reachable without signing in; linked from both plugin manifests, the OAuth resource
-// metadata and Settings › Support. Staged from tarous89/trialagents_outsource (integration/intel-app/app).
+// Public listing, setup, support and legal pages for TrialAgents Outsource, with the same structure as Pipeline's
+// pipeline-info pages. Served at outsource.trialagents.com/<section> (proxy.ts rewrites /about, /connectors, /support,
+// /privacy and /terms here) without signing in; linked from both plugin manifests, the OAuth resource metadata and
+// Settings › Support. Staged from tarous89/trialagents_outsource (integration/intel-app/app).
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,67 +9,70 @@ import { PLUGIN_PUBLISHER_ADDRESS as address, PLUGIN_PUBLISHER_NAME as publisher
 import styles from './information.module.css';
 
 const email = 'contact@trialagents.com';
-const base = 'https://outsource.trialagents.com/outsource-info/';
+const base = 'https://outsource.trialagents.com/';
 const pages = {
   about: {
     title: 'TrialAgents Outsource',
-    description: 'Manage RFPs and vendor selection for clinical trials in a browser, Claude or ChatGPT.',
+    description: 'Manage RFPs and vendor selection for clinical trials in ChatGPT, Claude or the TrialAgents app.',
     body: <>
-      <p>Each vendor selection is a project: its scope (deliverables, milestones, qualifications and criteria), the vendors on its longlist and shortlist, the requests for proposal or information sent to them, their responses, your team’s ratings, custom views and the award.</p>
-      <p>Your assistant can suggest vendors from the TrialAgents CRO directory and other sources, with the source of each suggestion, draft scopes, requests, answers and follow-ups, draft ratings for a person to confirm, and save comparisons as custom views. Vendors answer through a link in their invitation, signed in with the email address the request was sent to.</p>
-      <p>Projects, scope, vendor lists and draft requests are free. Sending email to vendors needs the Premium plan (€99 per month) or the Team plan (€249 per month, with team members), managed in Settings › Billing on this website.</p>
+      <p>Each vendor selection is a project: its scope, the vendors on its longlist and shortlist, the requests for proposal or information sent to them, their responses, your team’s ratings, custom views and the award. Connect your TrialAgents account to save changes and return to the same workspace in your browser or assistant.</p>
+      <p>Read-only members can open projects. Editors can change projects, vendors, requests, ratings and custom views, and send vendor emails. Owners also manage workspace settings, the team and billing. Vendors answer a request through the link in their invitation, signed in with the email address it was sent to.</p>
+      <p>Emails your assistant drafts for vendors are shown to you, and can be edited, before they are sent. While automatic reminders are on, Outsource also emails vendors that have not responded shortly before a request closes, and vendors who submit receive a receipt. Changes can email workspace members according to their notification preferences. Your assistant may ask you to confirm an action according to your account and workspace settings.</p>
+    </>,
+  },
+  connectors: {
+    title: 'Outsource connector guide',
+    description: 'Connect ChatGPT or Claude to your Outsource workspace and check what your account can do.',
+    body: <>
+      <h2>Before you connect</h2>
+      <p>Use the TrialAgents account that owns the workspace or received its invitation. Projects, scope, vendor lists and draft requests are free. Sending email to vendors needs a paid plan, and inviting team members the Team plan; the owner manages plans on this website. Your assistant workspace may also require an administrator to enable connectors.</p>
+      <h2>Connect ChatGPT</h2>
+      <p>Open Plugins and select TrialAgents Outsource if it is available to your workspace. Choose Connect and sign in to TrialAgents. If you are setting up a custom MCP connection, select Add custom MCP server and enter <code>https://mcp.trialagents.com/outsource/chatgpt</code>. Choose OAuth and complete the sign-in prompt.</p>
+      <h2>Connect Claude</h2>
+      <p>Open Customize → Connectors and select TrialAgents Outsource if available. For a custom connection, add a remote connector with <code>https://mcp.trialagents.com/outsource/claude</code>. If you are asked to choose an OAuth client for manual setup, choose automatic registration. Select Connect and sign in to TrialAgents.</p>
+      <h2>Try it in a conversation</h2>
+      <p>Ask “Open my Phase 2 CRO for EX-204 in NSCLC project and show me where each vendor stands” to read the example project every new workspace starts with. To try a write as an editor or owner, ask “Add Novotech to the longlist in the EX-204 project.” The example project never emails vendors.</p>
+      <h2>Access and troubleshooting</h2>
+      <p>If a workspace is missing, check the email you signed in with and whether you accepted its invitation. Archived projects are listed under Archived. If you can read projects but cannot save edits, ask the workspace owner to check your role. A vendor must sign in with the email address the request was sent to; a closed, declined or expired request needs to be resent. For an expired sign-in, reconnect the affected assistant using its own URL above. To stop using a connector, disconnect it in that assistant’s connection settings or in Settings › App on this website. Saved projects remain available to authorized members.</p>
     </>,
   },
   support: {
-    title: 'TrialAgents Outsource support',
-    description: 'Get help with connections, projects, vendor requests, emails or billing.',
+    title: 'Outsource support',
+    description: 'Get help with account connections, workspace access, projects, vendor requests, emails or invitations.',
     body: <>
-      <p>For product support, privacy requests or a security concern, email us below. Tell us whether you were using the browser, Claude or ChatGPT, the project name, what you were trying to do, and the error message or reference if there was one. Keep passwords, access tokens and patient data out of your message.</p>
-      <h2>Connect an assistant</h2>
-      <p>In Claude, install the TrialAgents Outsource plugin or add a remote connector with <code>https://mcp.trialagents.com/outsource/claude</code>. In ChatGPT, add TrialAgents Outsource from the app directory, or for private testing create a developer-mode app with <code>https://mcp.trialagents.com/outsource/chatgpt</code> and OAuth. Sign in with your TrialAgents account when asked. To disconnect, use the assistant’s connector or app settings, or Settings › App on this website.</p>
-      <h2>Common questions</h2>
-      <p><strong>A project is missing.</strong> Check the email address you signed in with and the workspace selected in Projects. Archived projects are listed under Archived.</p>
-      <p><strong>I can read but not change a project.</strong> Ask the workspace owner for editor access.</p>
-      <p><strong>A vendor cannot open a request.</strong> The vendor must sign in with the email address the request was sent to. A request that was closed, declined or expired needs to be resent.</p>
-      <p><strong>Emails.</strong> Drafted emails (requests, reminders you send, answers, follow-ups and notices) are shown to you before they go. Automatic reminders are sent without that step while they are on; the workspace owner sets the lead time, or 0 to turn them off, in Settings › App.</p>
+      <p>For product support, privacy requests or a security concern, email us below. Tell us whether you were using the browser, ChatGPT or Claude, the project, what you were trying to do, and the error message or reference if there was one. Keep passwords, access tokens, patient details and private vendor information out of your message.</p>
+      <p>For setup steps or help with sign-in and permissions, see the <Link href="/connectors">connector guide</Link>.</p>
     </>,
   },
   privacy: {
-    title: 'TrialAgents Outsource privacy policy',
-    description: 'How TrialAgents handles account, project, vendor and email information when you use TrialAgents Outsource in a browser, Claude or ChatGPT.',
+    title: 'Outsource privacy policy',
+    description: 'How TrialAgents handles your account, workspace and vendor information when you use Outsource in a browser, ChatGPT or Claude.',
     body: <>
       <h2>Who handles your information</h2>
-      <p>{publisher}, {address}, operates TrialAgents Outsource. Use the email below for privacy requests. The owner of a workspace decides who belongs to it and which vendors are contacted, and can help with requests about that workspace’s content.</p>
+      <p>{publisher}, {address}, operates TrialAgents Outsource. Use the email below for privacy requests. If your organization manages your workspace, its owner controls membership and which vendors are contacted, and can help with requests concerning the organization’s records.</p>
       <h2>What we process and why</h2>
-      <p><strong>Accounts and teams.</strong> Names, email addresses and sign-in information of workspace members and vendor users, to give them access; workspace roles and notification preferences.</p>
-      <p><strong>Projects.</strong> The scope, vendor organizations, notes, qualification checks, draft and sent requests, ratings, the award and custom views that you and your assistant save.</p>
-      <p><strong>Vendor contacts.</strong> The names, email addresses and job titles of vendor contacts that you add, so requests and other emails reach them. We do not research people to find contact details.</p>
-      <p><strong>Vendor responses.</strong> Answers, prices, questions, follow-up replies and uploaded files that vendors submit, with the name and email address of the person who submitted them.</p>
-      <p><strong>Files.</strong> Files you attach to requests, answers and follow-ups, and files vendors upload. In ChatGPT, a file you attach is fetched from ChatGPT’s file storage only when you ask to add it.</p>
-      <p><strong>Emails.</strong> The emails Outsource sends (vendor invitations, reminders, answers, follow-ups, notices and receipts, and team notifications): recipients, content and delivery status.</p>
-      <p><strong>Activity.</strong> An activity log of who changed what and when, including changes made through Claude or ChatGPT, and support messages you send us.</p>
-      <p><strong>Billing.</strong> For Premium and Team, customer and subscription identifiers, subscription status and billing events, to manage access. Stripe handles payment details during checkout.</p>
-      <p>We use this information only to provide Outsource, keep it secure and answer you. Outsource is for business records about vendor selection; do not enter patient-level health data.</p>
+      <p>We use account names, email addresses, sign-in information and membership roles to provide access, for workspace members and for vendor users. We store the projects you save so members can run vendor selection together: scope, vendor organizations, notes, qualification checks, draft and sent requests, ratings, custom views and the award. Owners can supply a colleague’s name or email when inviting or assigning them. Activity history records who changed what and when, including changes made through ChatGPT or Claude.</p>
+      <p>We store the vendor contacts you add (names, email addresses and job titles) so requests reach them; we do not research people to find contact details. We store what vendors submit: answers, prices, questions, follow-up replies and files, with the name and email address of the person who submitted them. We store files you attach to requests, answers and follow-ups; in ChatGPT, an attached file is fetched from ChatGPT’s file storage only when you ask to add it.</p>
+      <p>If you contact support, we use the information you send to respond. For paid plans, we process customer and subscription identifiers, subscription status and billing events to manage access. Stripe handles payment details during website checkout.</p>
       <h2>Who receives information</h2>
-      <p>Members of a workspace see its projects according to their role. Each vendor sees only its own request: the overview, instructions, questions and files sent to it, and its own response; never other vendors, criteria, ratings or internal notes.</p>
-      <p>When you use Claude, Anthropic receives the tool results returned to that conversation; when you use ChatGPT, OpenAI receives them. Outsource processes what the assistant sends to its tools.</p>
-      <p>Hosting and authentication providers help run the service. Resend delivers emails; they contain the sender name, project and request names and the message text. Stripe processes payments.</p>
-      <h2>Emails to vendors</h2>
-      <p>Requests, reminders you send, answers, follow-ups and notices are drafted and shown to the sender, who can edit them, before they are sent. While automatic reminders are on (by default 2 days before a request closes), Outsource emails vendors that have not submitted without that review; the workspace owner changes the lead time or turns them off in Settings › App. A vendor who submits receives a receipt. The example project never emails anyone.</p>
-      <h2>Where and how long information is kept</h2>
-      <p>The database, including uploaded files, is hosted by Render in Frankfurt. Projects are kept until a member deletes them. Archiving a project closes its open requests and keeps it read-only. Deleting a project removes its vendors, requests, responses, files, ratings and views; the workspace activity log and the record of emails already sent stay with the workspace. Render’s rolling point-in-time recovery window is up to seven days. Contact us to delete a workspace or your account, or to ask what remains in logs or backups.</p>
+      <p>Authorized members can read information in their workspace. Each vendor sees only its own request (the overview, instructions, questions and files sent to it) and its own response, never other vendors, criteria, ratings or internal notes. When you use ChatGPT, OpenAI receives the tool results returned to that conversation. When you use Claude, Anthropic receives them. Outsource processes the inputs the assistant sends to its tools. The assistant provider’s terms and account settings govern its handling of your conversation.</p>
+      <p>Hosting and authentication providers help run the service. Resend delivers emails, which include the sender name, project and request names and the message text. Emails to vendors go to the contacts you choose: requests, reminders you send, answers, follow-ups and notices are drafted and shown to the sender before they are sent. While automatic reminders are on (by default 2 days before a request closes), Outsource emails vendors that have not submitted without that review; the workspace owner changes the lead time or turns them off in Settings › App. A vendor who submits receives a receipt. The example project never emails anyone. Team notifications go to workspace members according to their notification preferences. Use workspace data only for purposes that your organization authorizes. Keep identifiable patient data out of Outsource.</p>
+      <h2>How long information is kept</h2>
+      <p>Saved projects are kept in the workspace until removed. Archiving a project closes its open requests and keeps it read-only for restoration. Deleting a project removes its vendors, requests, responses, files, ratings and views; its activity history and the record of emails already sent stay with the workspace. Workspace audit entries have no automatic expiry in the application and cannot be deleted from it. Disconnecting an assistant ends its connection and preserves saved workspace data.</p>
+      <p>The workspace database, including uploaded files, is hosted by Render in Frankfurt. Render’s rolling point-in-time recovery window is up to seven days. That window applies to provider-managed recovery copies. Contact us about separately retained records or a particular deletion request.</p>
+      <p>The screen an assistant last saw is kept for a day. Team invitation links expire after 7 days. A vendor’s request link stops working once the request is closed, declined, expired or resent. Link expiry ends the ability to use the link and does not itself erase its email or audit history.</p>
       <h2>Your choices and rights</h2>
-      <p>You can edit or delete projects, vendors and contacts, change notification settings and automatic reminders, remove members, and disconnect an assistant. You can ask for access, correction, erasure, restriction, objection or a portable copy of your personal data, as applicable. Vendor contacts can ask the workspace that contacted them, or us. You may also complain to a data protection authority.</p>
+      <p>You can edit or delete projects, vendors and contacts, change notification preferences and automatic reminders, remove members, disconnect an assistant, or ask for access, correction, erasure, restriction, objection or a portable copy of your personal data, as applicable. Vendor contacts can ask the workspace that contacted them, or us. Email us to request deletion or to ask what remains in history or backups. You may also lodge a complaint with your data protection authority, including the <a href="https://www.datenschutz-berlin.de/buergerinnen-und-buerger/beschwerde/">Berlin data protection authority</a>.</p>
     </>,
   },
   terms: {
-    title: 'TrialAgents Outsource terms of service',
-    description: 'These terms cover use of TrialAgents Outsource in a browser and through its Claude and ChatGPT apps.',
+    title: 'Outsource terms of service',
+    description: 'These terms cover use of TrialAgents Outsource in a browser and through its ChatGPT and Claude connectors.',
     body: <>
-      <p>TrialAgents Outsource is operated by {publisher}, {address}. By using it you agree to these terms. If you act for an organization, you must have authority to do so.</p>
-      <p>Use Outsource for lawful professional work with information you have the right to process, including the vendor contacts you add and the emails you send them. Protect your credentials and respect what others share with you. You retain rights to your material and vendors to theirs. TrialAgents retains rights to its software, templates and the TrialAgents CRO directory.</p>
-      <p>Vendor suggestions, drafts, ratings and comparisons produced with an assistant can be incomplete or wrong. Directory entries describe recorded clinical-trial applications, not a vendor’s capability, quality or capacity. Review them before relying on them; choosing vendors, what you send them and the award remain your decisions. Emails cannot be recalled once sent.</p>
-      <p>Projects, scope, vendor lists and draft requests are free. Sending email to vendors needs Premium (€99 per month) or Team (€249 per month, with team members), billed monthly through Stripe and cancellable in Settings › Billing; access continues until the end of the paid period. We aim to provide reliable access; availability and generated results vary. Your mandatory legal rights and any separate written agreement continue to apply.</p>
+      <p>TrialAgents Outsource is operated by {publisher}, {address}. By using Outsource you agree to these terms. If you act for an organization, you must have authority to do so.</p>
+      <p>Use Outsource for lawful professional vendor selection with material you have the right to process, including the vendor contacts you add and the emails you send them. Protect your credentials and respect workspace permissions. You retain rights to your submitted material, and vendors to theirs. TrialAgents retains rights to its software, templates and the TrialAgents CRO directory.</p>
+      <p>Review vendor suggestions, drafts, ratings and comparisons before relying on them; directory entries describe recorded clinical-trial applications, not a vendor’s capability, quality or capacity. Choosing vendors, what you send them and the award remain your decisions, and emails cannot be recalled once sent. Projects, scope, vendor lists and draft requests are free. Sending email to vendors requires a paid plan, and team members the Team plan. Owners manage subscriptions through the web app’s Billing page. The website checkout and any separate purchase agreement govern purchases made there.</p>
+      <p>We aim to provide reliable access. Service availability and generated results vary. Your mandatory legal rights and any separate written agreement continue to apply.</p>
     </>,
   },
 } as const;
@@ -107,13 +111,13 @@ export default async function OutsourceInformation({ params }: PageProps) {
           {page.body}
           <p><a href={'mailto:' + email}>{email}</a></p>
         </div>
-        <nav className={styles.links} aria-label="TrialAgents Outsource information">
+        <nav className={styles.links} aria-label="Outsource information">
           {Object.entries(pages).filter(([id]) => id !== section).map(([id, info]) => (
-            <Link key={id} href={'/outsource-info/' + id}>{info.title}</Link>
+            <Link key={id} href={'/' + id}>{info.title}</Link>
           ))}
           {/* The app is a route handler, not a Next page: load it in full. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/">Open TrialAgents Outsource</a>
+          <a href="/">Open TrialAgents app</a>
         </nav>
       </article>
     </main>

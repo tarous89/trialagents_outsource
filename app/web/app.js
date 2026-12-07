@@ -697,7 +697,7 @@ function supportPanel() {
   const link = (url, label) => '<button type="button" data-open-link="' + E(url) + '">' + E(label) + '</button>';
   return panel('Contact support', S.supportSent ? '<div class="pad"><p class="drawer-lead"><strong>Message received.</strong> We will reply to ' + E(D.user.email) + '.</p><button type="button" data-support-again>Send another message</button></div>'
       : '<form class="pad gearform" data-support><label class="field">Your message<textarea name="message" rows="6" required maxlength="5000" placeholder="Tell us what you need help with"></textarea></label><p class="muted mail-from">We reply to ' + E(D.user.email) + '.</p><button type="submit" class="primary">Send message</button></form>') +
-    panel('Legal', '<div class="pad"><p class="drawer-lead">TrialAgents policies for Outsource.</p><div class="example-actions">' + link('https://outsource.trialagents.com/outsource-info/privacy', 'Privacy Policy') + link('https://outsource.trialagents.com/outsource-info/terms', 'Terms of Service') + link('https://outsource.trialagents.com/outsource-info/support', 'Help and support') + link('mailto:contact@trialagents.com', 'contact@trialagents.com') + '</div></div>');
+    panel('Legal', '<div class="pad"><p class="drawer-lead">TrialAgents policies for Outsource.</p><div class="example-actions">' + link('https://outsource.trialagents.com/privacy', 'Privacy Policy') + link('https://outsource.trialagents.com/terms', 'Terms of Service') + link('https://outsource.trialagents.com/support', 'Help and support') + link('mailto:contact@trialagents.com', 'contact@trialagents.com') + '</div></div>');
 }
 function renderSettings() {
   const tab = S.settingsTab;

@@ -43,11 +43,11 @@ Claude asks for your approval before any change, and drafted emails to vendors a
 
 ## Privacy and data
 
-Outsource stores business records about your vendor selection. Do not enter patient-level health data. Your data stays in your TrialAgents workspace and is used only to provide the service. The [privacy policy](https://outsource.trialagents.com/outsource-info/privacy) lists what Outsource stores (including vendor contacts, responses, files and emails), who receives it, how long it is kept and your choices. See also the [terms](https://outsource.trialagents.com/outsource-info/terms).
+Outsource stores business records about your vendor selection. Do not enter patient-level health data. Your data stays in your TrialAgents workspace and is used only to provide the service. The [privacy policy](https://outsource.trialagents.com/privacy) lists what Outsource stores (including vendor contacts, responses, files and emails), who receives it, how long it is kept and your choices. See also the [terms](https://outsource.trialagents.com/terms).
 
 ## Help
 
 - App: https://outsource.trialagents.com
-- Support: https://outsource.trialagents.com/outsource-info/support (contact@trialagents.com)
+- Support: https://outsource.trialagents.com/support (contact@trialagents.com)
 
 Published by Atlas Consulting.

@@ -30,9 +30,9 @@
           "Interactive"
         ],
         "websiteURL": "https://outsource.trialagents.com",
-        "supportURL": "https://outsource.trialagents.com/outsource-info/support",
-        "privacyPolicyURL": "https://outsource.trialagents.com/outsource-info/privacy",
-        "termsOfServiceURL": "https://outsource.trialagents.com/outsource-info/terms",
+        "supportURL": "https://outsource.trialagents.com/support",
+        "privacyPolicyURL": "https://outsource.trialagents.com/privacy",
+        "termsOfServiceURL": "https://outsource.trialagents.com/terms",
         "defaultPrompt": [
           "Open my Outsource workspace and show where each vendor stands.",
           "Suggest CROs for a Phase 2 oncology study in Spain and France.",

@@ -10,9 +10,9 @@
     "url": "https://trialagents.com"
   },
   "homepage": "https://outsource.trialagents.com",
-  "privacyPolicyUrl": "https://outsource.trialagents.com/outsource-info/privacy",
-  "termsOfServiceUrl": "https://outsource.trialagents.com/outsource-info/terms",
-  "supportUrl": "https://outsource.trialagents.com/outsource-info/support",
+  "privacyPolicyUrl": "https://outsource.trialagents.com/privacy",
+  "termsOfServiceUrl": "https://outsource.trialagents.com/terms",
+  "supportUrl": "https://outsource.trialagents.com/support",
   "repository": "https://github.com/tarous89/trialagents_outsource",
   "license": "Proprietary",
   "keywords": [

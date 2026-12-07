@@ -233,13 +233,18 @@ diff --git a/proxy.ts b/proxy.ts
 index 4134f22..dcddc88 100644
 --- a/proxy.ts
 +++ b/proxy.ts
-@@ -55,6 +55,11 @@ export function proxy(request: NextRequest) {
+@@ -55,6 +55,16 @@ export function proxy(request: NextRequest) {
      const url=request.nextUrl.clone();url.pathname="/pipeline-app";return NextResponse.rewrite(url);
    }
  
 +  // TrialAgents Outsource: "/" is the sponsor app and /r/<token> a vendor's request; other paths are the shared site's.
 +  if(hostname==="outsource.trialagents.com" && (pathname==="/"||/^\/r\/[\w-]{20,64}\/?$/.test(pathname))){
 +    const url=request.nextUrl.clone();url.pathname="/outsource-app";return NextResponse.rewrite(url);
++  }
++  // Its public pages have short addresses: /about, /connectors, /support, /privacy and /terms.
++  const outsourceInfo=hostname==="outsource.trialagents.com"&&/^\/(about|connectors|support|privacy|terms)\/?$/.exec(pathname);
++  if(outsourceInfo){
++    const url=request.nextUrl.clone();url.pathname="/outsource-info/"+outsourceInfo[1];return NextResponse.rewrite(url);
 +  }
 +
    // TrialAgents CTIS: only "/" is the app (deep links are query parameters); every other path is the shared site's.
