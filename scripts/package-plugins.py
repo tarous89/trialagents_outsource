@@ -58,7 +58,8 @@ for host in ((args.host,) if args.host else ("chatgpt", "claude")):
             payload["plugin.json"] = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
     else:
         manifest = json.loads(payload[".claude-plugin/plugin.json"])
-        png(payload[manifest["icon"]])
+        assert manifest["icon"].startswith("./"), "the directory reads icon as a ./ path from the plugin root"
+        png(payload[manifest["icon"][2:]])
         assert json.loads(payload[".mcp.json"])["mcpServers"][NAME] == {"type": "http", "url": "https://mcp.trialagents.com/outsource/claude"}
         assert "skills/outsource/SKILL.md" in payload
         listing = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_bytes())

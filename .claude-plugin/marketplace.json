@@ -13,7 +13,7 @@
       "name": "trialagents-outsource",
       "source": "./plugins/claude",
       "description": "Vendor and CRO selection for biotech research and development from Claude: find CROs and vendors, draft and send RFPs, RFIs and qualification questionnaires, follow up through the vendor portal, assess responses and decide with your team in TrialAgents Outsource.",
-      "version": "0.1.6"
+      "version": "0.1.7"
     }
   ]
 }
