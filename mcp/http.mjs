@@ -28,7 +28,7 @@ export const chatgptMeta = {ui: {domain: origin, csp: {connectDomains: [], resou
 export function protectedResource(issuer = 'https://intel.trialagents.com/oauth/intel', audience = claudeResource) {
   return Response.json({
     resource: audience, authorization_servers: [issuer], scopes_supported: ['mcp:tools'], bearer_methods_supported: ['header'],
-    resource_documentation: origin + '/', resource_policy_uri: 'https://intel.trialagents.com/privacy-policy', resource_tos_uri: 'https://intel.trialagents.com/terms-of-service',
+    resource_documentation: origin + '/outsource-info/support', resource_policy_uri: origin + '/outsource-info/privacy', resource_tos_uri: origin + '/outsource-info/terms',
   }, {headers: {'Cache-Control': 'no-store'}})
 }
 

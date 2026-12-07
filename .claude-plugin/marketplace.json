@@ -12,8 +12,8 @@
     {
       "name": "trialagents-outsource",
       "source": "./plugins/claude",
-      "description": "Run vendor selection for clinical trials from Claude: scope, vendor lists, proposal requests, responses, ratings and custom views in your TrialAgents Outsource workspace.",
-      "version": "0.1.1"
+      "description": "Manage RFPs, RFIs and CRO selection for clinical trials from Claude: scope, vendor lists, proposal requests, responses, ratings and custom views in your TrialAgents Outsource workspace.",
+      "version": "0.1.3"
     }
   ]
 }

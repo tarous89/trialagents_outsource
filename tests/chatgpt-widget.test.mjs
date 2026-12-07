@@ -165,14 +165,14 @@ test('ChatGPT shows the workspace full screen: Open app, Ask ChatGPT, drafts, Pe
   await frame.getByText('Message received.').waitFor()
   assert.deepEqual(supportMessages, ['How do I add a second workspace?'])
 
-  // Billing: a plan change opens Settings › Billing on the website, never a checkout inside ChatGPT.
+  // Billing states the plan; no plans, prices, badges or plan buttons inside ChatGPT, and no checkout.
   await go('settings/Billing')
-  const plan = frame.locator('[data-plan]').first()
-  if (await plan.count()) {
-    await plan.click()
-    await until(() => links.length)
-    assert.equal(links.pop(), 'https://outsource.trialagents.com/?workspace=' + workspace + '#settings/Billing')
-  }
+  const billing = await visibleText()
+  assert.match(billing, /This workspace is on \w+\./)
+  assert.doesNotMatch(billing, /€|Most popular|Choose|Upgrade|See plans|Compare plans|per month/)
+  assert.equal(await frame.locator('.pkg, [data-plan], [data-billing-portal], [data-settings-go="Billing"]').count(), 0)
+  await go('settings/Team')
+  assert.doesNotMatch(await visibleText(), /See plans|€/)
   assert.ok(!calls.includes('billing.checkout'))
 
   // Header: Open app only, at the same screen.

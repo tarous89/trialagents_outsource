@@ -111,6 +111,11 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   await frame.locator('[data-support] button[type=submit]').click()
   await frame.getByText('Message received.').waitFor()
   assert.deepEqual(supportMessages, ['How do I add a second workspace?'])
+  // Billing states the plan; no plans, prices, badges or plan buttons in the panel.
+  await inFrame().evaluate(() => window.outsourcing.navigate({hash: 'settings/Billing'}))
+  await frame.getByText(/This workspace is on \w+\./).waitFor()
+  assert.doesNotMatch(await inFrame().evaluate(() => document.body.innerText), /€|Most popular|Choose|Upgrade|See plans|Compare plans|per month/)
+  assert.equal(await frame.locator('.pkg, [data-plan], [data-billing-portal], [data-settings-go="Billing"]').count(), 0)
   await inFrame().evaluate(hash => window.outsourcing.navigate({hash}), ex + '/vendors')
 
   // Header: Open app only, at the same screen.

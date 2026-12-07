@@ -12,7 +12,7 @@ Differences from the web app, and nothing else:
 | --- | --- |
 | Header: *Open in ChatGPT* / *Open in Claude* | Header: **Open app** (opens outsource.trialagents.com at the same project and screen) |
 | *Ask ChatGPT* / *Ask Claude* buttons copy a prompt | **Ask Claude** only. It sends the prepared message into the chat, with the project, screen and selection attached, so Claude starts working at once |
-| Billing, team invitations, personal account | Same screens; checkout and the billing portal open on the website |
+| Billing, team invitations, personal account | Billing states the plan and whether it includes sending, with no plans, prices or plan buttons; team invitations and the personal account work as on the website |
 
 ## How it is built (copied from Pipeline and CTIS)
 

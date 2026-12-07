@@ -94,6 +94,8 @@ test('sponsor and vendor complete a selection in the browser', {skip: !chromium 
   await alex.goto(server.origin + '/')
   await alex.click('[data-nav="requests"]')
   await alex.click('[data-send]')
+  // The send panel says that automatic reminders go without review (on by default, 2 days before closing).
+  assert.match(await alex.textContent('[data-auto-reminder]'), /Automatic reminders are on: .* 2 days before the request closes, without showing you that email first/)
   await alex.check('[data-send-v]')
   await alex.click('[data-confirm-send]')
   await notice(alex, 'Sent to 1 vendor')

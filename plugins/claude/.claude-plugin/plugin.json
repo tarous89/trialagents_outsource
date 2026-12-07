@@ -1,8 +1,8 @@
 {
   "name": "trialagents-outsource",
   "displayName": "TrialAgents Outsource",
-  "version": "0.1.1",
-  "description": "Run vendor selection for clinical trials from Claude: scope, vendor lists, proposal requests, responses, ratings and custom views in your TrialAgents Outsource workspace.",
+  "version": "0.1.3",
+  "description": "Manage RFPs, RFIs and CRO selection for clinical trials from Claude: scope, vendor lists, proposal requests, responses, ratings and custom views in your TrialAgents Outsource workspace.",
   "icon": ".claude-plugin/icon.png",
   "author": {
     "name": "Atlas Consulting",
@@ -10,9 +10,9 @@
     "url": "https://trialagents.com"
   },
   "homepage": "https://outsource.trialagents.com",
-  "privacyPolicyUrl": "https://intel.trialagents.com/privacy-policy",
-  "termsOfServiceUrl": "https://intel.trialagents.com/terms-of-service",
-  "supportUrl": "mailto:contact@trialagents.com",
+  "privacyPolicyUrl": "https://outsource.trialagents.com/outsource-info/privacy",
+  "termsOfServiceUrl": "https://outsource.trialagents.com/outsource-info/terms",
+  "supportUrl": "https://outsource.trialagents.com/outsource-info/support",
   "repository": "https://github.com/tarous89/trialagents_outsource",
   "license": "Proprietary",
   "keywords": [

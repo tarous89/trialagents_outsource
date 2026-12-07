@@ -373,7 +373,7 @@ function renderScope(p) {
     '<h3 class="sub-h">Assumptions</h3><p class="body-text">' + E(b.assumptions || '—') + '</p>' +
     '<h3 class="sub-h">Assessment criteria</h3><ol class="criteria">' + b.criteria.map(c => '<li>' + E(c.text) + '</li>').join('') + '</ol>' +
     '<h3 class="sub-h">Internal notes</h3>' + notes + '<textarea class="note-input" rows="2" placeholder="Add a note" id="new-note"></textarea><div style="margin-top:8px"><button type="button" data-add-note>Add note</button></div></div></section>' +
-    panel('Project', '<div class="pad" style="padding-top:0"><label class="field">Owner and contact for vendors' + ownerSelect('data-owner', p.ownerId) + '</label><small class="muted">The owner is the vendors’ contact and receives the project’s notifications.' + (teamPlan() ? '' : ' Add team members with the Team plan in Settings › Billing.') + '</small><dl class="details" style="padding:12px 0 0!important"><dt>Status</dt><dd>' + tag(p.status, projCls[p.status]) + '</dd><dt>Created</dt><dd>' + dayY(p.created) + (p.template ? ' from the ' + E(p.template) + ' template' : '') + '</dd></dl></div>');
+    panel('Project', '<div class="pad" style="padding-top:0"><label class="field">Owner and contact for vendors' + ownerSelect('data-owner', p.ownerId) + '</label><small class="muted">The owner is the vendors’ contact and receives the project’s notifications.' + (teamPlan() || HOST ? '' : ' Add team members with the Team plan in Settings › Billing.') + '</small><dl class="details" style="padding:12px 0 0!important"><dt>Status</dt><dd>' + tag(p.status, projCls[p.status]) + '</dd><dt>Created</dt><dd>' + dayY(p.created) + (p.template ? ' from the ' + E(p.template) + ' template' : '') + '</dd></dl></div>');
   return title('Scope', '<button class="primary" data-edit-scope>Edit scope</button>') + '<div class="split"><div>' + left + '</div><div>' + right + '</div></div>';
 }
 
@@ -697,7 +697,7 @@ function supportPanel() {
   const link = (url, label) => '<button type="button" data-open-link="' + E(url) + '">' + E(label) + '</button>';
   return panel('Contact support', S.supportSent ? '<div class="pad"><p class="drawer-lead"><strong>Message received.</strong> We will reply to ' + E(D.user.email) + '.</p><button type="button" data-support-again>Send another message</button></div>'
       : '<form class="pad gearform" data-support><label class="field">Your message<textarea name="message" rows="6" required maxlength="5000" placeholder="Tell us what you need help with"></textarea></label><p class="muted mail-from">We reply to ' + E(D.user.email) + '.</p><button type="submit" class="primary">Send message</button></form>') +
-    panel('Legal', '<div class="pad"><p class="drawer-lead">TrialAgents policies for Outsource.</p><div class="example-actions">' + link('https://intel.trialagents.com/privacy-policy', 'Privacy Policy') + link('https://intel.trialagents.com/terms-of-service', 'Terms of Service') + link('mailto:contact@trialagents.com', 'contact@trialagents.com') + '</div></div>');
+    panel('Legal', '<div class="pad"><p class="drawer-lead">TrialAgents policies for Outsource.</p><div class="example-actions">' + link('https://outsource.trialagents.com/outsource-info/privacy', 'Privacy Policy') + link('https://outsource.trialagents.com/outsource-info/terms', 'Terms of Service') + link('https://outsource.trialagents.com/outsource-info/support', 'Help and support') + link('mailto:contact@trialagents.com', 'contact@trialagents.com') + '</div></div>');
 }
 function renderSettings() {
   const tab = S.settingsTab;
@@ -720,6 +720,7 @@ function renderSettings() {
     const owner = D.role === 'owner';
     if (owner && !S.teamLoaded) { S.teamLoaded = true; C.team().then(render, e => notify(e.message)); }
     const invite = !owner ? '<p class="pad">Only the workspace owner invites members.</p>' : teamPlan() ? '<form class="pad gearform" data-invite>' + field('Email', '<input type="email" name="email" required>') + field('Access', '<select name="role"><option value="editor">Editor</option><option value="reader">Read only</option></select>') + '<div class="composer-row">' + emailPreviewLink('teamInvite') + '<button class="primary">Send invitation</button></div></form>'
+      : HOST ? '<div class="pad team-offer"><p>Inviting editors and read-only members is not included in this workspace’s plan. ' + PLAN_OWNER + '</p></div>'
       : '<div class="pad team-offer"><p>Inviting editors and read-only members needs the Team plan.</p><button type="button" class="primary" data-settings-go="Billing">See plans</button></div>';
     body = panel('Members', table(['Member', 'Access'], D.team.map(m => '<tr><td>' + meta(m.name) + '<small class="row-sub">' + E(m.email) + '</small></td><td>' + (m.key === 'owner' || !owner ? E(m.role) : '<select class="stage-select" data-member="' + E(m.id) + '" aria-label="Access for ' + E(m.name) + '">' + opts([['editor', 'Editor'], ['reader', 'Read only'], ['remove', 'Remove member']], m.key) + '</select>') + '</td></tr>'))) +
       panel('Invite team members', invite) + (owner ? panel('Pending invitations', D.invitations.length ? table(['Recipient', 'Access', ''], D.invitations.map(i => '<tr><td>' + E(i.email) + '<small class="row-sub">Expires ' + dayY(i.expires) + '</small></td><td>' + E(i.role) + '</td><td><button type="button" data-revoke="' + E(i.id) + '">Revoke</button></td></tr>')) : '<p class="pad">No pending invitations.</p>') : '');
@@ -730,7 +731,9 @@ function renderSettings() {
     body = '<form class="filters" data-filter-logs><label>Search activity<input name="query" value="' + E(S.logQ) + '" placeholder="Member, action or record"></label><button>Search</button></form>' +
       panel('Audit history', S.logsLoading && !rows.length ? '<p class="pad">Loading…</p>' : rows.length ? table(['Time', 'Member', 'Source', 'Action', 'Details'], rows.map(e => '<tr><td>' + time(e.happened_at) + '</td><td>' + E(e.actor_name) + '</td><td>' + E(SOURCES[e.source] || e.source) + '</td><td>' + E(e.action) + '</td><td><details><summary>' + E(logTarget(e)) + '</summary><pre>' + E(JSON.stringify(e.details, null, 2)) + '</pre></details></td></tr>')) + (S.logsMore ? '<div class="subhead"><button type="button" data-logs-more>Older entries</button></div>' : '') : '<p class="pad">No activity matches.</p>');
   }
-  if (tab === 'Billing') {
+  // Inside an assistant the plan is stated, never sold: no plans, prices or plan buttons (they stay on the website).
+  if (tab === 'Billing' && HOST) body = panel('Plan', '<div class="pad"><p class="drawer-lead">This workspace is on ' + E(D.plan) + '.</p><p>' + (canSend() ? 'Its plan includes sending email to vendors.' : 'Projects, scope, vendor lists, draft requests and ratings are available. Sending email to vendors is not included in this workspace’s plan.') + ' ' + PLAN_OWNER + '</p></div>');
+  else if (tab === 'Billing') {
     const owner = D.role === 'owner', b = D.billing || {}, cur = D.plans.find(x => x.name === D.plan);
     const status = D.plan === 'Free' ? '' : '<div class="pkg-status"><span><strong>' + E(cur.name) + ' · ' + E(cur.price) + ' per month</strong>' + (D.renews ? '<small>Paid through ' + dayY(D.renews) + '</small>' : '') + '</span>' + (owner ? '<button type="button" data-billing-portal>Manage billing</button>' : '') + '</div>';
     body = (owner ? '' : '<div class="banner info"><span>You are on ' + E(D.plan) + '. Only the workspace owner manages billing.</span></div>') +
@@ -890,8 +893,11 @@ function outcomeDrawer(vid, seg, noticeOnly) {
     '<label class="field">Message<textarea rows="10" id="msg-body">' + E(text) + '</textarea></label>' + emailPreviewLink(sel ? 'vendorAward' : 'vendorNonSelection', ' data-email-vendor="' + vid + '"') + '<p class="muted mail-from">From ' + E(MAIL().senderName(D.sponsor, D.user.name)) + ' &lt;' + MAIL().ADDRESS + '&gt; · replies go to you</p></div>',
     '<button type="button" class="primary" data-confirm-outcome="' + vid + '|' + seg + (noticeOnly ? '|notice' : '') + '" data-label="' + label + '">' + label + '</button>');
 }
-function planGate(what) {
-  drawer('Sending needs a paid plan', '<p style="font-size:14px">' + what + ' Projects, scope, vendor lists and draft requests stay free; you can also preview any request as a vendor.</p><div class="pkg-grid compact">' + D.plans.slice(1).map(planCard).join('') + '</div>', '<button type="button" data-settings-go="Billing">Compare plans in Billing</button>');
+// what: 'Requests are sent'; rest: what the user can still do. Inside an assistant: a neutral statement, no plans or buttons.
+const PLAN_OWNER = 'The workspace owner manages the plan in the Outsource web app.';
+function planGate(what, rest = '') {
+  if (HOST) return drawer('Sending is not included', '<p style="font-size:14px">This workspace’s plan does not include sending email to vendors. ' + (rest ? rest + ' ' : '') + 'Projects, scope, vendor lists, draft requests and ratings stay available, and you can preview any request as a vendor. ' + PLAN_OWNER + '</p>', '', {modal: true});
+  drawer('Sending needs a paid plan', '<p style="font-size:14px">' + what + ' from Premium or Team.' + (rest ? ' ' + rest : '') + ' Projects, scope, vendor lists and draft requests stay free; you can also preview any request as a vendor.</p><div class="pkg-grid compact">' + D.plans.slice(1).map(planCard).join('') + '</div>', '<button type="button" data-settings-go="Billing">Compare plans in Billing</button>');
 }
 function handoff(name, kind) {
   const p = P();
@@ -917,6 +923,8 @@ function handoff(name, kind) {
 function copyDrawer(name, text) {
   drawer('Continue in ' + (name || 'an assistant'), '<p style="font-size:14px">Copy this request into ' + (name || ASSISTANTS.join(' or ')) + ' with TrialAgents connected. What it drafts or rates comes back here under its name for your review. Nothing is sent to vendors without your confirmation.</p><label class="field">Prepared request<textarea rows="6">' + E(text) + '</textarea></label>', '<button type="button" class="primary" data-copy>Copy</button>', {modal: true});
 }
+// The one vendor email nobody reviews first: the scheduled reminder, at the lead time in Settings › App (0 turns it off).
+const autoReminder = () => { const n = D.settings.remindDays; return '<p class="muted mail-auto" data-auto-reminder>' + (n ? 'Automatic reminders are on: Outsource also emails vendors that have not submitted ' + plural(n, 'day') + ' before the request closes, without showing you that email first. Change or turn this off in Settings › App.' : 'Automatic reminders are off; vendors are emailed only when you send something. Turn them on in Settings › App.') + '</p>'; };
 // From a request: choose vendors. From a vendor (only): choose which request to send it.
 function sendDrawer(rid, pre, only) {
   const p = P(), preset = new Set(pre || []);
@@ -927,7 +935,7 @@ function sendDrawer(rid, pre, only) {
   const vrow = v => '<div class="send-vendor"><label class="toggle send-name"><input type="checkbox" data-send-v="' + v.id + '"' + (preset.has(v.id) ? ' checked' : '') + '> <span class="item-name">' + E(v.name) + '</span> <small class="muted">' + E(v.segment) + '</small></label>' + v.contacts.map((c, i) => '<label class="send-contact"><input type="checkbox" data-send-c="' + c.id + '" data-of="' + v.id + '"' + (i === 0 ? ' checked' : '') + '> ' + E(c.name) + ' <small>' + E(c.email) + '</small></label>').join('') + '</div>';
   drawer(only ? 'Send a request to ' + E(V(p, only).name) : 'Send ' + E(r.title), pick + '<div class="privacy">' + icon(I.lock) + '<span>Each vendor receives one request in a project. Vendors see the overview, instructions and questions, never other vendors, criteria, ratings or internal notes.</span></div><label class="field">Open for<select data-send-weeks>' + weekOptions(r.weeks).map(w => '<option value="' + w + '"' + (w === r.weeks ? ' selected' : '') + '>' + w + ' weeks</option>').join('') + '</select></label><h3 class="sub-h">' + (only ? 'Contacts' : 'Vendors without a request') + '</h3>' + (free.map(vrow).join('') || '<p class="muted">Every vendor in this project already has a request.</p>') +
     (taken.length ? '<details><summary>Already have a request · ' + taken.length + '</summary>' + taken.map(v => '<p style="margin:6px 0;font-size:14px">' + E(v.name) + ' · ' + E(reqStatus(p, v.id).r.title) + '</p>').join('') + '</details>' : '') +
-    '<p class="muted" style="font-size:14px" data-send-summary></p><label class="field">Message<textarea rows="5" id="send-msg">We would welcome your response to our ' + E(r.title) + '. It is open for ' + r.weeks + ' weeks from today.\n\nKind regards,\n' + E(D.user.name) + '</textarea></label>' + emailPreviewLink('vendorInvite', ' data-email-request="' + E(rid) + '"' + (only ? ' data-email-vendor="' + only + '"' : '')) + '<p class="muted mail-from">From ' + E(MAIL().senderName(D.sponsor, D.user.name)) + ' &lt;' + MAIL().ADDRESS + '&gt; · replies go to you</p>', '<button type="button" class="primary" data-confirm-send="' + E(rid) + '">Send</button>');
+    '<p class="muted" style="font-size:14px" data-send-summary></p><label class="field">Message<textarea rows="5" id="send-msg">We would welcome your response to our ' + E(r.title) + '. It is open for ' + r.weeks + ' weeks from today.\n\nKind regards,\n' + E(D.user.name) + '</textarea></label>' + emailPreviewLink('vendorInvite', ' data-email-request="' + E(rid) + '"' + (only ? ' data-email-vendor="' + only + '"' : '')) + '<p class="muted mail-from">From ' + E(MAIL().senderName(D.sponsor, D.user.name)) + ' &lt;' + MAIL().ADDRESS + '&gt; · replies go to you</p>' + autoReminder(), '<button type="button" class="primary" data-confirm-send="' + E(rid) + '">Send</button>');
   updateSend();
 }
 function updateSend() {
@@ -1045,13 +1053,13 @@ const keepDraft = async () => S.building && S.draft && JSON.stringify(S.draft) !
 async function onClick(t, d) {
   const p = P();
   if ((d.nav || d.openProject || d.cancelBuild != null || d.settingsGo) && await keepDraft()) return;
-  if (d.send === 'draft' && (p.example || !canSend())) return act(t, async () => { await saveDraftRequest(); p.example ? exampleGate(p) : planGate('Requests are sent from Premium or Team. Your draft is saved.'); });
+  if (d.send === 'draft' && (p.example || !canSend())) return act(t, async () => { await saveDraftRequest(); p.example ? exampleGate(p) : planGate('Requests are sent', 'Your draft is saved.'); });
   // Anything that emails a vendor needs Premium or Team.
   const gate = {sendVendor: 'Requests are sent', send: 'Requests are sent', message: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', followup: 'Follow-ups are sent', answer: 'Answers to vendor questions are sent', confirmSend: 'Requests are sent', sendMessage: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', sendNotice: 'Award and outcome notices are sent'};
   const gated = Object.keys(gate).find(k => d[k] != null);
   if (gated && p?.archived) return notify('This project is archived. Restore it to change it.');
   if (gated && p?.example) return exampleGate(p);
-  if (gated && !canSend()) return planGate(gate[gated] + ' from Premium or Team.');
+  if (gated && !canSend()) return planGate(gate[gated]);
   if (d.showArchived != null) return go({archivedList: d.showArchived === '1', view: 'projects'});
   if (d.archiveProject) {
     const a = D.projects.find(x => x.id === d.archiveProject), n = openRequests(a), them = n === 1 ? 'it' : 'them', reqs = n + ' open request' + (n === 1 ? '' : 's');
@@ -1180,7 +1188,7 @@ async function onClick(t, d) {
   if (d.confirmOutcome) {
     const [vid, seg, only] = d.confirmOutcome.split('|'), v = V(p, vid), mail = $('[data-outcome-email]').checked, message = $('#msg-body')?.value || '';
     if (mail && p.example) return exampleGate(p);
-    if (mail && !canSend()) return planGate('Award and outcome notices are sent from Premium or Team. You can still change the segment without emailing.');
+    if (mail && !canSend()) return planGate('Award and outcome notices are sent', 'You can still change the segment without emailing.');
     return act(t, async () => {
       if (only) await W('award.notice', {vendor: vid, message});
       else await W('vendor.segment', {vendor: vid, segment: seg, ...(mail ? {notice: {message}} : {})});
@@ -1190,7 +1198,7 @@ async function onClick(t, d) {
   if (d.confirmAward != null) {
     const vid = $('[data-award-vendor]').value, notices = $$('[data-notice-send]:checked').map(b => ({vendor: b.dataset.noticeSend, message: ''}));
     if (notices.length && p.example) return exampleGate(p);
-    if (notices.length && !canSend()) return planGate('Award and outcome notices are sent from Premium or Team. You can record the award without emailing.');
+    if (notices.length && !canSend()) return planGate('Award and outcome notices are sent', 'You can record the award without emailing.');
     return act(t, async () => { await W('award.save', {vendor: vid, rationale: $('#award-why').value, approver: $('#award-approver').value.trim(), notices}); closeDrawer(); render(); }, 'Award recorded');
   }
   if (d.openView) return go({viewId: d.openView});

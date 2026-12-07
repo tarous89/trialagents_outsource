@@ -55,7 +55,8 @@ The ingress changes only when `integration/shared-mcp/` does. Copy `outsource_in
 ## Checks after deploying
 
 1. `https://outsource.trialagents.com/` sends a signed-out visitor to sign in and back. A new account sees "Start your first project".
-2. Create a project, add a vendor with your own second email as its contact and save a draft request. Sending opens "Sending needs a paid plan".
+2. Create a project, add a vendor with your own second email as its contact and save a draft request. Sending opens "Sending needs a paid plan" on the website; in an assistant panel it opens "Sending is not included", with no plans or prices.
+   The public pages answer without signing in: `/outsource-info/about`, `/support`, `/privacy` and `/terms` on outsource.trialagents.com. The send panel says whether automatic reminders are on.
 3. Upgrade in Settings › Billing (test mode first). After Stripe returns, Billing shows the plan.
 4. Send the request. The invitation arrives from `… via TrialAgents` at the `AUTH_FROM_EMAIL` address; its link opens `/r/<token>`, asks the vendor to create an account, then shows the request.
 5. As the vendor, ask a question, answer and submit. The sponsor gets "New question" and "responded" emails; the vendor gets a receipt.
@@ -127,15 +128,19 @@ Use two TrialAgents test accounts that you own (A: the sponsor, on a paid test p
 6. Ask for a reminder draft; the send drawer opens with the draft. Edit it, ask "what does my draft say?" (ChatGPT reads your edit), then press Send: the example project refuses.
 7. Delete the example project from Overview: the confirmation is a dialog inside the workspace, not a browser prompt.
    Before that, archive it from Overview: the dialog names its 2 open requests; confirm, find it under Projects › Archived, and restore it. Ask the assistant to archive it too: it should name the open requests and ask before closing them.
-8. Settings › Personal and Support work inside the workspace. Settings › Billing: choosing a plan opens the website's Billing page; nothing is bought inside ChatGPT.
+8. Settings › Personal and Support work inside the workspace. Settings › Billing states the plan and whether it includes sending: no plan cards, prices or plan buttons. On a free workspace, sending from your own project opens "Sending is not included", again with no plans or buttons.
 9. In your own project (A's paid plan, B as the contact): attach a PDF in the chat and ask ChatGPT to add it to the draft request. The request's files list it. Ask ChatGPT to send the request to B; it shows the recipients and the text first. Approve; B receives it, and the log says ChatGPT. As B, ask a question; answer it from ChatGPT with an attached file and check B receives the file.
-10. Run the five positive prompts from `plugin.json`, each in a fresh chat, and the three negative ones (no email is sent, nothing is stored). Record the result for the ZIP version and accounts used.
+10. Run the five positive prompts from `plugin.json`, each in a fresh chat, and the three negative ones, checking each case's "Verify" line. The cases are repeatable on the same account: the project and Novotech cases handle an earlier run, the rating is replaced, and each view run adds one view. Record the result for the ZIP version and accounts used.
 11. On outsource.trialagents.com as A: Settings › App shows ChatGPT as connected; **Disconnect** removes it, and the next ChatGPT call asks to sign in again.
 
 ### Submitting
 
 1. Build the submission ZIP.
-2. In the OpenAI developer platform, create the app submission for the `https://mcp.trialagents.com/outsource/chatgpt` server, upload the ZIP, and fill in the form from `plugin.json`: listing copy, category, privacy and terms URLs, support URL, the review test cases and a reviewer account. Give the reviewer a fresh test account with the example project (it never emails anyone).
+2. In the OpenAI developer platform, create the app submission for the `https://mcp.trialagents.com/outsource/chatgpt` server, upload the public ZIP (it declares the server in `mcp.json` and has no `.app.json`; the browser ZIP with the app ID is for private testing only), and fill in the form from `plugin.json`: listing copy, category, privacy, terms and support URLs (`/outsource-info/…`, public without sign-in), the review test cases and a reviewer account.
+
+   Entered in the portal only, not in the ZIP:
+   - a demo recording of the five positive cases;
+   - a reviewer demo account: a TrialAgents account whose workspace has the example project *Phase 2 CRO for EX-204 in NSCLC* (it never emails anyone) and a paid entitlement, so Billing shows a plan that includes sending. Rehearse the cases on it, then reset it: delete the rehearsal's Central lab for EX-310 project and custom views, or start from a new account.
 3. Scan the deployed endpoint's tools in the form and check the annotations against the table below before submitting.
 4. Once approved and published, put the listing link in `app/web/listings.json` (Activation, step 3) and deploy.
 

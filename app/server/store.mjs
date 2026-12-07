@@ -159,7 +159,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           context: {...sender, vendor: v.body.name, request: r.request.title, project: p.name, openUntil: day(r.due_at), link: appLink(w, p.id, v.id), automatic: true}})
       }
       const sendNotice = async (p, v, kind, message) => {
-        check(plan !== 'free', 'Sending to vendors needs Premium or Team', 402)
+        check(plan !== 'free', 'Sending email to vendors is not included in this workspace’s plan', 402)
         check(!v.notice, 'A notice was already sent to ' + v.body.name, 409)
         const {r} = await recipient(p, v)
         check(text(message, 10000), 'The message is too long')
@@ -245,7 +245,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
       if (sendOps.has(op)) {
         const p = uuid(input.project) && await one(q, 'SELECT example FROM outsource.project WHERE workspace_id=$1 AND id=$2', [w, input.project])
         check(!p?.example, 'The example project never emails vendors. Create your own project to send requests.', 409)
-        check(plan !== 'free', 'Sending to vendors needs Premium or Team', 402)
+        check(plan !== 'free', 'Sending email to vendors is not included in this workspace’s plan', 402)
       }
       let result = {}
       switch (op) {
@@ -548,7 +548,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           check(text(input.rationale, 10000) && text(input.approver, 240), 'Invalid award')
           const notices = input.notices ?? []
           check(Array.isArray(notices) && notices.every(n => n && uuid(n.vendor) && text(n.message, 10000)), 'Invalid notices')
-          check(!notices.length || plan !== 'free', 'Sending to vendors needs Premium or Team', 402)
+          check(!notices.length || plan !== 'free', 'Sending email to vendors is not included in this workspace’s plan', 402)
           await q(`INSERT INTO outsource.award(workspace_id,project_id,vendor_id,rationale,approver,by_user,by_name) VALUES($1,$2,$3,$4,$5,$6,$7)
             ON CONFLICT(workspace_id,project_id) DO UPDATE SET vendor_id=excluded.vendor_id,rationale=excluded.rationale,approver=excluded.approver,by_user=excluded.by_user,by_name=excluded.by_name,decided_at=now()`,
             [w, p.id, v.id, input.rationale || '', input.approver || '', user.id, person(user)])
@@ -577,7 +577,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
         }
 
         case 'team.invite': {
-          check(plan === 'business', 'Team members need the Team plan', 402)
+          check(plan === 'business', 'Team members are not included in this workspace’s plan', 402)
           const email = String(input.email ?? '').trim().toLowerCase()
           check(R.email(email) && ['editor', 'reader'].includes(input.role), 'Enter an email and role')
           check(!(await one(q, 'SELECT 1 FROM outsource.member WHERE workspace_id=$1 AND email=$2', [w, email])), 'Already a member', 409)
@@ -643,7 +643,7 @@ async function accept(q, u, input, source) {
     await membership(q, receipt.workspace_id, u); return {workspace: receipt.workspace_id}
   }
   const w = lookup.workspace_id, m = await one(q, 'SELECT * FROM outsource.workspace WHERE id=$1 FOR UPDATE', [w])
-  check(paidPlan(m) === 'business', 'Team members need the Team plan', 402)
+  check(paidPlan(m) === 'business', 'Team members are not included in this workspace’s plan', 402)
   const inv = await one(q, 'DELETE FROM outsource.invitation WHERE digest=$1 AND lower(email)=lower($2) AND expires>now() RETURNING *', [hash(input.token), u.email])
   check(inv, 'Sign in with the invited email or request a fresh invitation', 403)
   await q('INSERT INTO outsource.member(workspace_id,user_id,email,display_name,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING', [w, u.id, u.email.toLowerCase(), person(u), inv.role])
