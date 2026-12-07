@@ -48,10 +48,10 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Create a project. Works on a fresh account or on a repeat run: if Central lab for EX-310 exists from an earlier run, ChatGPT opens it instead of creating a second one.",
-              "prompt": "Create an Outsource project called Central lab for EX-310, for a Phase 2 study in Spain and France, unless I already have one with that name. Its scope needs sample logistics and safety labs.",
-              "tools_triggered": "open_outsource, create_outsource_project, open_outsource",
-              "expected_behavior": "Verify: Projects lists exactly one project named Central lab for EX-310; its Scope shows the two deliverables Sample logistics and Safety labs; the workspace ends on that project; Settings › Logs shows the creation by ChatGPT (or, on a repeat run, no new project and the existing one shown). No email is sent."
+              "description": "Open an existing project: the example project Phase 2 CRO for EX-204 in NSCLC, which every new workspace starts with. Nothing is changed.",
+              "prompt": "Open my Phase 2 CRO for EX-204 in NSCLC project and show me where each vendor stands.",
+              "tools_triggered": "open_outsource (with the project and read project)",
+              "expected_behavior": "Verify: the workspace opens full screen on that project, and ChatGPT summarizes each vendor's segment and request status: ICON and Medpace Finalist, Parexel and PSI CRO Shortlist, the others on the Longlist or On hold, and the request status: ICON and Medpace have submitted, Parexel has started its response, PSI CRO has not responded yet. No tool that changes data is called and no email is sent."
             },
             {
               "description": "Add vendors the user approves. Works whether or not they are already on the example project Phase 2 CRO for EX-204 in NSCLC from an earlier run.",
@@ -96,7 +96,7 @@
         "commerce": false,
         "commerce_description": "The app supports account linking, saved workspace data and team collaboration. Sending email to vendors needs a paid TrialAgents Outsource plan. Inside ChatGPT the app only states the workspace's current plan and whether sending is included; it shows no plans, prices, upgrade or plan buttons, and has no purchase, subscription or checkout flow. The workspace owner manages the plan on outsource.trialagents.com.",
         "prompts": [
-          "Create an Outsource project called Central lab for EX-310, for a Phase 2 study in Spain and France, unless I already have one with that name. Its scope needs sample logistics and safety labs.",
+          "Open my Phase 2 CRO for EX-204 in NSCLC project and show me where each vendor stands.",
           "In Phase 2 CRO for EX-204 in NSCLC, add Novotech and Precision for Medicine to the longlist. I suggested them myself. If either is already there, just tell me where it stands.",
           "In the EX-204 project, check IQVIA against the scope's qualifications using the TrialAgents CRO directory. Record only what you can back with a source and leave the rest Unknown.",
           "In the EX-204 project, draft a request for information called RFI for EX-204 imaging with three questions: RECIST 1.1 central imaging experience, read turnaround time, and imaging sites in Spain and France. Don't send it. If that draft already exists, update it.",
