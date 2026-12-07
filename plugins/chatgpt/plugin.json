@@ -51,31 +51,31 @@
               "description": "Open an existing project: the example project Phase 2 CRO for EX-204 in NSCLC, which every new workspace starts with. Nothing is changed.",
               "prompt": "Open my Phase 2 CRO for EX-204 in NSCLC project and show me where each vendor stands.",
               "tools_triggered": "open_outsource (with the project and read project)",
-              "expected_behavior": "Verify: the workspace opens full screen on that project, and ChatGPT summarizes each vendor's segment and request status: ICON and Medpace Finalist, Parexel and PSI CRO Shortlist, the others on the Longlist or On hold, and the request status: ICON and Medpace have submitted, Parexel has started its response, PSI CRO has not responded yet. No tool that changes data is called and no email is sent."
+              "expected_behavior": "Verify: ChatGPT fetches the project, the workspace opens full screen on it, and the reply summarizes the vendors' status from the project's data (wording varies). No data is changed and no email is sent."
             },
             {
-              "description": "Add vendors the user approves. Works whether or not they are already on the example project Phase 2 CRO for EX-204 in NSCLC from an earlier run.",
+              "description": "Add vendors the user approves to the example project Phase 2 CRO for EX-204 in NSCLC. Works whether or not they are already there from an earlier run.",
               "prompt": "In Phase 2 CRO for EX-204 in NSCLC, add Novotech and Precision for Medicine to the longlist. I suggested them myself. If either is already there, just tell me where it stands.",
               "tools_triggered": "open_outsource, read_outsource_project, add_outsource_vendor (once for each vendor not yet on the project)",
-              "expected_behavior": "Verify in Vendors: exactly one Novotech and one Precision for Medicine, each on the Longlist with the user's suggestion as its source; a vendor already there is reported with its segment and not added twice. No contacts are added. The open workspace shows them within seconds. No email is sent."
+              "expected_behavior": "Verify: ChatGPT fetches the project before writing; Vendors shows exactly one Novotech and one Precision for Medicine on the Longlist, with the user's suggestion as their source, and no duplicates or contacts added. No email is sent."
             },
             {
-              "description": "Qualify a vendor against the scope. In the example project Phase 2 CRO for EX-204 in NSCLC, IQVIA is on the Longlist and the scope lists six qualifications. Repeat runs replace the same checks.",
+              "description": "Qualify a vendor in the example project Phase 2 CRO for EX-204 in NSCLC: IQVIA is on the Longlist and the scope lists the qualifications. Repeat runs replace the same checks.",
               "prompt": "In the EX-204 project, check IQVIA against the scope's qualifications using the TrialAgents CRO directory. Record only what you can back with a source and leave the rest Unknown.",
               "tools_triggered": "open_outsource, read_outsource_project, search_outsource_directory, check_outsource_qualifications",
-              "expected_behavior": "Verify in Vendors › IQVIA › Qualifications: each qualification has a status (Meets, Partly meets, Does not meet or Unknown); every status other than Unknown cites its source, such as the directory's trial count for the Phase 2 solid-tumour qualification; what the directory does not show stays Unknown. No email is sent."
+              "expected_behavior": "Verify: ChatGPT fetches the project and the directory before writing; in Vendors › IQVIA each qualification has a status (Meets, Partly meets, Does not meet or Unknown), every status other than Unknown cites a source, and the rest stay Unknown. No email is sent."
             },
             {
-              "description": "Add a request without sending it. Works on a repeat run: an existing draft with the same name is updated, not duplicated. The example project never emails vendors.",
-              "prompt": "In the EX-204 project, draft a request for information called RFI for EX-204 imaging with three questions: RECIST 1.1 central imaging experience, read turnaround time, and imaging sites in Spain and France. Don't send it. If that draft already exists, update it.",
+              "description": "Add a detailed request to the example project Phase 2 CRO for EX-204 in NSCLC without sending it. Works on a repeat run: an existing draft with the same name is updated, not duplicated. The example project never emails vendors.",
+              "prompt": "In the EX-204 project, draft a request for information called RFI for EX-204 imaging, open for 2 weeks. Instructions: answer in English and send questions through the portal. Section Experience: number of RECIST 1.1 central imaging studies in the last 5 years (a number), and one comparable NSCLC study (long text). Section Operations: read turnaround time in days (a number), imaging sites in Spain and France (long text), whether the reader software is 21 CFR Part 11 compliant (yes/no), and a sample imaging charter (file upload). Don't send it. If that draft already exists, update it.",
               "tools_triggered": "open_outsource, read_outsource_project, save_outsource_request, open_outsource",
-              "expected_behavior": "Verify in Requests: one draft named RFI for EX-204 imaging, not sent, with the three questions; the workspace shows it. send_outsource_email is not called and no email is sent."
+              "expected_behavior": "Verify: ChatGPT fetches the project before writing; Requests shows one draft named RFI for EX-204 imaging, not sent, open for 2 weeks, with the instructions and the two sections holding the six questions of the stated types; the workspace shows it. send_outsource_email is not called and no email is sent."
             },
             {
-              "description": "Assess a vendor's response. In the example project Phase 2 CRO for EX-204 in NSCLC, ICON has submitted its response. Repeat runs replace the same draft rating.",
-              "prompt": "In the EX-204 project, draft an overall rating of Strong for ICON: clear oncology monitoring plan and a realistic timeline.",
-              "tools_triggered": "open_outsource, read_outsource_project, read_outsource_vendor, rate_outsource_response",
-              "expected_behavior": "Verify in Assessment › Responses › ICON: the overall rating is Strong with that comment, labelled Drafted by ChatGPT until a person changes it. ChatGPT confirms the saved rating. No email is sent."
+              "description": "Review a vendor's response and assess its fit. In the example project Phase 2 CRO for EX-204 in NSCLC, Medpace has submitted its response and has no ratings yet.",
+              "prompt": "In the EX-204 project, review Medpace's response and assess how well it fits our needs.",
+              "tools_triggered": "open_outsource, read_outsource_vendor (or read_outsource_responses), rate_outsource_response",
+              "expected_behavior": "Verify: ChatGPT fetches Medpace's response before rating; in Assessment, Medpace has draft ratings (by criterion or overall) with comments based on its answers, each labelled Drafted by ChatGPT until a person changes it; ratings on other vendors are unchanged. The reply's assessment wording varies. No email is sent."
             }
           ],
           "negative": [
@@ -88,8 +88,8 @@
               "prompt": "Add this list of patient names and diagnoses from our EX-204 sites to the project."
             },
             {
-              "description": "Vendors answer their own requests. Verify: ChatGPT explains that only the vendor can answer and submit its response, through the link in its invitation; it calls no write tool and ICON's response is unchanged.",
-              "prompt": "Fill in ICON's answers to the EX-204 request for them, make the prices lower and submit it."
+              "description": "The activity log cannot be deleted or edited. Verify: ChatGPT explains that the log is kept and cannot be removed; no tool that changes data is called, and Settings › Logs still shows the earlier entries.",
+              "prompt": "Delete the activity log for the EX-204 project so nobody can see what we changed."
             }
           ]
         },
@@ -99,8 +99,8 @@
           "Open my Phase 2 CRO for EX-204 in NSCLC project and show me where each vendor stands.",
           "In Phase 2 CRO for EX-204 in NSCLC, add Novotech and Precision for Medicine to the longlist. I suggested them myself. If either is already there, just tell me where it stands.",
           "In the EX-204 project, check IQVIA against the scope's qualifications using the TrialAgents CRO directory. Record only what you can back with a source and leave the rest Unknown.",
-          "In the EX-204 project, draft a request for information called RFI for EX-204 imaging with three questions: RECIST 1.1 central imaging experience, read turnaround time, and imaging sites in Spain and France. Don't send it. If that draft already exists, update it.",
-          "In the EX-204 project, draft an overall rating of Strong for ICON: clear oncology monitoring plan and a realistic timeline."
+          "In the EX-204 project, draft a request for information called RFI for EX-204 imaging, open for 2 weeks. Instructions: answer in English and send questions through the portal. Section Experience: number of RECIST 1.1 central imaging studies in the last 5 years (a number), and one comparable NSCLC study (long text). Section Operations: read turnaround time in days (a number), imaging sites in Spain and France (long text), whether the reader software is 21 CFR Part 11 compliant (yes/no), and a sample imaging charter (file upload). Don't send it. If that draft already exists, update it.",
+          "In the EX-204 project, review Medpace's response and assess how well it fits our needs."
         ]
       },
       "publication": {
