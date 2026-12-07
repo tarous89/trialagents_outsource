@@ -41,6 +41,9 @@ for host in ((args.host,) if args.host else ("chatgpt", "claude")):
         assert len(extension["interface"]["defaultPrompt"]) <= 3 and extension["review"]["commerce"] is False
         server = json.loads(payload["mcp.json"])["mcpServers"][NAME]
         assert server["url"] == "https://mcp.trialagents.com/outsource/chatgpt" and server["type"] == "streamable-http"
+        # The directory upload requires both OAuth endpoints, those of the TrialAgents authorization server.
+        auth = server["extensions"]["com.openai"]["auth"]
+        assert auth["authorizationUrl"] == "https://intel.trialagents.com/oauth/authorize" and auth["tokenUrl"] == "https://intel.trialagents.com/oauth/token"
         assert ".app.json" not in payload and "apps" not in extension
         target = "chatgpt-submission"
         if args.browser_app_id is not None:

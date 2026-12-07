@@ -112,7 +112,7 @@ Nothing to switch on beyond staging this release: the ChatGPT endpoint ships wit
 | Deliverable | Build | Contents |
 | --- | --- | --- |
 | Private browser test ZIP | `python scripts/package-plugins.py --host chatgpt --browser-app-id "$OUTSOURCE_TEST_APP_ID" --output dist` | The manifest points to the registered Outsource app in `.app.json`. The name contains `chatgpt-browser`. |
-| Public submission ZIP | `python scripts/package-plugins.py --host chatgpt --output dist` | `plugin.json` (listing copy, three starter prompts, five positive and three negative review cases, `commerce: false`, release notes), the portable `mcp.json` (OAuth with dynamic client registration, scope `mcp:tools`), the `outsource` skill, README and artwork. The name contains `chatgpt-submission`. |
+| Public submission ZIP | `python scripts/package-plugins.py --host chatgpt --output dist` | `plugin.json` (listing copy, three starter prompts, five positive and three negative review cases, `commerce: false`, release notes), the portable `mcp.json` (OAuth with dynamic client registration, scope `mcp:tools`, and the `authorizationUrl` and `tokenUrl` of the TrialAgents authorization server, which the upload requires), the `outsource` skill, README and artwork. The name contains `chatgpt-submission`. |
 
 The package lives in `plugins/chatgpt/`. The script refuses a package that names the other assistant, a review set that is not five and three, or a connection to another URL. The artwork is the TrialAgents mark (`assets/logo.png` light, `assets/logo-dark.png` dark).
 
