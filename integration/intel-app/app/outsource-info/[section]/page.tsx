@@ -13,11 +13,12 @@ const base = 'https://outsource.trialagents.com/';
 const pages = {
   about: {
     title: 'TrialAgents Outsource',
-    description: 'Manage RFPs and vendor selection for clinical trials in ChatGPT, Claude or the TrialAgents app.',
+    description: 'Biotech vendor and CRO selection in ChatGPT, Claude or the TrialAgents app.',
     body: <>
-      <p>Each vendor selection is a project: its scope, the vendors on its longlist and shortlist, the requests for proposal or information sent to them, their responses, your team’s ratings, custom views and the award. Connect your TrialAgents account to save changes and return to the same workspace in your browser or assistant.</p>
-      <p>Read-only members can open projects. Editors can change projects, vendors, requests, ratings and custom views, and send vendor emails. Owners also manage workspace settings, the team and billing. Vendors answer a request through the link in their invitation, signed in with the email address it was sent to.</p>
-      <p>Emails your assistant drafts for vendors are shown to you, and can be edited, before they are sent. While automatic reminders are on, Outsource also emails vendors that have not responded shortly before a request closes, and vendors who submit receive a receipt. Changes can email workspace members according to their notification preferences. Your assistant may ask you to confirm an action according to your account and workspace settings.</p>
+      <p>Find CROs and other vendors for a study from the TrialAgents CRO directory and other sources, with the source of each suggestion, and check them against your qualifications. Draft RFPs, RFIs and vendor qualification questionnaires with sections, questions and files, and send them to the vendors you choose.</p>
+      <p>Vendors answer in their own portal, signed in with the email address the request was sent to, where they can ask questions and upload files. You answer and follow up; Outsource sends reminders and receipts and notifies your team when a vendor responds, asks or declines. Responses, prices and files are stored with each project, ready to compare, rate against your criteria and turn into scorecards and custom views, through to the award.</p>
+      <p>Work as a team. Read-only members can open projects. Editors can change projects, vendors, requests, ratings and custom views, and send vendor emails. Owners also manage workspace settings, the team and billing. Everyone chooses their own notifications, and the activity log shows every change. Connect your TrialAgents account to return to the same workspace in your browser or assistant.</p>
+      <p>Emails your assistant drafts for vendors are shown to you, and can be edited, before they are sent. While automatic reminders are on, Outsource also emails vendors that have not responded shortly before a request closes. Your assistant may ask you to confirm an action according to your account and workspace settings.</p>
     </>,
   },
   connectors: {

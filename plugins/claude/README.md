@@ -1,14 +1,15 @@
 # TrialAgents Outsource for Claude
 
-Run vendor selection for clinical trials from Claude. TrialAgents Outsource keeps each selection project in one workspace: the scope, vendor lists, proposal requests, vendor responses, ratings, custom views and the award. This plugin lets you read and run it in plain language, with the workspace open beside the chat.
+TrialAgents Outsource is a vendor and CRO selection tool for biotech teams. Find CROs and other vendors for a study, send RFPs, RFIs and qualification questionnaires, collect and assess responses through the vendor portal, and choose with your team. Each selection project keeps its scope, vendor lists, requests, responses, ratings, custom views and award in one workspace, which opens beside the chat.
 
 ## What you can do
 
-- **Build a vendor list.** Ask "Suggest CROs for this Phase 2 oncology study" and Claude proposes a longlist from the TrialAgents CRO directory (EU/EEA clinical-trial applications) and other sources, with the source of each suggestion. Only the vendors you approve are added.
-- **Shape the scope and requests.** Draft deliverables, milestones, qualifications and criteria, and prepare the proposal request.
-- **Send and follow up.** Claude drafts requests, reminders, answers to vendor questions and award notices. You see and can edit each of these drafts, in the chat or in the panel's send drawer, before it goes. Automatic reminders are separate: see [Emails to vendors](#emails-to-vendors).
-- **Compare responses.** Ask for a scorecard, price comparison or timeline to award, saved as a custom view in Assessment.
-- **Work from the screen.** Ask about "this vendor" or "this draft" and Claude reads what you have open. Ask Claude in the panel sends your request into the chat; Open app opens the same screen on outsource.trialagents.com.
+- **Find CROs and vendors.** Ask "Find CROs for this Phase 2 oncology study in Spain and France" and Claude proposes a longlist from the TrialAgents CRO directory (EU/EEA clinical-trial applications) and other sources, with the source of each suggestion, and checks vendors against your qualifications. Only the vendors you approve are added.
+- **Draft and send RFPs, RFIs and qualification questionnaires.** Build requests with sections, questions of every kind (text, numbers, dates, scales, yes/no, choices, pricing and file uploads) and attachments, from the project's scope. Preview them as a vendor, then send them to the vendors and contacts you choose.
+- **Vendor portal, follow-ups and notifications.** Vendors answer in their own portal, ask questions and upload files. You answer questions and send follow-ups; Outsource sends reminders and receipts, and notifies your team when a vendor responds, asks or declines. See [Emails to vendors](#emails-to-vendors).
+- **Store and assess responses.** Answers, prices and files are kept with each project. Compare them, rate them against your criteria, and save scorecards, price comparisons and timelines as custom views, through to the award.
+- **Work as a team.** Owners, editors and read-only members share projects, assign project owners, choose their own notifications and see every change in the activity log, including changes made through Claude.
+- **Work from the screen.** Ask about "this vendor" or "this draft" and Claude reads what you have open in the panel. Open app opens the same screen on outsource.trialagents.com.
 
 In Claude on the web, desktop and mobile, the workspace opens beside the conversation. In Claude Code, Claude answers in text and gives you a link to the workspace.
 

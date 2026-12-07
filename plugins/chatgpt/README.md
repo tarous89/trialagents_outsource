@@ -1,14 +1,15 @@
 # TrialAgents Outsource for ChatGPT
 
-Run vendor selection for clinical trials from ChatGPT. TrialAgents Outsource keeps each selection project in one workspace: the scope, vendor lists, proposal requests, vendor responses, ratings, custom views and the award. This app lets you read and run it in plain language, with the workspace open full screen in the conversation.
+TrialAgents Outsource is a vendor and CRO selection tool for biotech teams. Find CROs and other vendors for a study, send RFPs, RFIs and qualification questionnaires, collect and assess responses through the vendor portal, and choose with your team. Each selection project keeps its scope, vendor lists, requests, responses, ratings, custom views and award in one workspace, which opens full screen in the conversation.
 
 ## What you can do
 
-- **Build a vendor list.** Ask "Suggest CROs for this Phase 2 oncology study" and ChatGPT proposes a longlist from the TrialAgents CRO directory (EU/EEA clinical-trial applications) and other sources, with the source of each suggestion. Only the vendors you approve are added.
-- **Shape the scope and requests.** Draft deliverables, milestones, qualifications and criteria, and prepare the proposal request. Attach a synopsis or template in the chat and it goes into the request's files.
-- **Send and follow up.** ChatGPT drafts requests, reminders, answers to vendor questions and award notices. You see and can edit each of these drafts, in the chat or in the workspace's send drawer, before it goes. Automatic reminders are separate: see [Emails to vendors](#emails-to-vendors).
-- **Compare responses.** Ask for a scorecard, price comparison or timeline to award, saved as a custom view in Assessment.
-- **Work from the screen.** Ask about "this vendor" or "this draft" and ChatGPT reads what you have open. Ask ChatGPT in the workspace sends your request into the chat; Open app opens the same screen on outsource.trialagents.com. Changes you make in the chat appear in the open workspace within a few seconds.
+- **Find CROs and vendors.** Ask "Find CROs for this Phase 2 oncology study in Spain and France" and ChatGPT proposes a longlist from the TrialAgents CRO directory (EU/EEA clinical-trial applications) and other sources, with the source of each suggestion, and checks vendors against your qualifications. Only the vendors you approve are added.
+- **Draft and send RFPs, RFIs and qualification questionnaires.** Build requests with sections, questions of every kind (text, numbers, dates, scales, yes/no, choices, pricing and file uploads) and attachments, from the project's scope. Attach a synopsis or template in the chat and it goes into the request's files. Preview them as a vendor, then send them to the vendors and contacts you choose.
+- **Vendor portal, follow-ups and notifications.** Vendors answer in their own portal, ask questions and upload files. You answer questions and send follow-ups; Outsource sends reminders and receipts, and notifies your team when a vendor responds, asks or declines. See [Emails to vendors](#emails-to-vendors).
+- **Store and assess responses.** Answers, prices and files are kept with each project. Compare them, rate them against your criteria, and save scorecards, price comparisons and timelines as custom views, through to the award.
+- **Work as a team.** Owners, editors and read-only members share projects, assign project owners, choose their own notifications and see every change in the activity log, including changes made through ChatGPT.
+- **Work from the screen.** Ask about "this vendor" or "this draft" and ChatGPT reads what you have open in the workspace. Open app opens the same screen on outsource.trialagents.com. Changes made in the chat appear in the open workspace within a few seconds.
 
 ## Getting started
 

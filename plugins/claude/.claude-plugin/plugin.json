@@ -1,8 +1,8 @@
 {
   "name": "trialagents-outsource",
   "displayName": "TrialAgents Outsource",
-  "version": "0.1.4",
-  "description": "Manage RFPs and vendor selection for clinical trials from Claude: scope, vendor lists, proposal requests, responses, ratings and custom views in your TrialAgents Outsource workspace.",
+  "version": "0.1.5",
+  "description": "Biotech vendor and CRO selection from Claude: find CROs and vendors, draft and send RFPs, RFIs and qualification questionnaires, follow up through the vendor portal, assess responses and decide with your team in TrialAgents Outsource.",
   "icon": ".claude-plugin/icon.png",
   "author": {
     "name": "Atlas Consulting",
