@@ -222,7 +222,7 @@ index da46eeb..107f6c8 100644
  function ctisWording(content:string){return CTIS_WORDING.reduce((text,[from,to])=>text.replace(from,to),content)}
 +// TrialAgents Outsource (vendor selection), swapped in the same way.
 +const OUTSOURCE_WORDING:[string,string][]=[
-+  ['Save your search results, projects and custom views for later use in TrialAgents.','Run biotech vendor and CRO selection for clinical trials in your TrialAgents Outsource projects within your role: find CROs and vendors, prepare RFPs, RFIs and qualification questionnaires, follow up with vendors, assess their responses and work with your team. Emails drafted for vendors are sent only when you approve them; automatic reminders follow your workspace settings.'],
++  ['Save your search results, projects and custom views for later use in TrialAgents.','Run vendor and CRO selection for biotech research and development in your TrialAgents Outsource projects within your role: find CROs and vendors, prepare RFPs, RFIs and qualification questionnaires, follow up with vendors, assess their responses and work with your team. Emails drafted for vendors are sent only when you approve them; automatic reminders follow your workspace settings.'],
 +  ['access and save research in this account','read and update your TrialAgents Outsource projects within your role'],
 +];
 +function outsourceWording(content:string){return OUTSOURCE_WORDING.reduce((text,[from,to])=>text.replace(from,to),content)}
@@ -291,7 +291,7 @@ index 0000000..6ef1930
 + const api=await import(pathToFileURL(join(dir,'api.mjs')));
 + const consent=async resource=>{const url=new URL('https://intel.trialagents.com/oauth/authorize?'+params);url.searchParams.set('resource',resource);return (await api.GET({nextUrl:url})).text()};
 + const outsource=await consent('https://mcp.trialagents.com/outsource/claude');
-+ assert.match(outsource,/Run biotech vendor and CRO selection for clinical trials in your TrialAgents Outsource projects/);
++ assert.match(outsource,/Run vendor and CRO selection for biotech research and development in your TrialAgents Outsource projects/);
 + assert.match(outsource,/Emails drafted for vendors are sent only when you approve them; automatic reminders follow your workspace settings\./);
 + assert.match(outsource,/to read and update your TrialAgents Outsource projects within your role\./);
 + assert.doesNotMatch(outsource,/search results|save research|CTIS/);
@@ -304,7 +304,7 @@ index 0000000..6ef1930
 + assert.deepEqual(f.asked.at(-1),['Claude','https://mcp.trialagents.com/outsource/claude']);
 + // ChatGPT: the same wording, and "connected" from the ChatGPT connection for the ChatGPT resource.
 + const chatgpt=await consent('https://mcp.trialagents.com/outsource/chatgpt');
-+ assert.match(chatgpt,/Run biotech vendor and CRO selection for clinical trials in your TrialAgents Outsource projects/);
++ assert.match(chatgpt,/Run vendor and CRO selection for biotech research and development in your TrialAgents Outsource projects/);
 + assert.match(chatgpt,/Emails drafted for vendors are sent only when you approve them; automatic reminders follow your workspace settings\./);
 + assert.doesNotMatch(chatgpt,/search results|save research|CTIS|Your account is connected\./);
 + assert.deepEqual(f.asked.at(-1),['ChatGPT','https://mcp.trialagents.com/outsource/chatgpt']);

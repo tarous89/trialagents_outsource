@@ -1,6 +1,6 @@
 ---
 name: outsource
-description: Biotech vendor and CRO selection for clinical trials in a connected TrialAgents Outsource workspace. Use whenever the user mentions TrialAgents Outsource, or wants to find CROs or other vendors for a study, build a vendor longlist or shortlist, draft or send an RFP, RFI or vendor qualification questionnaire, follow up with vendors or answer their questions, review, compare or rate vendor responses and bids, record an award, or work on a vendor selection with their team.
+description: Vendor and CRO selection for biotech research and development in a connected TrialAgents Outsource workspace. Use whenever the user mentions TrialAgents Outsource, or wants to find CROs or other vendors for a study or an outsourced service (research, preclinical, CMC or manufacturing, laboratory or clinical), build a vendor longlist or shortlist, draft or send an RFP, RFI or vendor qualification questionnaire, follow up with vendors or answer their questions, review, compare or rate vendor responses and bids, record an award, or work on a vendor selection with their team.
 ---
 
 Outsource has four tools: `open_outsource` and `read_outsource` read, `edit_outsource_project` makes every change that emails nobody, and `send_outsource_email` emails vendors.

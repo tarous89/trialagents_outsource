@@ -1,6 +1,6 @@
 # TrialAgents Outsource for Claude
 
-TrialAgents Outsource is a vendor and CRO selection tool for biotech teams running clinical trials. Find CROs and other vendors for a study, send RFPs, RFIs and qualification questionnaires, collect and assess responses through the vendor portal, and choose with your team. Each selection project keeps its scope, vendor lists, requests, responses, ratings, custom views and award in one workspace, which opens beside the chat.
+TrialAgents Outsource is a vendor and CRO selection tool for biotech teams outsourcing research, preclinical, manufacturing and clinical work. Find CROs and other vendors for a study, send RFPs, RFIs and qualification questionnaires, collect and assess responses through the vendor portal, and choose with your team. Each selection project keeps its scope, vendor lists, requests, responses, ratings, custom views and award in one workspace, which opens beside the chat.
 
 ## What you can do
 
