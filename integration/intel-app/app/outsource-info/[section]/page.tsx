@@ -12,7 +12,7 @@ const base = 'https://outsource.trialagents.com/outsource-info/';
 const pages = {
   about: {
     title: 'TrialAgents Outsource',
-    description: 'Manage RFPs, RFIs and CRO selection for clinical trials in a browser, Claude or ChatGPT.',
+    description: 'Manage RFPs and vendor selection for clinical trials in a browser, Claude or ChatGPT.',
     body: <>
       <p>Each vendor selection is a project: its scope (deliverables, milestones, qualifications and criteria), the vendors on its longlist and shortlist, the requests for proposal or information sent to them, their responses, your team’s ratings, custom views and the award.</p>
       <p>Your assistant can suggest vendors from the TrialAgents CRO directory and other sources, with the source of each suggestion, draft scopes, requests, answers and follow-ups, draft ratings for a person to confirm, and save comparisons as custom views. Vendors answer through a link in their invitation, signed in with the email address the request was sent to.</p>

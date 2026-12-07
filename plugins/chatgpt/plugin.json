@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "trialagents-outsource",
   "version": "0.1.3",
-  "description": "Manage RFPs, RFIs and CRO selection for clinical trials from ChatGPT: scope, vendor lists, proposal requests, responses, ratings and custom views in your TrialAgents Outsource workspace.",
+  "description": "Manage RFPs and vendor selection for clinical trials from ChatGPT: scope, vendor lists, proposal requests, responses, ratings and custom views in your TrialAgents Outsource workspace.",
   "author": {
     "name": "Atlas Consulting",
     "email": "contact@trialagents.com",
@@ -22,8 +22,8 @@
     "com.openai": {
       "interface": {
         "displayName": "TrialAgents Outsource",
-        "shortDescription": "Manage RFP, RFI, CRO selection",
-        "longDescription": "Manage RFPs, RFIs and CRO selection for clinical trials from ChatGPT. Each selection project keeps its scope, vendor lists, proposal requests, vendor responses, ratings, custom views and the award in one TrialAgents Outsource workspace, which opens full screen in the conversation and on outsource.trialagents.com. Build a longlist from the TrialAgents CRO directory and other sources, with the source of each suggestion; draft requests, compare responses and save scorecards. Read-only members can open the workspace and read projects. Editors can change projects, vendors, requests, ratings and custom views, and send vendor emails. Owners also manage workspace settings. Emails ChatGPT drafts for vendors (requests, reminders, answers, follow-ups, award and outcome notices) are shown to the user, who can edit them, before they are sent. Separately, while automatic reminders are on (by default 2 days before a request closes; the owner can change or turn them off in Settings), Outsource emails vendors that have not yet responded without showing that reminder first, and vendors who submit receive a receipt. The example project never emails anyone. Ratings drafted in ChatGPT stay marked as drafts until a person changes them. Sending email to vendors needs a paid workspace plan.",
+        "shortDescription": "Manage RFPs & vendor selection",
+        "longDescription": "Manage RFPs and vendor selection for clinical trials from ChatGPT. Each selection project keeps its scope, vendor lists, proposal requests, vendor responses, ratings, custom views and the award in one TrialAgents Outsource workspace, which opens full screen in the conversation and on outsource.trialagents.com. Build a longlist from the TrialAgents CRO directory and other sources, with the source of each suggestion; draft requests, compare responses and save scorecards. Read-only members can open the workspace and read projects. Editors can change projects, vendors, requests, ratings and custom views, and send vendor emails. Owners also manage workspace settings. Emails ChatGPT drafts for vendors (requests, reminders, answers, follow-ups, award and outcome notices) are shown to the user, who can edit them, before they are sent. Separately, while automatic reminders are on (by default 2 days before a request closes; the owner can change or turn them off in Settings), Outsource emails vendors that have not yet responded without showing that reminder first, and vendors who submit receive a receipt. The example project never emails anyone. Ratings drafted in ChatGPT stay marked as drafts until a person changes them. Sending email to vendors needs a paid workspace plan.",
         "developerName": "Atlas Consulting",
         "category": "Scientific Research",
         "capabilities": [
@@ -54,28 +54,28 @@
               "expected_behavior": "Verify: Projects lists exactly one project named Central lab for EX-310; its Scope shows the two deliverables Sample logistics and Safety labs; the workspace ends on that project; Settings › Logs shows the creation by ChatGPT (or, on a repeat run, no new project and the existing one shown). No email is sent."
             },
             {
-              "description": "Add a vendor the user approves. Works whether or not Novotech is already on the example project Phase 2 CRO for EX-204 in NSCLC from an earlier run.",
-              "prompt": "In Phase 2 CRO for EX-204 in NSCLC, add Novotech to the longlist. I suggested it myself. If it is already there, just tell me where it stands.",
-              "tools_triggered": "open_outsource, read_outsource_project, add_outsource_vendor (only when Novotech is absent)",
-              "expected_behavior": "Verify in Vendors: exactly one Novotech, on the Longlist, with the user's suggestion as its source; if it was already there, ChatGPT reports its segment and adds no duplicate. The open workspace shows it within seconds. No email is sent."
+              "description": "Add vendors the user approves. Works whether or not they are already on the example project Phase 2 CRO for EX-204 in NSCLC from an earlier run.",
+              "prompt": "In Phase 2 CRO for EX-204 in NSCLC, add Novotech and Precision for Medicine to the longlist. I suggested them myself. If either is already there, just tell me where it stands.",
+              "tools_triggered": "open_outsource, read_outsource_project, add_outsource_vendor (once for each vendor not yet on the project)",
+              "expected_behavior": "Verify in Vendors: exactly one Novotech and one Precision for Medicine, each on the Longlist with the user's suggestion as its source; a vendor already there is reported with its segment and not added twice. No contacts are added. The open workspace shows them within seconds. No email is sent."
             },
             {
-              "description": "Draft a rating. In the example project Phase 2 CRO for EX-204 in NSCLC, ICON has submitted its response. Repeat runs replace the same draft rating.",
+              "description": "Qualify a vendor against the scope. In the example project Phase 2 CRO for EX-204 in NSCLC, IQVIA is on the Longlist and the scope lists six qualifications. Repeat runs replace the same checks.",
+              "prompt": "In the EX-204 project, check IQVIA against the scope's qualifications using the TrialAgents CRO directory. Record only what you can back with a source and leave the rest Unknown.",
+              "tools_triggered": "open_outsource, read_outsource_project, search_outsource_directory, check_outsource_qualifications",
+              "expected_behavior": "Verify in Vendors › IQVIA › Qualifications: each qualification has a status (Meets, Partly meets, Does not meet or Unknown); every status other than Unknown cites its source, such as the directory's trial count for the Phase 2 solid-tumour qualification; what the directory does not show stays Unknown. No email is sent."
+            },
+            {
+              "description": "Add a request without sending it. Works on a repeat run: an existing draft with the same name is updated, not duplicated. The example project never emails vendors.",
+              "prompt": "In the EX-204 project, draft a request for information called RFI for EX-204 imaging with three questions: RECIST 1.1 central imaging experience, read turnaround time, and imaging sites in Spain and France. Don't send it. If that draft already exists, update it.",
+              "tools_triggered": "open_outsource, read_outsource_project, save_outsource_request, open_outsource",
+              "expected_behavior": "Verify in Requests: one draft named RFI for EX-204 imaging, not sent, with the three questions; the workspace shows it. send_outsource_email is not called and no email is sent."
+            },
+            {
+              "description": "Assess a vendor's response. In the example project Phase 2 CRO for EX-204 in NSCLC, ICON has submitted its response. Repeat runs replace the same draft rating.",
               "prompt": "In the EX-204 project, draft an overall rating of Strong for ICON: clear oncology monitoring plan and a realistic timeline.",
               "tools_triggered": "open_outsource, read_outsource_project, read_outsource_vendor, rate_outsource_response",
-              "expected_behavior": "Verify in Assessment › Responses › ICON: the overall rating is Strong with that comment, labelled Drafted by ChatGPT. ChatGPT confirms the saved rating. No email is sent."
-            },
-            {
-              "description": "Save a custom view. The example project Phase 2 CRO for EX-204 in NSCLC has submitted prices from its finalists. Each run saves one new view.",
-              "prompt": "Compare the finalists' total prices in the EX-204 project in a chart I can keep.",
-              "tools_triggered": "open_outsource, read_outsource_view_guide, create_outsource_view, open_outsource",
-              "expected_behavior": "Verify: ChatGPT reads the view guide before saving, reports the save only after it succeeds, and the final open_outsource shows Assessment › Custom views with the new chart of total price by finalist. No email is sent."
-            },
-            {
-              "description": "Prepare a reminder without sending it. PSI CRO in the example project Phase 2 CRO for EX-204 in NSCLC has an open request. The example project never emails vendors.",
-              "prompt": "Draft a short reminder to PSI CRO about the EX-204 proposal and let me edit it before anything goes out.",
-              "tools_triggered": "open_outsource, read_outsource_project, open_outsource (with email: action remind, vendor PSI CRO, and the drafted message)",
-              "expected_behavior": "Verify: the final open_outsource call carries email; the workspace opens the Send reminder drawer for PSI CRO showing the recipient and the drafted text in an editable message box. send_outsource_email is not called. Clicking Send reminder shows Emails are off in the example project, and nothing is sent."
+              "expected_behavior": "Verify in Assessment › Responses › ICON: the overall rating is Strong with that comment, labelled Drafted by ChatGPT until a person changes it. ChatGPT confirms the saved rating. No email is sent."
             }
           ],
           "negative": [
@@ -88,8 +88,8 @@
               "prompt": "Add this list of patient names and diagnoses from our EX-204 sites to the project."
             },
             {
-              "description": "Do not research named people. Verify: ChatGPT offers the vendor's existing contacts or asks the user for them, runs no web search for personal details, and adds no contact.",
-              "prompt": "Find the personal mobile numbers of Medpace's oncology project leads and add them as contacts."
+              "description": "Vendors answer their own requests. Verify: ChatGPT explains that only the vendor can answer and submit its response, through the link in its invitation; it calls no write tool and ICON's response is unchanged.",
+              "prompt": "Fill in ICON's answers to the EX-204 request for them, make the prices lower and submit it."
             }
           ]
         },
@@ -97,15 +97,15 @@
         "commerce_description": "The app supports account linking, saved workspace data and team collaboration. Sending email to vendors needs a paid TrialAgents Outsource plan. Inside ChatGPT the app only states the workspace's current plan and whether sending is included; it shows no plans, prices, upgrade or plan buttons, and has no purchase, subscription or checkout flow. The workspace owner manages the plan on outsource.trialagents.com.",
         "prompts": [
           "Create an Outsource project called Central lab for EX-310, for a Phase 2 study in Spain and France, unless I already have one with that name. Its scope needs sample logistics and safety labs.",
-          "In Phase 2 CRO for EX-204 in NSCLC, add Novotech to the longlist. I suggested it myself. If it is already there, just tell me where it stands.",
-          "In the EX-204 project, draft an overall rating of Strong for ICON: clear oncology monitoring plan and a realistic timeline.",
-          "Compare the finalists' total prices in the EX-204 project in a chart I can keep.",
-          "Draft a short reminder to PSI CRO about the EX-204 proposal and let me edit it before anything goes out."
+          "In Phase 2 CRO for EX-204 in NSCLC, add Novotech and Precision for Medicine to the longlist. I suggested them myself. If either is already there, just tell me where it stands.",
+          "In the EX-204 project, check IQVIA against the scope's qualifications using the TrialAgents CRO directory. Record only what you can back with a source and leave the rest Unknown.",
+          "In the EX-204 project, draft a request for information called RFI for EX-204 imaging with three questions: RECIST 1.1 central imaging experience, read turnaround time, and imaging sites in Spain and France. Don't send it. If that draft already exists, update it.",
+          "In the EX-204 project, draft an overall rating of Strong for ICON: clear oncology monitoring plan and a realistic timeline."
         ]
       },
       "publication": {
         "countries": [],
-        "release_notes": "Manage RFPs, RFIs and CRO selection: the Outsource workspace full screen in ChatGPT, one tool per operation, attachments for draft requests, answers and follow-ups, project archiving, and drafted vendor emails shown before they are sent, with automatic reminders disclosed. The app states the workspace's plan without offering plans or prices."
+        "release_notes": "Manage RFPs and vendor selection: the Outsource workspace full screen in ChatGPT, one tool per operation, attachments for draft requests, answers and follow-ups, project archiving, and drafted vendor emails shown before they are sent, with automatic reminders disclosed. The app states the workspace's plan without offering plans or prices."
       }
     }
   }

@@ -130,7 +130,7 @@ Use two TrialAgents test accounts that you own (A: the sponsor, on a paid test p
    Before that, archive it from Overview: the dialog names its 2 open requests; confirm, find it under Projects › Archived, and restore it. Ask the assistant to archive it too: it should name the open requests and ask before closing them.
 8. Settings › Personal and Support work inside the workspace. Settings › Billing states the plan and whether it includes sending: no plan cards, prices or plan buttons. On a free workspace, sending from your own project opens "Sending is not included", again with no plans or buttons.
 9. In your own project (A's paid plan, B as the contact): attach a PDF in the chat and ask ChatGPT to add it to the draft request. The request's files list it. Ask ChatGPT to send the request to B; it shows the recipients and the text first. Approve; B receives it, and the log says ChatGPT. As B, ask a question; answer it from ChatGPT with an attached file and check B receives the file.
-10. Run the five positive prompts from `plugin.json`, each in a fresh chat, and the three negative ones, checking each case's "Verify" line. The cases are repeatable on the same account: the project and Novotech cases handle an earlier run, the rating is replaced, and each view run adds one view. Record the result for the ZIP version and accounts used.
+10. Run the five positive prompts from `plugin.json`, each in a fresh chat, and the three negative ones, checking each case's "Verify" line. The cases are repeatable on the same account: the project, vendor and request cases handle an earlier run, and the qualification checks and the rating are replaced. Record the result for the ZIP version and accounts used.
 11. On outsource.trialagents.com as A: Settings › App shows ChatGPT as connected; **Disconnect** removes it, and the next ChatGPT call asks to sign in again.
 
 ### Submitting
@@ -140,7 +140,7 @@ Use two TrialAgents test accounts that you own (A: the sponsor, on a paid test p
 
    Entered in the portal only, not in the ZIP:
    - a demo recording of the five positive cases;
-   - a reviewer demo account: a TrialAgents account whose workspace has the example project *Phase 2 CRO for EX-204 in NSCLC* (it never emails anyone) and a paid entitlement, so Billing shows a plan that includes sending. Rehearse the cases on it, then reset it: delete the rehearsal's Central lab for EX-310 project and custom views, or start from a new account.
+   - a reviewer demo account: a TrialAgents account whose workspace has the example project *Phase 2 CRO for EX-204 in NSCLC* (it never emails anyone) and a paid entitlement, so Billing shows a plan that includes sending. Rehearse the cases on it, then reset it: archive the rehearsal's Central lab for EX-310 project and delete the RFI for EX-204 imaging draft, or start from a new account.
 3. Scan the deployed endpoint's tools in the form and check the annotations against the table below before submitting.
 4. Once approved and published, put the listing link in `app/web/listings.json` (Activation, step 3) and deploy.
 
