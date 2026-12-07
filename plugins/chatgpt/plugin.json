@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "trialagents-outsource",
   "version": "0.1.5",
-  "description": "Biotech vendor and CRO selection from ChatGPT: find CROs and vendors, draft and send RFPs, RFIs and qualification questionnaires, follow up through the vendor portal, assess responses and decide with your team in TrialAgents Outsource.",
+  "description": "Biotech vendor and CRO selection for clinical trials from ChatGPT: find CROs and vendors, draft and send RFPs, RFIs and qualification questionnaires, follow up through the vendor portal, assess responses and decide with your team in TrialAgents Outsource.",
   "author": {
     "name": "Atlas Consulting",
     "email": "contact@trialagents.com",
@@ -23,7 +23,7 @@
       "interface": {
         "displayName": "TrialAgents Outsource",
         "shortDescription": "Manage RFPs & vendor selection",
-        "longDescription": "TrialAgents Outsource is a vendor and CRO selection tool for biotech teams, in ChatGPT and on outsource.trialagents.com. Find CROs and other vendors for a study from the TrialAgents CRO directory and other sources, with the source of each suggestion, and check them against your qualifications. Draft RFPs, RFIs and vendor qualification questionnaires with sections, questions and files, and send them to the vendors you choose. Vendors answer in their own portal, where they can ask questions and upload files; you answer and follow up, and your team is notified when a vendor responds, asks or declines. Responses, prices and files are stored with each project, ready to compare, rate against your criteria and turn into scorecards and custom views, through to the award. Work as a team: owners, editors and read-only members share projects, assign project owners, choose their notifications and see every change in the activity log. The workspace opens full screen in the conversation. Emails ChatGPT drafts for vendors (requests, reminders, answers, follow-ups, award and outcome notices) are shown to the user, who can edit them, before they are sent. Separately, while automatic reminders are on (by default 2 days before a request closes; the owner can change or turn them off in Settings), Outsource emails vendors that have not yet responded without showing that reminder first, and vendors who submit receive a receipt. The example project never emails anyone. Ratings drafted in ChatGPT stay marked as drafts until a person changes them.",
+        "longDescription": "TrialAgents Outsource is a vendor and CRO selection tool for biotech teams running clinical trials, in ChatGPT and on outsource.trialagents.com. Find CROs and other clinical-trial vendors for a study from the TrialAgents CRO directory and other sources, with the source of each suggestion, and check them against your qualifications. Draft RFPs, RFIs and vendor qualification questionnaires with sections, questions and files, and send them to the vendors you choose. Vendors answer in their own portal, where they can ask questions and upload files; you answer and follow up, and your team is notified when a vendor responds, asks or declines. Responses, prices and files are stored with each project, ready to compare, rate against your criteria and turn into scorecards and custom views, through to the award. Work as a team: owners, editors and read-only members share projects, assign project owners, choose their notifications and see every change in the activity log. The workspace opens full screen in the conversation. Emails ChatGPT drafts for vendors (requests, reminders, answers, follow-ups, award and outcome notices) are shown to the user, who can edit them, before they are sent. Separately, while automatic reminders are on (by default 2 days before a request closes; the owner can change or turn them off in Settings), Outsource emails vendors that have not yet responded without showing that reminder first, and vendors who submit receive a receipt. The example project never emails anyone. Ratings drafted in ChatGPT stay marked as drafts until a person changes them.",
         "developerName": "Atlas Consulting",
         "category": "Scientific Research",
         "capabilities": [
@@ -105,7 +105,7 @@
       },
       "publication": {
         "countries": [],
-        "release_notes": "Biotech vendor and CRO selection in ChatGPT: find CROs and vendors, draft and send RFPs, RFIs and qualification questionnaires, follow up through the vendor portal, assess responses and work as a team, with the workspace full screen in the conversation, one tool per operation, attachments, project archiving, and drafted vendor emails shown before they are sent."
+        "release_notes": "Biotech vendor and CRO selection for clinical trials in ChatGPT: find CROs and vendors, draft and send RFPs, RFIs and qualification questionnaires, follow up through the vendor portal, assess responses and work as a team, with the workspace full screen in the conversation, one tool per operation, attachments, project archiving, and drafted vendor emails shown before they are sent."
       }
     }
   }
