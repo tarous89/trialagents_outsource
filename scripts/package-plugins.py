@@ -43,7 +43,7 @@ for host in ((args.host,) if args.host else ("chatgpt", "claude")):
         assert server["url"] == "https://mcp.trialagents.com/outsource/chatgpt" and server["type"] == "streamable-http"
         # The directory upload requires the OAuth endpoints (registration too, for dynamic client registration), those of the TrialAgents authorization server.
         auth = server["extensions"]["com.openai"]["auth"]
-        assert auth["authorizationUrl"] == "https://intel.trialagents.com/oauth/authorize" and auth["tokenUrl"] == "https://intel.trialagents.com/oauth/token"
+        assert auth["authorizationUrl"] == "https://intel.trialagents.com/oauth/outsource/authorize" and auth["tokenUrl"] == "https://intel.trialagents.com/oauth/outsource/token"
         assert auth["client"]["mode"] != "dcr" or auth["registrationUrl"] == "https://intel.trialagents.com/oauth/register"
         assert ".app.json" not in payload and "apps" not in extension
         target = "chatgpt-submission"

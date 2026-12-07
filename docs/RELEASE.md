@@ -136,7 +136,7 @@ Use two TrialAgents test accounts that you own (A: the sponsor, on a paid test p
 ### Submitting
 
 1. Build the submission ZIP.
-2. In the OpenAI developer platform, create the app submission for the `https://mcp.trialagents.com/outsource/chatgpt` server, upload the public ZIP (it declares the server in `mcp.json` and has no `.app.json`; the browser ZIP with the app ID is for private testing only), and fill in the form from `plugin.json`: listing copy, category, privacy, terms and support URLs (outsource.trialagents.com `/privacy`, `/terms` and `/support`, public without sign-in), the review test cases and a reviewer account.
+2. In the OpenAI developer platform, create the app submission for the `https://mcp.trialagents.com/outsource/chatgpt` server, upload the public ZIP (it declares the server in `mcp.json` and has no `.app.json`; the upload check requires `authorizationUrl`, `tokenUrl` and `registrationUrl`, so `mcp.json` names the Outsource endpoints `https://intel.trialagents.com/oauth/outsource/authorize` and `/oauth/outsource/token`, which set a missing `resource` to the Outsource ChatGPT resource before the shared OAuth server handles the request, because ChatGPT may leave `resource` out when these URLs are declared; the browser ZIP with the app ID is for private testing only), and fill in the form from `plugin.json`: listing copy, category, privacy, terms and support URLs (outsource.trialagents.com `/privacy`, `/terms` and `/support`, public without sign-in), the review test cases and a reviewer account.
 
    Entered in the portal only, not in the ZIP:
    - a demo recording of the five positive cases;

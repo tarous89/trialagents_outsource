@@ -8,8 +8,8 @@
         "com.openai": {
           "auth": {
             "type": "oauth",
-            "authorizationUrl": "https://intel.trialagents.com/oauth/authorize",
-            "tokenUrl": "https://intel.trialagents.com/oauth/token",
+            "authorizationUrl": "https://intel.trialagents.com/oauth/outsource/authorize",
+            "tokenUrl": "https://intel.trialagents.com/oauth/outsource/token",
             "registrationUrl": "https://intel.trialagents.com/oauth/register",
             "client": {
               "mode": "dcr"
