@@ -10,6 +10,7 @@
             "type": "oauth",
             "authorizationUrl": "https://intel.trialagents.com/oauth/authorize",
             "tokenUrl": "https://intel.trialagents.com/oauth/token",
+            "registrationUrl": "https://intel.trialagents.com/oauth/register",
             "client": {
               "mode": "dcr"
             },
