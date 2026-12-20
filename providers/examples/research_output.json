@@ -1,0 +1,426 @@
+{
+  "job_id": "fictional_pilot",
+  "mode": "qualification",
+  "researcher": "fixture_author",
+  "completed_on": "2026-12-20",
+  "query": "Synthetic qualification cases only",
+  "country": null,
+  "scope": null,
+  "records": [
+    {
+      "version": "1.0.0",
+      "provider_id": "sample_lab",
+      "display_name": "Example Nonclinical Lab",
+      "legal_name": null,
+      "aliases": [],
+      "parent_name": null,
+      "former_slugs": [],
+      "slug": null,
+      "website": "https://lab.example",
+      "logo_url": null,
+      "primary_type": "preclinical_cro",
+      "additional_types": [],
+      "operating_status": "active",
+      "business_model": "commercial",
+      "employee_range": null,
+      "founded_year": null,
+      "location_count": null,
+      "locations": [
+        {
+          "id": "lab_de",
+          "kind": "laboratory",
+          "name": "Example Lab West",
+          "country": "DE",
+          "city": null,
+          "address": null,
+          "source_ids": [
+            "lab"
+          ]
+        }
+      ],
+      "countries_served": [],
+      "regions_served": [],
+      "therapeutic_areas": [],
+      "indications": [],
+      "modalities": [],
+      "phases": [],
+      "certifications": [
+        {
+          "id": "glp_test",
+          "name": "GLP",
+          "issuer": "Example authority",
+          "scope": "General toxicity studies only",
+          "facility_id": "lab_de",
+          "valid_until": null,
+          "status": "current",
+          "source_ids": [
+            "authority"
+          ]
+        }
+      ],
+      "identity_source_ids": [
+        "lab"
+      ],
+      "coverage_source_ids": [],
+      "expertise_source_ids": [],
+      "sources": [
+        {
+          "id": "lab",
+          "kind": "service_page",
+          "url": "https://lab.example/info",
+          "publisher": "Example lab",
+          "title": "Contract toxicology",
+          "locator": "Overview",
+          "summary": "A German facility offers general toxicology to outside clients and publishes a business inquiry address.",
+          "checked_on": "2026-12-20"
+        },
+        {
+          "id": "authority",
+          "kind": "authority",
+          "url": "https://authority.example/info",
+          "publisher": "Example authority",
+          "title": "Facility register",
+          "locator": "Overview",
+          "summary": "The named facility has GLP scope covering general toxicity studies.",
+          "checked_on": "2026-12-20"
+        }
+      ],
+      "services": [
+        {
+          "id": "offer",
+          "scope": {
+            "level": "service",
+            "target": "general_toxicology"
+          },
+          "basis": "offered",
+          "claim": "General toxicity studies for external clients.",
+          "source_ids": [
+            "lab"
+          ],
+          "experience_ids": [],
+          "facility_id": "lab_de",
+          "confidence": "high",
+          "checked_on": "2026-12-20"
+        },
+        {
+          "id": "scope",
+          "scope": {
+            "level": "service",
+            "target": "general_toxicology"
+          },
+          "basis": "independently_verified",
+          "claim": "The register covers this scope at this facility.",
+          "source_ids": [
+            "authority"
+          ],
+          "experience_ids": [],
+          "facility_id": "lab_de",
+          "confidence": "high",
+          "checked_on": "2026-12-20"
+        }
+      ],
+      "experience": [],
+      "contacts": [
+        {
+          "id": "inquiries",
+          "kind": "business_email",
+          "value": "bd@lab.example",
+          "person": null,
+          "role": null,
+          "country": "DE",
+          "service_ids": [
+            "general_toxicology"
+          ],
+          "source_ids": [
+            "lab"
+          ],
+          "checked_on": "2026-12-20",
+          "status": "current",
+          "visibility": "outsource"
+        }
+      ],
+      "review": {
+        "decision": "include",
+        "reason": "external_offering",
+        "rationale": "The laboratory invites external sponsors to commission general toxicology studies.",
+        "source_ids": [
+          "lab"
+        ],
+        "confidence": "high",
+        "reviewer": "fixture_reviewer",
+        "reviewed_on": "2026-12-20",
+        "next_review_on": "2027-06-20"
+      }
+    },
+    {
+      "version": "1.0.0",
+      "provider_id": "sample_cro",
+      "display_name": "Example Trial Support",
+      "legal_name": null,
+      "aliases": [],
+      "parent_name": null,
+      "former_slugs": [],
+      "slug": null,
+      "website": "https://cro.example",
+      "logo_url": null,
+      "primary_type": "clinical_specialist",
+      "additional_types": [],
+      "operating_status": "active",
+      "business_model": "commercial",
+      "employee_range": null,
+      "founded_year": null,
+      "location_count": null,
+      "locations": [],
+      "countries_served": [
+        "JP"
+      ],
+      "regions_served": [],
+      "therapeutic_areas": [],
+      "indications": [],
+      "modalities": [],
+      "phases": [],
+      "certifications": [],
+      "identity_source_ids": [
+        "cro"
+      ],
+      "coverage_source_ids": [
+        "cro"
+      ],
+      "expertise_source_ids": [],
+      "sources": [
+        {
+          "id": "cro",
+          "kind": "official_site",
+          "url": "https://cro.example/info",
+          "publisher": "Example cro",
+          "title": "Monitoring services",
+          "locator": "Overview",
+          "summary": "Offers sponsor-contracted monitoring in Japan.",
+          "checked_on": "2026-12-20"
+        },
+        {
+          "id": "trial",
+          "kind": "registry",
+          "url": "https://trial.example/info",
+          "publisher": "Example trial",
+          "title": "Fictional registry entry",
+          "locator": "Overview",
+          "summary": "Monitoring assigned to Example Trial Support. Trial countries are France and Germany.",
+          "checked_on": "2026-12-20"
+        }
+      ],
+      "services": [
+        {
+          "id": "offer",
+          "scope": {
+            "level": "service",
+            "target": "onsite_monitoring"
+          },
+          "basis": "offered",
+          "claim": "Offers monitoring at investigator sites.",
+          "source_ids": [
+            "cro"
+          ],
+          "experience_ids": [],
+          "facility_id": null,
+          "confidence": "high",
+          "checked_on": "2026-12-20"
+        },
+        {
+          "id": "prior",
+          "scope": {
+            "level": "service",
+            "target": "onsite_monitoring"
+          },
+          "basis": "documented_experience",
+          "claim": "Assigned on-site monitoring, delivery unconfirmed.",
+          "source_ids": [
+            "trial"
+          ],
+          "experience_ids": [
+            "assignment"
+          ],
+          "facility_id": null,
+          "confidence": "high",
+          "checked_on": "2026-12-20"
+        }
+      ],
+      "experience": [
+        {
+          "id": "assignment",
+          "project_key": "trial_one",
+          "external_ids": [
+            "CTIS:EXAMPLE-ONLY"
+          ],
+          "title": "Fictional oncology study",
+          "sponsor": "Example Sponsor",
+          "role": "Named third party",
+          "raw_duties": [
+            "1: On site monitoring"
+          ],
+          "status": "assigned",
+          "trial_countries": [
+            "FR",
+            "DE"
+          ],
+          "delivery_countries": [],
+          "year": 2025,
+          "source_ids": [
+            "trial"
+          ],
+          "therapeutic_areas": [
+            "Solid Tumor Oncology"
+          ],
+          "indications": [
+            "Lung cancer"
+          ],
+          "modalities": [
+            "Small molecule"
+          ],
+          "phases": [
+            2
+          ]
+        }
+      ],
+      "contacts": [],
+      "review": {
+        "decision": "include",
+        "reason": "external_offering",
+        "rationale": "The firm offers on-site monitoring to sponsors.",
+        "source_ids": [
+          "cro"
+        ],
+        "confidence": "high",
+        "reviewer": "fixture_reviewer",
+        "reviewed_on": "2026-12-20",
+        "next_review_on": "2027-06-20"
+      }
+    },
+    {
+      "version": "1.0.0",
+      "provider_id": "sample_sponsor",
+      "display_name": "Example Sponsor Unit",
+      "legal_name": null,
+      "aliases": [],
+      "parent_name": null,
+      "former_slugs": [],
+      "slug": null,
+      "website": null,
+      "logo_url": null,
+      "primary_type": "affiliate_internal",
+      "additional_types": [],
+      "operating_status": "active",
+      "business_model": "commercial",
+      "employee_range": null,
+      "founded_year": null,
+      "location_count": null,
+      "locations": [],
+      "countries_served": [],
+      "regions_served": [],
+      "therapeutic_areas": [],
+      "indications": [],
+      "modalities": [],
+      "phases": [],
+      "certifications": [],
+      "identity_source_ids": [
+        "sponsor"
+      ],
+      "coverage_source_ids": [],
+      "expertise_source_ids": [],
+      "sources": [
+        {
+          "id": "sponsor",
+          "kind": "official_site",
+          "url": "https://sponsor.example/info",
+          "publisher": "Example sponsor",
+          "title": "Internal division",
+          "locator": "Overview",
+          "summary": "The unit works exclusively for its parent.",
+          "checked_on": "2026-12-20"
+        }
+      ],
+      "services": [],
+      "experience": [],
+      "contacts": [],
+      "review": {
+        "decision": "exclude",
+        "reason": "internal_only",
+        "rationale": "The unit explicitly limits project management to its parent sponsor.",
+        "source_ids": [
+          "sponsor"
+        ],
+        "confidence": "high",
+        "reviewer": "fixture_reviewer",
+        "reviewed_on": "2026-12-20",
+        "next_review_on": null
+      }
+    },
+    {
+      "version": "1.0.0",
+      "provider_id": "sample_pending",
+      "display_name": "Example University",
+      "legal_name": null,
+      "aliases": [],
+      "parent_name": null,
+      "former_slugs": [],
+      "slug": null,
+      "website": null,
+      "logo_url": null,
+      "primary_type": "unknown",
+      "additional_types": [],
+      "operating_status": "unknown",
+      "business_model": "unknown",
+      "employee_range": null,
+      "founded_year": null,
+      "location_count": null,
+      "locations": [],
+      "countries_served": [],
+      "regions_served": [],
+      "therapeutic_areas": [],
+      "indications": [],
+      "modalities": [],
+      "phases": [],
+      "certifications": [],
+      "identity_source_ids": [],
+      "coverage_source_ids": [],
+      "expertise_source_ids": [],
+      "sources": [
+        {
+          "id": "listing",
+          "kind": "registry",
+          "url": "https://listing.example/info",
+          "publisher": "Example listing",
+          "title": "Collaborators",
+          "locator": "Overview",
+          "summary": "The study lists a university collaborator without a service description.",
+          "checked_on": "2026-12-20"
+        }
+      ],
+      "services": [],
+      "experience": [],
+      "contacts": [],
+      "review": {
+        "decision": "pending",
+        "reason": "insufficient_evidence",
+        "rationale": "A collaborator listing does not establish an external service.",
+        "source_ids": [
+          "listing"
+        ],
+        "confidence": "low",
+        "reviewer": "fixture_reviewer",
+        "reviewed_on": "2026-12-20",
+        "next_review_on": "2027-06-20"
+      }
+    }
+  ],
+  "duplicate_candidates": [],
+  "unmapped_terms": [],
+  "gaps": [
+    "University offering unresolved."
+  ],
+  "follow_up": [
+    "Check whether a dedicated trials unit contracts externally."
+  ],
+  "outcome": "complete",
+  "checkpoint": null
+}

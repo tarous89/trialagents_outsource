@@ -1,0 +1,195 @@
+{
+  "version": "1.0.0",
+  "source": "tarous89/intel-agent/src/intel_agent/trial_profile/prepopulate.py (_SPONSOR_DUTY_CODES, blob 578a973bfac79b4d0651d96a730768574eae7cea)",
+  "rules": "Preserve raw duty, code, registry ID, provider identity and source. Map each duty independently. Broad targets never imply their children. Review unknown codes, free text, empty or conflicting roles. A duty is an assignment only.",
+  "duties": [
+    {
+      "code": "1",
+      "label": "On site monitoring",
+      "level": "service",
+      "target": "onsite_monitoring"
+    },
+    {
+      "code": "2",
+      "label": "Investigator recruitment",
+      "level": "service",
+      "target": "investigator_recruitment"
+    },
+    {
+      "code": "3",
+      "label": "Interactive response technologies (IRT)",
+      "level": "service",
+      "target": "irt"
+    },
+    {
+      "code": "4",
+      "label": "Laboratory analysis",
+      "level": "category",
+      "target": "labs"
+    },
+    {
+      "code": "5",
+      "label": "Project management",
+      "level": "service",
+      "target": "project_management"
+    },
+    {
+      "code": "6",
+      "label": "Data management",
+      "level": "service",
+      "target": "data_management"
+    },
+    {
+      "code": "7",
+      "label": "E-data capture",
+      "level": "service",
+      "target": "edc"
+    },
+    {
+      "code": "8",
+      "label": "Safety reporting",
+      "level": "service",
+      "target": "safety_reporting"
+    },
+    {
+      "code": "9",
+      "label": "Q/A auditing",
+      "level": "category",
+      "target": "auditing"
+    },
+    {
+      "code": "10",
+      "label": "Statistical analysis",
+      "level": "service",
+      "target": "statistical_analysis"
+    },
+    {
+      "code": "11",
+      "label": "Medical writing",
+      "level": "category",
+      "target": "writing"
+    },
+    {
+      "code": "12",
+      "label": "Regulatory expertise",
+      "level": "stage",
+      "target": "regulatory"
+    },
+    {
+      "code": "13",
+      "label": "Medical expertise",
+      "level": "category",
+      "target": "medical"
+    },
+    {
+      "code": "14",
+      "label": "Medicinal product management",
+      "level": "service",
+      "target": "imp_management"
+    },
+    {
+      "code": "15",
+      "label": "Other",
+      "level": "review",
+      "target": null
+    }
+  ],
+  "legacy_source": "tarous89/trialagents-public/static/cro-model.js (blob 8d5f05f13fc2461035f42f1d6861280ea4cd36e7)",
+  "legacy_labels": {
+    "Clinical monitoring": {
+      "level": "service",
+      "target": "monitoring"
+    },
+    "Laboratory services": {
+      "level": "category",
+      "target": "labs"
+    },
+    "Interactive response technology (IRT)": {
+      "level": "service",
+      "target": "irt"
+    },
+    "Regulatory services": {
+      "level": "stage",
+      "target": "regulatory"
+    },
+    "Safety reporting & pharmacovigilance": {
+      "level": "category",
+      "target": "safety"
+    },
+    "Data management": {
+      "level": "service",
+      "target": "data_management"
+    },
+    "Electronic data capture": {
+      "level": "service",
+      "target": "edc"
+    },
+    "Project management": {
+      "level": "service",
+      "target": "project_management"
+    },
+    "Investigator recruitment": {
+      "level": "service",
+      "target": "investigator_recruitment"
+    },
+    "Medical expertise": {
+      "level": "category",
+      "target": "medical"
+    },
+    "Medical writing": {
+      "level": "category",
+      "target": "writing"
+    },
+    "Statistical analysis": {
+      "level": "service",
+      "target": "statistical_analysis"
+    },
+    "Quality assurance & auditing": {
+      "level": "category",
+      "target": "auditing"
+    },
+    "Medicinal product management": {
+      "level": "service",
+      "target": "imp_management"
+    },
+    "Payment services": {
+      "level": "category",
+      "target": "finance"
+    },
+    "Clinical outcome assessments": {
+      "level": "review",
+      "target": null
+    },
+    "Cardiac services": {
+      "level": "service",
+      "target": "cardiac"
+    },
+    "Trial master file management": {
+      "level": "service",
+      "target": "tmf"
+    },
+    "Electronic consent": {
+      "level": "service",
+      "target": "econsent"
+    },
+    "Study start-up": {
+      "level": "category",
+      "target": "startup"
+    },
+    "CRO role (scope unspecified)": {
+      "level": "review",
+      "target": null
+    },
+    "Service not specified": {
+      "level": "review",
+      "target": null
+    }
+  },
+  "clinicaltrials_gov": {
+    "sponsor": "discovery_only",
+    "collaborator": "discovery_only",
+    "facility": "discovery_only",
+    "study_contact": "exclude_from_commercial_contacts",
+    "explicit_role_in_document": "review_before_assignment"
+  }
+}

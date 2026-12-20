@@ -1,0 +1,927 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.trialagents.example/providers/v1/provider_profile.json",
+  "title": "Internal provider profile including provenance and review",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "provider_id",
+    "display_name",
+    "legal_name",
+    "aliases",
+    "parent_name",
+    "former_slugs",
+    "slug",
+    "website",
+    "logo_url",
+    "primary_type",
+    "additional_types",
+    "operating_status",
+    "business_model",
+    "employee_range",
+    "founded_year",
+    "location_count",
+    "locations",
+    "countries_served",
+    "regions_served",
+    "therapeutic_areas",
+    "indications",
+    "modalities",
+    "phases",
+    "certifications",
+    "identity_source_ids",
+    "coverage_source_ids",
+    "expertise_source_ids",
+    "sources",
+    "services",
+    "experience",
+    "contacts",
+    "review"
+  ],
+  "properties": {
+    "version": {
+      "const": "1.0.0"
+    },
+    "provider_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "display_name": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "legal_name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "aliases": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "parent_name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "former_slugs": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "slug": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "website": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^/\\s?#]+"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "logo_url": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^/\\s?#]+"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "primary_type": {
+      "enum": [
+        "clinical_full",
+        "clinical_specialist",
+        "preclinical_cro",
+        "discovery_cro",
+        "laboratory",
+        "cdmo",
+        "cmo",
+        "consultancy",
+        "technology",
+        "academic_provider",
+        "specialist_provider",
+        "academic_internal",
+        "site_only",
+        "sponsor_only",
+        "affiliate_internal",
+        "out_of_scope",
+        "unknown"
+      ]
+    },
+    "additional_types": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "enum": [
+          "clinical_full",
+          "clinical_specialist",
+          "preclinical_cro",
+          "discovery_cro",
+          "laboratory",
+          "cdmo",
+          "cmo",
+          "consultancy",
+          "technology",
+          "academic_provider",
+          "specialist_provider"
+        ]
+      }
+    },
+    "operating_status": {
+      "enum": [
+        "active",
+        "inactive",
+        "unknown"
+      ]
+    },
+    "business_model": {
+      "enum": [
+        "commercial",
+        "academic",
+        "nonprofit",
+        "mixed",
+        "unknown"
+      ]
+    },
+    "employee_range": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "founded_year": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "location_count": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "locations": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "country",
+          "city",
+          "address",
+          "source_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "kind": {
+            "enum": [
+              "headquarters",
+              "office",
+              "laboratory",
+              "manufacturing",
+              "clinical_unit",
+              "depot",
+              "other"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]*$"
+            }
+          }
+        }
+      }
+    },
+    "countries_served": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+      }
+    },
+    "regions_served": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "therapeutic_areas": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "indications": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "modalities": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "phases": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "enum": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "certifications": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "issuer",
+          "facility_id",
+          "scope",
+          "valid_until",
+          "status",
+          "source_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "issuer": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "facility_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "current",
+              "expired",
+              "unconfirmed"
+            ]
+          },
+          "source_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]*$"
+            }
+          }
+        }
+      }
+    },
+    "identity_source_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      }
+    },
+    "coverage_source_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      }
+    },
+    "expertise_source_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "url",
+          "publisher",
+          "title",
+          "locator",
+          "checked_on",
+          "summary"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "kind": {
+            "enum": [
+              "official_site",
+              "service_page",
+              "registry",
+              "protocol",
+              "authority",
+              "association",
+              "publication",
+              "sponsor_document",
+              "directory",
+              "other"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://[^/\\s?#]+"
+          },
+          "publisher": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "title": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "locator": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "checked_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "summary": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "services": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "$ref": "service_evidence.json"
+      }
+    },
+    "experience": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "project_key",
+          "external_ids",
+          "title",
+          "sponsor",
+          "role",
+          "raw_duties",
+          "status",
+          "trial_countries",
+          "delivery_countries",
+          "year",
+          "source_ids",
+          "therapeutic_areas",
+          "indications",
+          "modalities",
+          "phases"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "project_key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "external_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "title": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "sponsor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "raw_duties": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "status": {
+            "enum": [
+              "assigned",
+              "performed",
+              "association_only"
+            ]
+          },
+          "trial_countries": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          "delivery_countries": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1800,
+                "maximum": 2200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]*$"
+            }
+          },
+          "therapeutic_areas": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "indications": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "modalities": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "phases": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 0,
+            "items": {
+              "enum": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          }
+        }
+      }
+    },
+    "contacts": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "$ref": "contact.json"
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision",
+        "reason",
+        "rationale",
+        "source_ids",
+        "confidence",
+        "reviewer",
+        "reviewed_on",
+        "next_review_on"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "include",
+            "pending",
+            "exclude"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "external_offering",
+            "internal_only",
+            "site_only",
+            "outside_scope",
+            "unresolved_identity",
+            "insufficient_evidence",
+            "conflicting_evidence",
+            "inactive",
+            "duplicate"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "source_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 0,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          }
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "reviewer": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "reviewed_on": {
+          "type": "string",
+          "format": "date"
+        },
+        "next_review_on": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "include"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "external_offering"
+                ]
+              },
+              "source_ids": {
+                "type": "array",
+                "uniqueItems": true,
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]*$"
+                }
+              },
+              "confidence": {
+                "enum": [
+                  "medium",
+                  "high"
+                ]
+              },
+              "next_review_on": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "exclude"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "internal_only",
+                  "site_only",
+                  "outside_scope",
+                  "duplicate",
+                  "inactive"
+                ]
+              },
+              "source_ids": {
+                "type": "array",
+                "uniqueItems": true,
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]*$"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "pending"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "unresolved_identity",
+                  "insufficient_evidence",
+                  "conflicting_evidence"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "decision": {
+                "const": "include"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "primary_type": {
+            "enum": [
+              "clinical_full",
+              "clinical_specialist",
+              "preclinical_cro",
+              "discovery_cro",
+              "laboratory",
+              "cdmo",
+              "cmo",
+              "consultancy",
+              "technology",
+              "academic_provider",
+              "specialist_provider"
+            ]
+          },
+          "identity_source_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]*$"
+            }
+          },
+          "operating_status": {
+            "enum": [
+              "active"
+            ]
+          },
+          "services": {
+            "contains": {
+              "properties": {
+                "basis": {
+                  "const": "offered"
+                },
+                "scope": {
+                  "properties": {
+                    "level": {
+                      "enum": [
+                        "category",
+                        "service"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

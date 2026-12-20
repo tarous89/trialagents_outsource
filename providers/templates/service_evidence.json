@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.trialagents.example/providers/v1/service_evidence.json",
+  "title": "One scoped service claim and its sources",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "scope",
+    "basis",
+    "claim",
+    "source_ids",
+    "experience_ids",
+    "facility_id",
+    "confidence",
+    "checked_on"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "target"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "stage",
+            "category",
+            "service"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        }
+      }
+    },
+    "basis": {
+      "enum": [
+        "offered",
+        "documented_experience",
+        "independently_verified"
+      ]
+    },
+    "claim": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "source_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      }
+    },
+    "experience_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      }
+    },
+    "facility_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "confidence": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "checked_on": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "const": "documented_experience"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "experience_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]*$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "const": "offered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "experience_ids": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "const": "independently_verified"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "experience_ids": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1195 @@
+{
+  "version": "1.0.0",
+  "stages": [
+    {
+      "id": "discovery",
+      "label": "Drug discovery",
+      "categories": [
+        {
+          "id": "targets",
+          "label": "Target identification and validation",
+          "services": [
+            {
+              "id": "target_identification",
+              "label": "Target identification",
+              "definition": "Identify potential targets associated with a disease."
+            },
+            {
+              "id": "target_validation",
+              "label": "Target validation",
+              "definition": "Assess evidence linking a target to therapeutic benefit."
+            },
+            {
+              "id": "functional_genomics",
+              "label": "Functional genomics",
+              "definition": "Characterize how gene function relates to disease."
+            },
+            {
+              "id": "biomarker_discovery",
+              "label": "Biomarker discovery",
+              "definition": "Identify candidate biological markers of disease or response."
+            }
+          ]
+        },
+        {
+          "id": "computational",
+          "label": "Computational drug discovery",
+          "services": [
+            {
+              "id": "molecular_modelling",
+              "label": "Molecular modelling",
+              "definition": "Model molecular structures and interactions."
+            },
+            {
+              "id": "virtual_screening",
+              "label": "Virtual screening",
+              "definition": "Prioritize candidates using computational screening."
+            },
+            {
+              "id": "computational_chemistry",
+              "label": "Computational chemistry",
+              "definition": "Predict chemical properties to inform compound design."
+            },
+            {
+              "id": "ai_discovery",
+              "label": "AI-assisted discovery",
+              "definition": "Apply machine learning to drug candidate discovery."
+            }
+          ]
+        },
+        {
+          "id": "screening",
+          "label": "Screening and assay development",
+          "services": [
+            {
+              "id": "assay_development",
+              "label": "Assay development",
+              "definition": "Design and qualify discovery assays for a defined readout."
+            },
+            {
+              "id": "high_throughput",
+              "label": "High-throughput screening",
+              "definition": "Screen compound collections at scale."
+            },
+            {
+              "id": "hit_identification",
+              "label": "Hit identification",
+              "definition": "Identify and confirm promising initial candidates."
+            }
+          ]
+        },
+        {
+          "id": "chemistry",
+          "label": "Discovery chemistry",
+          "services": [
+            {
+              "id": "medicinal_chemistry",
+              "label": "Medicinal chemistry",
+              "definition": "Design compounds against a target product profile."
+            },
+            {
+              "id": "synthetic_chemistry",
+              "label": "Synthetic chemistry",
+              "definition": "Prepare research compounds for discovery programs."
+            },
+            {
+              "id": "hit_to_lead",
+              "label": "Hit-to-lead",
+              "definition": "Develop initial hits into lead series."
+            },
+            {
+              "id": "lead_optimization",
+              "label": "Lead optimization",
+              "definition": "Refine a lead series for candidate selection."
+            }
+          ]
+        },
+        {
+          "id": "biologics",
+          "label": "Biologics discovery",
+          "services": [
+            {
+              "id": "antibody_discovery",
+              "label": "Antibody discovery",
+              "definition": "Identify and characterize candidate antibodies."
+            },
+            {
+              "id": "protein_engineering",
+              "label": "Protein engineering",
+              "definition": "Design therapeutic proteins with specified properties."
+            },
+            {
+              "id": "peptide_discovery",
+              "label": "Peptide development",
+              "definition": "Discover and optimize therapeutic peptides."
+            }
+          ]
+        },
+        {
+          "id": "pharmacology",
+          "label": "Discovery pharmacology",
+          "services": [
+            {
+              "id": "in_vitro_pharmacology",
+              "label": "In vitro pharmacology",
+              "definition": "Assess pharmacological activity in laboratory assays."
+            },
+            {
+              "id": "in_vivo_pharmacology",
+              "label": "In vivo pharmacology",
+              "definition": "Characterize pharmacological effects in living models."
+            },
+            {
+              "id": "discovery_efficacy",
+              "label": "Discovery efficacy studies",
+              "definition": "Compare activity of early candidates for lead selection."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nonclinical",
+      "label": "Preclinical and nonclinical development",
+      "categories": [
+        {
+          "id": "dmpk",
+          "label": "ADME and DMPK",
+          "services": [
+            {
+              "id": "adme",
+              "label": "ADME profiling",
+              "definition": "Characterize absorption, distribution, metabolism and excretion as a package."
+            },
+            {
+              "id": "absorption",
+              "label": "Absorption and permeability",
+              "definition": "Assess uptake and permeability of candidate drugs."
+            },
+            {
+              "id": "distribution",
+              "label": "Distribution and protein binding",
+              "definition": "Assess tissue distribution or binding of candidate drugs."
+            },
+            {
+              "id": "metabolism",
+              "label": "Drug metabolism",
+              "definition": "Characterize metabolic stability and products."
+            },
+            {
+              "id": "excretion",
+              "label": "Excretion and mass balance",
+              "definition": "Assess elimination and recovery of a candidate and its metabolites."
+            },
+            {
+              "id": "nonclinical_pk",
+              "label": "Nonclinical pharmacokinetics",
+              "definition": "Characterize preclinical exposure over time."
+            },
+            {
+              "id": "ddi",
+              "label": "Drug interaction assessments",
+              "definition": "Assess nonclinical potential for drug interactions."
+            }
+          ]
+        },
+        {
+          "id": "toxicology",
+          "label": "Toxicology",
+          "services": [
+            {
+              "id": "general_toxicology",
+              "label": "General toxicology",
+              "definition": "Assess systemic toxicity following single or repeated exposure."
+            },
+            {
+              "id": "genotoxicity",
+              "label": "Genetic toxicology",
+              "definition": "Evaluate potential damage to genetic material."
+            },
+            {
+              "id": "reproductive_toxicology",
+              "label": "Reproductive and developmental toxicology",
+              "definition": "Assess effects on reproduction and development."
+            },
+            {
+              "id": "carcinogenicity",
+              "label": "Carcinogenicity",
+              "definition": "Assess long-term carcinogenic potential."
+            },
+            {
+              "id": "local_tolerance",
+              "label": "Local tolerance",
+              "definition": "Evaluate effects at the administration site."
+            },
+            {
+              "id": "immunotoxicology",
+              "label": "Immunotoxicology",
+              "definition": "Assess adverse effects on immune function."
+            }
+          ]
+        },
+        {
+          "id": "safety_pharmacology",
+          "label": "Safety pharmacology",
+          "services": [
+            {
+              "id": "cv_safety",
+              "label": "Cardiovascular safety pharmacology",
+              "definition": "Evaluate nonclinical effects on cardiovascular function."
+            },
+            {
+              "id": "respiratory_safety",
+              "label": "Respiratory safety pharmacology",
+              "definition": "Evaluate nonclinical effects on respiratory function."
+            },
+            {
+              "id": "cns_safety",
+              "label": "Neurological safety pharmacology",
+              "definition": "Evaluate nonclinical effects on nervous system function."
+            }
+          ]
+        },
+        {
+          "id": "efficacy",
+          "label": "Preclinical efficacy",
+          "services": [
+            {
+              "id": "disease_models",
+              "label": "Disease models",
+              "definition": "Provide models representing specific disease features."
+            },
+            {
+              "id": "efficacy_studies",
+              "label": "Preclinical proof of concept",
+              "definition": "Evaluate efficacy of a selected development candidate."
+            },
+            {
+              "id": "translation",
+              "label": "Translational research",
+              "definition": "Connect nonclinical findings to clinical development decisions."
+            }
+          ]
+        },
+        {
+          "id": "bioanalysis",
+          "label": "Bioanalysis",
+          "services": [
+            {
+              "id": "bio_method",
+              "label": "Bioanalytical method development",
+              "definition": "Develop methods for measuring analytes in biological matrices."
+            },
+            {
+              "id": "bio_validation",
+              "label": "Bioanalytical method validation",
+              "definition": "Validate a biological sample assay for its intended use."
+            },
+            {
+              "id": "bio_samples",
+              "label": "Bioanalytical sample analysis",
+              "definition": "Measure drugs or metabolites in study samples."
+            },
+            {
+              "id": "immunogenicity",
+              "label": "Immunogenicity testing",
+              "definition": "Evaluate immune responses to therapeutic products."
+            },
+            {
+              "id": "biomarker_analysis",
+              "label": "Biomarker analysis",
+              "definition": "Measure selected biomarkers in biological samples."
+            }
+          ]
+        },
+        {
+          "id": "pathology",
+          "label": "Pathology",
+          "services": [
+            {
+              "id": "histopathology",
+              "label": "Histopathology",
+              "definition": "Assess microscopic tissue changes."
+            },
+            {
+              "id": "clinical_pathology",
+              "label": "Clinical pathology",
+              "definition": "Evaluate laboratory markers in nonclinical safety studies."
+            },
+            {
+              "id": "toxicologic_pathology",
+              "label": "Toxicologic pathology",
+              "definition": "Interpret pathology findings in relation to exposure."
+            }
+          ]
+        },
+        {
+          "id": "nonclinical_strategy",
+          "label": "Nonclinical development",
+          "services": [
+            {
+              "id": "nonclinical_planning",
+              "label": "Nonclinical development strategy",
+              "definition": "Plan nonclinical packages and evidence gaps."
+            },
+            {
+              "id": "ind_enabling",
+              "label": "IND-enabling programs",
+              "definition": "Coordinate a nonclinical package supporting first clinical submission."
+            },
+            {
+              "id": "nonclinical_writing",
+              "label": "Nonclinical regulatory documentation",
+              "definition": "Prepare nonclinical summaries and regulatory reports."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cmc",
+      "label": "Pharmaceutical development and CMC",
+      "categories": [
+        {
+          "id": "formulation",
+          "label": "Formulation development",
+          "services": [
+            {
+              "id": "preformulation",
+              "label": "Preformulation",
+              "definition": "Characterize material properties for dosage form selection."
+            },
+            {
+              "id": "formulation_design",
+              "label": "Formulation optimization",
+              "definition": "Develop and refine a drug product formulation."
+            },
+            {
+              "id": "drug_delivery",
+              "label": "Drug delivery systems",
+              "definition": "Develop systems for administration and release of medicines."
+            }
+          ]
+        },
+        {
+          "id": "process",
+          "label": "Process development",
+          "services": [
+            {
+              "id": "process_development",
+              "label": "Process optimization",
+              "definition": "Develop and refine a production process."
+            },
+            {
+              "id": "scale_up",
+              "label": "Process scale-up",
+              "definition": "Transfer a process to increased production scale."
+            },
+            {
+              "id": "tech_transfer",
+              "label": "Technology transfer",
+              "definition": "Transfer process knowledge between facilities."
+            },
+            {
+              "id": "process_validation",
+              "label": "Process validation",
+              "definition": "Demonstrate reproducible performance of a manufacturing process."
+            }
+          ]
+        },
+        {
+          "id": "analytical",
+          "label": "Analytical development",
+          "services": [
+            {
+              "id": "analytical_method",
+              "label": "Analytical method development",
+              "definition": "Develop quality tests for substances and products."
+            },
+            {
+              "id": "analytical_validation",
+              "label": "Analytical method validation",
+              "definition": "Validate product quality methods against intended requirements."
+            },
+            {
+              "id": "characterization",
+              "label": "Product characterization",
+              "definition": "Assess product structure, composition and quality attributes."
+            },
+            {
+              "id": "stability",
+              "label": "Stability testing",
+              "definition": "Assess product quality over storage time."
+            },
+            {
+              "id": "release_testing",
+              "label": "Batch release testing",
+              "definition": "Test batches against applicable specifications."
+            }
+          ]
+        },
+        {
+          "id": "manufacturing",
+          "label": "Manufacturing",
+          "services": [
+            {
+              "id": "drug_substance",
+              "label": "Drug substance manufacturing",
+              "definition": "Produce active pharmaceutical ingredients."
+            },
+            {
+              "id": "drug_product",
+              "label": "Drug product manufacturing",
+              "definition": "Produce a finished dosage form."
+            },
+            {
+              "id": "clinical_manufacture",
+              "label": "Clinical manufacturing",
+              "definition": "Produce material for investigational use."
+            },
+            {
+              "id": "commercial_manufacture",
+              "label": "Commercial manufacturing",
+              "definition": "Supply product for commercial distribution."
+            },
+            {
+              "id": "fill_finish",
+              "label": "Fill and finish",
+              "definition": "Fill and finish primary product containers."
+            }
+          ]
+        },
+        {
+          "id": "packaging",
+          "label": "Packaging and supply",
+          "services": [
+            {
+              "id": "packaging_service",
+              "label": "Pharmaceutical packaging",
+              "definition": "Package drug products for supply."
+            },
+            {
+              "id": "labelling",
+              "label": "Product labeling",
+              "definition": "Prepare and apply product labels."
+            },
+            {
+              "id": "storage",
+              "label": "Pharmaceutical storage",
+              "definition": "Store pharmaceutical products in managed facilities."
+            },
+            {
+              "id": "distribution_supply",
+              "label": "Drug distribution",
+              "definition": "Distribute products through the pharmaceutical supply chain."
+            },
+            {
+              "id": "cold_chain",
+              "label": "Cold chain logistics",
+              "definition": "Store or transport temperature-controlled products."
+            }
+          ]
+        },
+        {
+          "id": "cmc_regulatory",
+          "label": "CMC regulatory affairs",
+          "services": [
+            {
+              "id": "cmc_writing",
+              "label": "CMC documentation",
+              "definition": "Prepare manufacturing and control documentation."
+            },
+            {
+              "id": "quality_dossier",
+              "label": "Quality dossiers",
+              "definition": "Assemble quality sections for submission."
+            },
+            {
+              "id": "cmc_strategy",
+              "label": "CMC regulatory strategy",
+              "definition": "Plan quality evidence and regulatory interactions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clinical",
+      "label": "Clinical development",
+      "categories": [
+        {
+          "id": "strategy",
+          "label": "Clinical strategy",
+          "services": [
+            {
+              "id": "clinical_plan",
+              "label": "Clinical development planning",
+              "definition": "Define the sequence and objectives of clinical studies."
+            },
+            {
+              "id": "protocol_design",
+              "label": "Protocol design",
+              "definition": "Define clinical study methodology and design."
+            },
+            {
+              "id": "feasibility",
+              "label": "Trial feasibility",
+              "definition": "Assess trial viability, patient availability and site capacity."
+            },
+            {
+              "id": "endpoints",
+              "label": "Endpoint selection",
+              "definition": "Specify clinically relevant endpoints and measures."
+            }
+          ]
+        },
+        {
+          "id": "operations",
+          "label": "Clinical operations",
+          "services": [
+            {
+              "id": "project_management",
+              "label": "Project management",
+              "definition": "Coordinate trial timelines, budgets and deliverables."
+            },
+            {
+              "id": "monitoring",
+              "label": "Clinical monitoring",
+              "definition": "Monitor site compliance and data quality with mode unspecified."
+            },
+            {
+              "id": "onsite_monitoring",
+              "label": "On-site monitoring",
+              "definition": "Perform monitoring at investigator sites."
+            },
+            {
+              "id": "remote_monitoring",
+              "label": "Remote monitoring",
+              "definition": "Conduct monitoring remotely or centrally."
+            },
+            {
+              "id": "site_management",
+              "label": "Site management",
+              "definition": "Manage relationships and operations at participating sites."
+            },
+            {
+              "id": "oversight",
+              "label": "Trial oversight",
+              "definition": "Oversee trial execution and delegated vendors."
+            },
+            {
+              "id": "tmf",
+              "label": "Trial master file management",
+              "definition": "Maintain essential trial documentation."
+            }
+          ]
+        },
+        {
+          "id": "startup",
+          "label": "Study start-up",
+          "services": [
+            {
+              "id": "site_identification",
+              "label": "Site identification",
+              "definition": "Identify and shortlist potential study sites."
+            },
+            {
+              "id": "investigator_recruitment",
+              "label": "Investigator recruitment",
+              "definition": "Identify and engage investigators for a trial."
+            },
+            {
+              "id": "site_contracting",
+              "label": "Site contracting",
+              "definition": "Negotiate site agreements and budgets."
+            },
+            {
+              "id": "ethics",
+              "label": "Ethics submissions",
+              "definition": "Prepare and manage research ethics applications."
+            },
+            {
+              "id": "site_activation",
+              "label": "Site activation",
+              "definition": "Coordinate site readiness and initiation."
+            }
+          ]
+        },
+        {
+          "id": "early_clinical",
+          "label": "Early clinical development",
+          "services": [
+            {
+              "id": "phase_one_unit",
+              "label": "Phase I units",
+              "definition": "Provide dedicated early-phase clinical facilities."
+            },
+            {
+              "id": "fih",
+              "label": "First-in-human studies",
+              "definition": "Conduct first clinical exposure studies."
+            },
+            {
+              "id": "bioequivalence",
+              "label": "Bioequivalence studies",
+              "definition": "Compare exposure between products."
+            },
+            {
+              "id": "clinical_pharmacology",
+              "label": "Clinical pharmacology",
+              "definition": "Assess drug exposure and response in humans."
+            }
+          ]
+        },
+        {
+          "id": "patients",
+          "label": "Patient recruitment and engagement",
+          "services": [
+            {
+              "id": "recruitment",
+              "label": "Patient recruitment",
+              "definition": "Identify and refer potential trial participants."
+            },
+            {
+              "id": "retention",
+              "label": "Patient retention",
+              "definition": "Support continued study participation."
+            },
+            {
+              "id": "engagement",
+              "label": "Patient engagement",
+              "definition": "Involve patients in trial planning or communications."
+            },
+            {
+              "id": "decentralized",
+              "label": "Decentralized trial support",
+              "definition": "Support remote or home-based trial activities."
+            }
+          ]
+        },
+        {
+          "id": "medical",
+          "label": "Medical services",
+          "services": [
+            {
+              "id": "medical_monitoring",
+              "label": "Medical monitoring",
+              "definition": "Provide medical oversight for trial participants and safety."
+            },
+            {
+              "id": "adjudication",
+              "label": "Endpoint adjudication",
+              "definition": "Independently assess potential endpoint events."
+            },
+            {
+              "id": "dsmb",
+              "label": "DSMB support",
+              "definition": "Organize independent safety monitoring committees."
+            },
+            {
+              "id": "medical_advice",
+              "label": "Medical consultancy",
+              "definition": "Provide trial-specific clinical advice."
+            }
+          ]
+        },
+        {
+          "id": "labs",
+          "label": "Clinical laboratories",
+          "services": [
+            {
+              "id": "central_lab",
+              "label": "Central laboratory",
+              "definition": "Provide standardized testing across study sites."
+            },
+            {
+              "id": "specialty_lab",
+              "label": "Specialty testing",
+              "definition": "Perform specialized clinical laboratory analyses."
+            },
+            {
+              "id": "samples",
+              "label": "Clinical sample management",
+              "definition": "Coordinate receipt, handling and storage of specimens."
+            },
+            {
+              "id": "clinical_biomarkers",
+              "label": "Clinical biomarker testing",
+              "definition": "Analyze biomarkers in clinical trial samples."
+            }
+          ]
+        },
+        {
+          "id": "imaging",
+          "label": "Imaging and diagnostics",
+          "services": [
+            {
+              "id": "central_imaging",
+              "label": "Central imaging",
+              "definition": "Coordinate standardized imaging acquisition and review."
+            },
+            {
+              "id": "independent_review",
+              "label": "Independent image review",
+              "definition": "Perform independent assessment of study images."
+            },
+            {
+              "id": "cardiac",
+              "label": "Clinical cardiac safety",
+              "definition": "Evaluate clinical cardiac safety data including ECGs."
+            },
+            {
+              "id": "diagnostics",
+              "label": "Diagnostic testing",
+              "definition": "Provide diagnostic assessments for clinical studies."
+            }
+          ]
+        },
+        {
+          "id": "data",
+          "label": "Clinical data management",
+          "services": [
+            {
+              "id": "data_management",
+              "label": "Data management",
+              "definition": "Manage collection, cleaning and locking of trial data."
+            },
+            {
+              "id": "database_build",
+              "label": "Clinical database development",
+              "definition": "Design and build trial databases and case report forms."
+            },
+            {
+              "id": "data_standards",
+              "label": "Clinical data standards",
+              "definition": "Standardize and map clinical datasets."
+            },
+            {
+              "id": "data_integration",
+              "label": "Clinical data integration",
+              "definition": "Reconcile data sources and external vendor transfers."
+            }
+          ]
+        },
+        {
+          "id": "statistics",
+          "label": "Biostatistics",
+          "services": [
+            {
+              "id": "statistical_design",
+              "label": "Statistical design",
+              "definition": "Plan analyses, sample size and statistical methods."
+            },
+            {
+              "id": "statistical_analysis",
+              "label": "Statistical analysis",
+              "definition": "Analyze and interpret clinical trial results."
+            },
+            {
+              "id": "programming",
+              "label": "Statistical programming",
+              "definition": "Produce analysis datasets, tables, listings and figures."
+            },
+            {
+              "id": "pharmacometrics",
+              "label": "Pharmacometrics",
+              "definition": "Model clinical exposure and response."
+            }
+          ]
+        },
+        {
+          "id": "technology",
+          "label": "Clinical technology",
+          "services": [
+            {
+              "id": "edc",
+              "label": "Electronic data capture",
+              "definition": "Supply systems for collecting electronic trial data."
+            },
+            {
+              "id": "irt",
+              "label": "Interactive response technology",
+              "definition": "Supply systems for randomization or trial supply allocation."
+            },
+            {
+              "id": "ecoa",
+              "label": "Electronic clinical outcome assessments",
+              "definition": "Capture clinical outcome assessments electronically."
+            },
+            {
+              "id": "epro",
+              "label": "Electronic patient-reported outcomes",
+              "definition": "Capture participant-reported measures electronically."
+            },
+            {
+              "id": "econsent",
+              "label": "Electronic consent",
+              "definition": "Support electronic informed consent."
+            },
+            {
+              "id": "ctms",
+              "label": "Clinical trial management systems",
+              "definition": "Supply trial management software."
+            },
+            {
+              "id": "etmf",
+              "label": "Electronic trial master file systems",
+              "definition": "Supply software for managing essential trial records."
+            }
+          ]
+        },
+        {
+          "id": "safety",
+          "label": "Pharmacovigilance",
+          "services": [
+            {
+              "id": "safety_reporting",
+              "label": "Safety reporting",
+              "definition": "Prepare and submit required safety notifications."
+            },
+            {
+              "id": "case_processing",
+              "label": "Safety case processing",
+              "definition": "Receive and process individual safety reports."
+            },
+            {
+              "id": "signal_detection",
+              "label": "Signal detection",
+              "definition": "Identify and assess potential safety signals."
+            },
+            {
+              "id": "aggregate_reporting",
+              "label": "Aggregate reporting",
+              "definition": "Prepare periodic aggregate safety reports."
+            }
+          ]
+        },
+        {
+          "id": "writing",
+          "label": "Medical writing",
+          "services": [
+            {
+              "id": "protocol_writing",
+              "label": "Protocol writing",
+              "definition": "Draft clinical study protocols and amendments."
+            },
+            {
+              "id": "brochures",
+              "label": "Investigator brochures",
+              "definition": "Prepare and update investigator brochures."
+            },
+            {
+              "id": "csr",
+              "label": "Clinical study reports",
+              "definition": "Prepare study reports for regulatory use."
+            },
+            {
+              "id": "publications",
+              "label": "Scientific publications",
+              "definition": "Write manuscripts and abstracts reporting study results."
+            }
+          ]
+        },
+        {
+          "id": "trial_supply",
+          "label": "Clinical supply",
+          "services": [
+            {
+              "id": "imp_management",
+              "label": "Medicinal product management",
+              "definition": "Manage investigational medicinal products for a trial."
+            },
+            {
+              "id": "trial_logistics",
+              "label": "Clinical trial logistics",
+              "definition": "Coordinate trial shipments and depot operations."
+            },
+            {
+              "id": "reconciliation",
+              "label": "Drug accountability",
+              "definition": "Reconcile investigational product inventory and returns."
+            }
+          ]
+        },
+        {
+          "id": "finance",
+          "label": "Financial operations",
+          "services": [
+            {
+              "id": "investigator_payments",
+              "label": "Investigator payments",
+              "definition": "Process investigator and site payments."
+            },
+            {
+              "id": "budgeting",
+              "label": "Trial budgeting",
+              "definition": "Develop and monitor study budgets."
+            },
+            {
+              "id": "grants",
+              "label": "Grant management",
+              "definition": "Administer clinical research grants."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "regulatory",
+      "label": "Regulatory affairs and quality",
+      "categories": [
+        {
+          "id": "reg_strategy",
+          "label": "Regulatory strategy",
+          "services": [
+            {
+              "id": "fda_strategy",
+              "label": "FDA regulatory strategy",
+              "definition": "Plan US development pathways and agency interactions."
+            },
+            {
+              "id": "ema_strategy",
+              "label": "EMA regulatory strategy",
+              "definition": "Plan European development pathways and agency interactions."
+            },
+            {
+              "id": "international_strategy",
+              "label": "International regulatory consulting",
+              "definition": "Coordinate country-specific or multi-region regulatory plans."
+            },
+            {
+              "id": "scientific_advice",
+              "label": "Scientific advice support",
+              "definition": "Prepare for formal advice and agency meetings."
+            }
+          ]
+        },
+        {
+          "id": "submissions",
+          "label": "Regulatory submissions",
+          "services": [
+            {
+              "id": "ind",
+              "label": "IND submissions",
+              "definition": "Prepare investigational new drug applications."
+            },
+            {
+              "id": "cta",
+              "label": "Clinical trial applications",
+              "definition": "Prepare national or regional clinical trial applications."
+            },
+            {
+              "id": "ctis",
+              "label": "CTIS submissions",
+              "definition": "Manage EU applications in the Clinical Trials Information System."
+            },
+            {
+              "id": "nda",
+              "label": "NDA submissions",
+              "definition": "Prepare US new drug applications."
+            },
+            {
+              "id": "bla",
+              "label": "BLA submissions",
+              "definition": "Prepare US biologics license applications."
+            },
+            {
+              "id": "maa",
+              "label": "Marketing authorization applications",
+              "definition": "Prepare dossiers for marketing authorization."
+            },
+            {
+              "id": "ectd",
+              "label": "Electronic publishing",
+              "definition": "Compile and publish regulatory dossiers electronically."
+            }
+          ]
+        },
+        {
+          "id": "representation",
+          "label": "Regulatory representation",
+          "services": [
+            {
+              "id": "eu_rep",
+              "label": "EU legal representation",
+              "definition": "Act as legal representative for a sponsor in the EU."
+            },
+            {
+              "id": "local_rep",
+              "label": "Local representation",
+              "definition": "Provide in-country representation for sponsor obligations."
+            },
+            {
+              "id": "maintenance",
+              "label": "Regulatory maintenance",
+              "definition": "Maintain filings, variations and renewals."
+            }
+          ]
+        },
+        {
+          "id": "auditing",
+          "label": "Quality assurance",
+          "services": [
+            {
+              "id": "gcp",
+              "label": "GCP auditing",
+              "definition": "Audit clinical trial systems and operations."
+            },
+            {
+              "id": "glp",
+              "label": "GLP auditing",
+              "definition": "Audit nonclinical laboratory quality systems."
+            },
+            {
+              "id": "gmp",
+              "label": "GMP auditing",
+              "definition": "Audit manufacturing quality and compliance."
+            },
+            {
+              "id": "gvp",
+              "label": "GVP auditing",
+              "definition": "Audit pharmacovigilance processes."
+            }
+          ]
+        },
+        {
+          "id": "quality",
+          "label": "Quality management",
+          "services": [
+            {
+              "id": "qms",
+              "label": "Quality management systems",
+              "definition": "Design and maintain quality systems."
+            },
+            {
+              "id": "sops",
+              "label": "SOP development",
+              "definition": "Create and maintain standard operating procedures."
+            },
+            {
+              "id": "inspection",
+              "label": "Inspection readiness",
+              "definition": "Prepare teams and records for inspections."
+            },
+            {
+              "id": "qualification",
+              "label": "Vendor qualification",
+              "definition": "Assess supplier suitability and quality arrangements."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "postapproval",
+      "label": "Post-approval and market access",
+      "categories": [
+        {
+          "id": "rwe",
+          "label": "Real-world evidence",
+          "services": [
+            {
+              "id": "observational",
+              "label": "Observational studies",
+              "definition": "Plan and manage non-interventional research."
+            },
+            {
+              "id": "registries",
+              "label": "Patient registries",
+              "definition": "Establish and operate patient or disease registries."
+            },
+            {
+              "id": "database_studies",
+              "label": "Database studies",
+              "definition": "Analyze existing healthcare datasets."
+            }
+          ]
+        },
+        {
+          "id": "postmarketing",
+          "label": "Post-marketing research",
+          "services": [
+            {
+              "id": "phase_four",
+              "label": "Phase IV studies",
+              "definition": "Conduct post-approval clinical studies."
+            },
+            {
+              "id": "pass_study",
+              "label": "Post-authorization safety studies",
+              "definition": "Evaluate safety after authorization."
+            },
+            {
+              "id": "paes",
+              "label": "Post-authorization efficacy studies",
+              "definition": "Evaluate efficacy after authorization."
+            }
+          ]
+        },
+        {
+          "id": "economics",
+          "label": "Health economics",
+          "services": [
+            {
+              "id": "heor",
+              "label": "Health economics and outcomes research",
+              "definition": "Plan integrated economic and outcomes research."
+            },
+            {
+              "id": "economic_models",
+              "label": "Economic modelling",
+              "definition": "Model cost effectiveness and budget impact."
+            },
+            {
+              "id": "outcomes",
+              "label": "Outcomes research",
+              "definition": "Assess patient outcomes and quality of life."
+            }
+          ]
+        },
+        {
+          "id": "access",
+          "label": "Market access",
+          "services": [
+            {
+              "id": "hta",
+              "label": "Health technology assessments",
+              "definition": "Prepare clinical and economic evidence for assessment bodies."
+            },
+            {
+              "id": "reimbursement",
+              "label": "Reimbursement strategy",
+              "definition": "Plan payer access and reimbursement pathways."
+            },
+            {
+              "id": "pricing",
+              "label": "Pricing strategy",
+              "definition": "Assess pricing options for launch and lifecycle management."
+            }
+          ]
+        },
+        {
+          "id": "affairs",
+          "label": "Medical affairs",
+          "services": [
+            {
+              "id": "communications",
+              "label": "Scientific communications",
+              "definition": "Develop scientific materials for professional audiences."
+            },
+            {
+              "id": "publication_planning",
+              "label": "Publication planning",
+              "definition": "Coordinate dissemination of scientific results."
+            },
+            {
+              "id": "evidence_planning",
+              "label": "Evidence generation",
+              "definition": "Plan post-launch studies to address evidence gaps."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

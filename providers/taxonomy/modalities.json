@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0",
+  "source": "tarous89/intel-agent/src/intel_agent/trial_profile/schemas/trial_profile_v11_0_0.json#/$defs/modality",
+  "values": [
+    "Small molecule",
+    "Monoclonal antibody",
+    "Bispecific antibody",
+    "ADC",
+    "Other antibody",
+    "Cell therapy",
+    "Gene therapy",
+    "mRNA",
+    "Oligonucleotide",
+    "Other RNA",
+    "Peptide/protein/enzyme",
+    "Vaccine",
+    "Radiopharmaceutical",
+    "Diagnostic agent",
+    "Other biologic",
+    "Medical device",
+    "Procedure",
+    "Other"
+  ]
+}

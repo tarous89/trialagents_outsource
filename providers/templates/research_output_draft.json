@@ -1,0 +1,16 @@
+{
+  "job_id": null,
+  "mode": null,
+  "researcher": null,
+  "completed_on": null,
+  "query": null,
+  "country": null,
+  "scope": null,
+  "records": [],
+  "duplicate_candidates": [],
+  "unmapped_terms": [],
+  "gaps": [],
+  "follow_up": [],
+  "outcome": null,
+  "checkpoint": null
+}

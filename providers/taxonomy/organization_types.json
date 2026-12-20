@@ -1,0 +1,114 @@
+{
+  "version": "1.0.0",
+  "types": [
+    {
+      "id": "clinical_full",
+      "label": "Full-service clinical CRO",
+      "definition": "External end-to-end trial delivery with evidence across operational functions.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "clinical_specialist",
+      "label": "Specialist clinical CRO",
+      "definition": "One or more outsourced clinical functions without established full-service delivery.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "preclinical_cro",
+      "label": "Preclinical CRO",
+      "definition": "Contract nonclinical studies or development programs.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "discovery_cro",
+      "label": "Discovery CRO",
+      "definition": "Contract discovery research for external clients.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "laboratory",
+      "label": "Central or specialist laboratory",
+      "definition": "External specimen analysis or specialist testing.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "cdmo",
+      "label": "CDMO",
+      "definition": "Contract development and manufacturing.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "cmo",
+      "label": "CMO",
+      "definition": "Contract manufacturing without established development scope.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "consultancy",
+      "label": "Regulatory or quality consultancy",
+      "definition": "External regulatory or quality support.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "technology",
+      "label": "Clinical technology provider",
+      "definition": "Supplies trial platforms or technology to external users.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "academic_provider",
+      "label": "Academic research organization",
+      "definition": "An identifiable academic unit offering external contract services.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "specialist_provider",
+      "label": "Other specialist provider",
+      "definition": "An external in-scope service such as logistics, imaging or market access.",
+      "eligibility": "eligible"
+    },
+    {
+      "id": "academic_internal",
+      "label": "Internal academic research",
+      "definition": "Academic collaboration or own research only.",
+      "eligibility": "exclude"
+    },
+    {
+      "id": "site_only",
+      "label": "Investigative site only",
+      "definition": "Participates as a site without external service offering.",
+      "eligibility": "exclude"
+    },
+    {
+      "id": "sponsor_only",
+      "label": "Sponsor only",
+      "definition": "Pharma or biotech acting solely for its own program.",
+      "eligibility": "exclude"
+    },
+    {
+      "id": "affiliate_internal",
+      "label": "Internal affiliate",
+      "definition": "Work limited to a related sponsor group.",
+      "eligibility": "exclude"
+    },
+    {
+      "id": "out_of_scope",
+      "label": "Outside directory scope",
+      "definition": "No relevant external drug development services.",
+      "eligibility": "exclude"
+    },
+    {
+      "id": "unknown",
+      "label": "Unresolved organization",
+      "definition": "Insufficient or conflicting identity or scope evidence.",
+      "eligibility": "pending"
+    }
+  ],
+  "decisions": [
+    "include",
+    "pending",
+    "exclude"
+  ],
+  "default": "pending",
+  "rule": "Eligible types still require direct evidence of external availability and an identifiable in-scope service or category. Pending is permitted for every type."
+}

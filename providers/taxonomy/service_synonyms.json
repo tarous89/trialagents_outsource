@@ -1,0 +1,642 @@
+{
+  "version": "1.0.0",
+  "usage": "Query expansion only. Match normalized whole terms. Do not assign evidence from a synonym alone.",
+  "aliases": {
+    "target_identification": [
+      "target discovery"
+    ],
+    "target_validation": [
+      "target qualification"
+    ],
+    "functional_genomics": [
+      "functional genomic profiling"
+    ],
+    "biomarker_discovery": [
+      "marker discovery"
+    ],
+    "molecular_modelling": [
+      "molecular modeling"
+    ],
+    "virtual_screening": [
+      "in silico screening"
+    ],
+    "computational_chemistry": [
+      "computer aided drug design",
+      "CADD"
+    ],
+    "ai_discovery": [
+      "AI drug discovery",
+      "ML drug discovery"
+    ],
+    "assay_development": [
+      "assay design"
+    ],
+    "high_throughput": [
+      "HTS"
+    ],
+    "hit_identification": [
+      "hit discovery"
+    ],
+    "medicinal_chemistry": [
+      "medchem"
+    ],
+    "synthetic_chemistry": [
+      "custom synthesis"
+    ],
+    "hit_to_lead": [
+      "H2L"
+    ],
+    "lead_optimization": [
+      "lead optimisation"
+    ],
+    "antibody_discovery": [
+      "antibody screening"
+    ],
+    "protein_engineering": [
+      "therapeutic protein design"
+    ],
+    "peptide_discovery": [
+      "peptide discovery"
+    ],
+    "in_vitro_pharmacology": [
+      "cell based pharmacology"
+    ],
+    "in_vivo_pharmacology": [
+      "animal pharmacology"
+    ],
+    "discovery_efficacy": [
+      "early efficacy screening"
+    ],
+    "adme": [
+      "ADME",
+      "DMPK",
+      "drug metabolism and pharmacokinetics"
+    ],
+    "absorption": [
+      "permeability testing"
+    ],
+    "distribution": [
+      "tissue distribution",
+      "plasma protein binding"
+    ],
+    "metabolism": [
+      "metabolite identification"
+    ],
+    "excretion": [
+      "mass balance studies"
+    ],
+    "nonclinical_pk": [
+      "preclinical PK",
+      "animal PK"
+    ],
+    "ddi": [
+      "in vitro DDI"
+    ],
+    "general_toxicology": [
+      "general tox",
+      "repeat dose toxicity"
+    ],
+    "genotoxicity": [
+      "genotoxicity",
+      "genotox"
+    ],
+    "reproductive_toxicology": [
+      "DART",
+      "reproductive toxicology"
+    ],
+    "carcinogenicity": [
+      "carcinogenicity studies"
+    ],
+    "local_tolerance": [
+      "local tolerability"
+    ],
+    "immunotoxicology": [
+      "immunotoxicity"
+    ],
+    "cv_safety": [
+      "cardiac safety pharmacology"
+    ],
+    "respiratory_safety": [
+      "pulmonary safety pharmacology"
+    ],
+    "cns_safety": [
+      "CNS safety pharmacology"
+    ],
+    "disease_models": [
+      "preclinical disease models"
+    ],
+    "efficacy_studies": [
+      "preclinical efficacy studies",
+      "preclinical PoC"
+    ],
+    "translation": [
+      "translational medicine"
+    ],
+    "bio_method": [
+      "bioassay development"
+    ],
+    "bio_validation": [
+      "bioanalytical validation"
+    ],
+    "bio_samples": [
+      "PK sample analysis"
+    ],
+    "immunogenicity": [
+      "anti drug antibody testing",
+      "ADA testing"
+    ],
+    "biomarker_analysis": [
+      "biomarker testing"
+    ],
+    "histopathology": [
+      "tissue pathology"
+    ],
+    "clinical_pathology": [
+      "nonclinical clinical pathology"
+    ],
+    "toxicologic_pathology": [
+      "toxicological pathology"
+    ],
+    "nonclinical_planning": [
+      "preclinical development planning"
+    ],
+    "ind_enabling": [
+      "IND enabling studies"
+    ],
+    "nonclinical_writing": [
+      "nonclinical overview",
+      "CTD module 4"
+    ],
+    "preformulation": [
+      "pre formulation studies"
+    ],
+    "formulation_design": [
+      "formulation optimisation"
+    ],
+    "drug_delivery": [
+      "delivery technology"
+    ],
+    "process_development": [
+      "process optimisation"
+    ],
+    "scale_up": [
+      "process scale up services"
+    ],
+    "tech_transfer": [
+      "tech transfer"
+    ],
+    "process_validation": [
+      "process qualification"
+    ],
+    "analytical_method": [
+      "CMC method development"
+    ],
+    "analytical_validation": [
+      "CMC method validation"
+    ],
+    "characterization": [
+      "product characterisation"
+    ],
+    "stability": [
+      "stability studies"
+    ],
+    "release_testing": [
+      "lot release testing"
+    ],
+    "drug_substance": [
+      "API manufacturing",
+      "DS manufacturing"
+    ],
+    "drug_product": [
+      "DP manufacturing"
+    ],
+    "clinical_manufacture": [
+      "clinical trial material manufacturing"
+    ],
+    "commercial_manufacture": [
+      "commercial production"
+    ],
+    "fill_finish": [
+      "fill finish services"
+    ],
+    "packaging_service": [
+      "pharma packaging"
+    ],
+    "labelling": [
+      "pharmaceutical labelling"
+    ],
+    "storage": [
+      "pharma warehousing"
+    ],
+    "distribution_supply": [
+      "pharma distribution"
+    ],
+    "cold_chain": [
+      "temperature controlled logistics"
+    ],
+    "cmc_writing": [
+      "CMC writing"
+    ],
+    "quality_dossier": [
+      "CTD module 3"
+    ],
+    "cmc_strategy": [
+      "CMC consulting"
+    ],
+    "clinical_plan": [
+      "clinical development strategy"
+    ],
+    "protocol_design": [
+      "study design"
+    ],
+    "feasibility": [
+      "site feasibility"
+    ],
+    "endpoints": [
+      "endpoint strategy"
+    ],
+    "project_management": [
+      "clinical project management"
+    ],
+    "monitoring": [
+      "trial monitoring"
+    ],
+    "onsite_monitoring": [
+      "on site monitoring",
+      "onsite clinical monitoring"
+    ],
+    "remote_monitoring": [
+      "centralized monitoring",
+      "centralised monitoring"
+    ],
+    "site_management": [
+      "clinical site management"
+    ],
+    "oversight": [
+      "vendor oversight"
+    ],
+    "tmf": [
+      "TMF management",
+      "eTMF management"
+    ],
+    "site_identification": [
+      "site selection"
+    ],
+    "investigator_recruitment": [
+      "PI recruitment"
+    ],
+    "site_contracting": [
+      "clinical trial agreements"
+    ],
+    "ethics": [
+      "IRB submission",
+      "ethics committee submission"
+    ],
+    "site_activation": [
+      "site initiation"
+    ],
+    "phase_one_unit": [
+      "phase 1 unit",
+      "clinical pharmacology unit"
+    ],
+    "fih": [
+      "FIH"
+    ],
+    "bioequivalence": [
+      "BE studies"
+    ],
+    "clinical_pharmacology": [
+      "clinical PK",
+      "clinical pharmacokinetics"
+    ],
+    "recruitment": [
+      "participant recruitment"
+    ],
+    "retention": [
+      "participant retention"
+    ],
+    "engagement": [
+      "patient involvement"
+    ],
+    "decentralized": [
+      "DCT services",
+      "home nursing"
+    ],
+    "medical_monitoring": [
+      "clinical medical monitoring"
+    ],
+    "adjudication": [
+      "clinical event committee"
+    ],
+    "dsmb": [
+      "DMC support",
+      "IDMC administration"
+    ],
+    "medical_advice": [
+      "medical advisory services"
+    ],
+    "central_lab": [
+      "central lab"
+    ],
+    "specialty_lab": [
+      "specialty laboratory"
+    ],
+    "samples": [
+      "biospecimen management",
+      "biobanking"
+    ],
+    "clinical_biomarkers": [
+      "clinical biomarker analysis"
+    ],
+    "central_imaging": [
+      "imaging core lab"
+    ],
+    "independent_review": [
+      "BICR",
+      "blinded independent central review"
+    ],
+    "cardiac": [
+      "ECG core lab",
+      "cardiac services"
+    ],
+    "diagnostics": [
+      "clinical diagnostics"
+    ],
+    "data_management": [
+      "CDM",
+      "clinical data management services"
+    ],
+    "database_build": [
+      "EDC build",
+      "eCRF design"
+    ],
+    "data_standards": [
+      "CDISC",
+      "SDTM mapping"
+    ],
+    "data_integration": [
+      "clinical data reconciliation"
+    ],
+    "statistical_design": [
+      "SAP development"
+    ],
+    "statistical_analysis": [
+      "trial statistics"
+    ],
+    "programming": [
+      "SAS programming",
+      "ADaM programming"
+    ],
+    "pharmacometrics": [
+      "population PK",
+      "PKPD modelling"
+    ],
+    "edc": [
+      "EDC",
+      "e-data capture"
+    ],
+    "irt": [
+      "IRT",
+      "IWRS",
+      "IVRS",
+      "RTSM"
+    ],
+    "ecoa": [
+      "eCOA"
+    ],
+    "epro": [
+      "ePRO"
+    ],
+    "econsent": [
+      "eConsent"
+    ],
+    "ctms": [
+      "CTMS"
+    ],
+    "etmf": [
+      "eTMF"
+    ],
+    "safety_reporting": [
+      "expedited safety reporting",
+      "SUSAR reporting"
+    ],
+    "case_processing": [
+      "ICSR processing"
+    ],
+    "signal_detection": [
+      "signal management"
+    ],
+    "aggregate_reporting": [
+      "DSUR",
+      "PSUR",
+      "PBRER"
+    ],
+    "protocol_writing": [
+      "protocol authoring"
+    ],
+    "brochures": [
+      "IB writing"
+    ],
+    "csr": [
+      "CSR writing"
+    ],
+    "publications": [
+      "publication writing"
+    ],
+    "imp_management": [
+      "IMP management",
+      "investigational product management"
+    ],
+    "trial_logistics": [
+      "clinical supply distribution"
+    ],
+    "reconciliation": [
+      "IMP reconciliation"
+    ],
+    "investigator_payments": [
+      "site payments"
+    ],
+    "budgeting": [
+      "clinical trial costing"
+    ],
+    "grants": [
+      "investigator grants"
+    ],
+    "fda_strategy": [
+      "US regulatory strategy"
+    ],
+    "ema_strategy": [
+      "EU regulatory strategy"
+    ],
+    "international_strategy": [
+      "global regulatory affairs"
+    ],
+    "scientific_advice": [
+      "pre IND meeting support"
+    ],
+    "ind": [
+      "investigational new drug application"
+    ],
+    "cta": [
+      "CTA submission"
+    ],
+    "ctis": [
+      "CTIS"
+    ],
+    "nda": [
+      "new drug application"
+    ],
+    "bla": [
+      "biologics license application"
+    ],
+    "maa": [
+      "MAA",
+      "marketing authorisation application"
+    ],
+    "ectd": [
+      "eCTD publishing"
+    ],
+    "eu_rep": [
+      "EU legal representative"
+    ],
+    "local_rep": [
+      "local regulatory agent"
+    ],
+    "maintenance": [
+      "lifecycle management"
+    ],
+    "gcp": [
+      "good clinical practice audit"
+    ],
+    "glp": [
+      "good laboratory practice audit"
+    ],
+    "gmp": [
+      "good manufacturing practice audit"
+    ],
+    "gvp": [
+      "pharmacovigilance audit"
+    ],
+    "qms": [
+      "QMS development"
+    ],
+    "sops": [
+      "SOP writing"
+    ],
+    "inspection": [
+      "mock inspections"
+    ],
+    "qualification": [
+      "supplier qualification"
+    ],
+    "observational": [
+      "non interventional studies"
+    ],
+    "registries": [
+      "disease registry"
+    ],
+    "database_studies": [
+      "claims analysis",
+      "EHR studies"
+    ],
+    "phase_four": [
+      "phase 4 trials"
+    ],
+    "pass_study": [
+      "PASS"
+    ],
+    "paes": [
+      "PAES"
+    ],
+    "heor": [
+      "HEOR"
+    ],
+    "economic_models": [
+      "cost effectiveness modelling"
+    ],
+    "outcomes": [
+      "health outcomes research"
+    ],
+    "hta": [
+      "HTA submissions"
+    ],
+    "reimbursement": [
+      "payer access"
+    ],
+    "pricing": [
+      "pharmaceutical pricing"
+    ],
+    "communications": [
+      "medical communications"
+    ],
+    "publication_planning": [
+      "publication strategy"
+    ],
+    "evidence_planning": [
+      "integrated evidence planning"
+    ]
+  },
+  "category_aliases": {
+    "dmpk": [
+      "ADME services",
+      "DMPK services"
+    ],
+    "safety": [
+      "drug safety",
+      "PV services"
+    ],
+    "rwe": [
+      "RWE"
+    ],
+    "statistics": [
+      "biometrics"
+    ],
+    "operations": [
+      "clinical trial operations"
+    ],
+    "nonclinical_strategy": [
+      "preclinical development"
+    ],
+    "reg_strategy": [
+      "regulatory consulting"
+    ],
+    "toxicology": [
+      "tox studies",
+      "GLP toxicology"
+    ],
+    "technology": [
+      "eClinical"
+    ],
+    "startup": [
+      "study startup"
+    ],
+    "labs": [
+      "clinical lab services"
+    ],
+    "auditing": [
+      "QA audits"
+    ],
+    "affairs": [
+      "medical affairs services"
+    ]
+  },
+  "related": {
+    "monitoring": [
+      "onsite_monitoring",
+      "remote_monitoring"
+    ],
+    "ecoa": [
+      "epro"
+    ],
+    "cta": [
+      "ctis"
+    ],
+    "adme": [
+      "absorption",
+      "distribution",
+      "metabolism",
+      "excretion",
+      "nonclinical_pk"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "source": "tarous89/intel-agent/src/intel_agent/trial_profile/schemas/trial_profile_v11_0_0.json#/$defs/phase",
+  "values": [
+    1,
+    2,
+    3,
+    4
+  ]
+}
