@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "trialagents-outsource",
   "version": "0.1.7",
-  "description": "Vendor and CRO selection for biotech research and development from ChatGPT: find CROs and vendors, draft and send RFPs, RFIs and qualification questionnaires, follow up through the vendor portal, assess responses and decide with your team in TrialAgents Outsource.",
+  "description": "Find CROs and manage RFPs. Search a database of over 2,500 CROs and specialist providers. Choose from 44 service categories and 178 individual services, from drug discovery to market access. Compare trial experience, shortlist vendors, send requests for proposals and evaluate responses with your team.",
   "author": {
     "name": "Atlas Consulting",
     "email": "contact@trialagents.com",
@@ -16,14 +16,21 @@
     "vendor-selection",
     "cro",
     "outsourcing",
-    "rfp"
+    "rfp",
+    "cro-directory",
+    "clinical-research",
+    "drug-discovery",
+    "preclinical",
+    "manufacturing",
+    "regulatory-affairs",
+    "market-access"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "TrialAgents Outsource",
-        "shortDescription": "Manage RFPs & vendor selection",
-        "longDescription": "TrialAgents Outsource is a vendor and CRO selection tool for biotech teams outsourcing research, preclinical, manufacturing and clinical work, in ChatGPT and on outsource.trialagents.com. Find CROs and other vendors for a study or service from the TrialAgents CRO directory and other sources, with the source of each suggestion, and check them against your qualifications. Draft RFPs, RFIs and vendor qualification questionnaires with sections, questions and files, and send them to the vendors you choose. Vendors answer in their own portal, where they can ask questions and upload files; you answer and follow up, and your team is notified when a vendor responds, asks or declines. Responses, prices and files are stored with each project, ready to compare, rate against your criteria and turn into scorecards and custom views, through to the award. Work as a team: owners, editors and read-only members share projects, assign project owners, choose their notifications and see every change in the activity log. The workspace opens full screen in the conversation. Emails ChatGPT drafts for vendors (requests, reminders, answers, follow-ups, award and outcome notices) are shown to the user, who can edit them, before they are sent. Separately, while automatic reminders are on (by default 2 days before a request closes; the owner can change or turn them off in Settings), Outsource emails vendors that have not yet responded without showing that reminder first, and vendors who submit receive a receipt. The example project never emails anyone. Ratings drafted in ChatGPT stay marked as drafts until a person changes them.",
+        "shortDescription": "Find CROs and manage RFPs",
+        "longDescription": "Search a database of over 2,500 CROs and specialist providers. Choose from 44 service categories and 178 individual services, from drug discovery to market access.\n\nFor clinical work, filter by service, trial country, phase, therapeutic area and modality. Providers with relevant trial experience rank first. For other work, check published capabilities and source links before shortlisting providers.\n\nDraft RFPs, RFIs and qualification questionnaires in ChatGPT. Add files and choose which vendors to invite. Vendors can ask questions and submit proposals through their portal. Compare prices, files and responses against your criteria, build scorecards and record your decision.\n\nService categories by development stage\n\nDrug discovery\nTarget identification and validation, Computational drug discovery, Screening and assay development, Discovery chemistry, Biologics discovery, Discovery pharmacology\n\nPreclinical and nonclinical development\nADME and DMPK, Toxicology, Safety pharmacology, Preclinical efficacy, Bioanalysis, Pathology, Nonclinical development\n\nPharmaceutical development and CMC\nFormulation development, Process development, Analytical development, Manufacturing, Packaging and supply, CMC regulatory affairs\n\nClinical development\nClinical strategy, Clinical operations, Study start-up, Early clinical development, Patient recruitment and engagement, Medical services, Clinical laboratories, Imaging and diagnostics, Clinical data management, Biostatistics, Clinical technology, Pharmacovigilance, Medical writing, Clinical supply, Financial operations\n\nRegulatory affairs and quality\nRegulatory strategy, Regulatory submissions, Regulatory representation, Quality assurance, Quality management\n\nPost-approval and market access\nReal-world evidence, Post-marketing research, Health economics, Market access, Medical affairs\n\nThe full-screen workspace in ChatGPT shares projects with outsource.trialagents.com. Owners, editors and read-only members work together with an activity log, assigned project owners and individual notifications. Ratings drafted by ChatGPT stay marked as drafts until a person changes them.\n\nYou can review and edit vendor emails drafted by ChatGPT before sending. By default, Outsource automatically reminds vendors who have not responded two days before a request closes. The owner can change or disable reminders in Settings. Vendors receive a receipt when they submit. The example project never emails anyone.",
         "developerName": "Atlas Consulting",
         "category": "Scientific Research",
         "capabilities": [

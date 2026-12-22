@@ -2,7 +2,7 @@
   "name": "trialagents-outsource",
   "displayName": "TrialAgents Outsource",
   "version": "0.1.8",
-  "description": "Vendor and CRO selection for biotech research and development from Claude: find CROs and vendors, draft and send RFPs, RFIs and qualification questionnaires, follow up through the vendor portal, assess responses and decide with your team in TrialAgents Outsource.",
+  "description": "Find CROs and manage RFPs. Search a database of over 2,500 CROs and specialist providers. Choose from 44 service categories and 178 individual services, from drug discovery to market access. Compare trial experience, shortlist vendors, send requests for proposals and evaluate responses with your team.",
   "icon": "./icon.png",
   "author": {
     "name": "Atlas Consulting",
@@ -21,6 +21,13 @@
     "vendor-selection",
     "cro",
     "outsourcing",
-    "rfp"
+    "rfp",
+    "cro-directory",
+    "clinical-research",
+    "drug-discovery",
+    "preclinical",
+    "manufacturing",
+    "regulatory-affairs",
+    "market-access"
   ]
 }
