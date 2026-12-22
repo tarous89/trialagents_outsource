@@ -1,16 +1,11 @@
-// Finds candidate vendors in the TrialAgents CRO directory (https://trialagents.com/cros). The
-// directory is one public snapshot file: every company with the EU/EEA clinical-trial applications
-// (CTIS, since 2021) that name it, and for each trial its services, countries, therapeutic areas,
-// modalities and phases. As on the website, filters must all match within the same trial, and
-// companies rank by the number of matching trials.
-//
-// It covers EU/EEA clinical-trial work only: not the US, APAC or other regions on their own,
-// non-trial services (CMC, manufacturing, non-clinical), devices, or providers never named in an
-// application. A trial count is recorded experience, not capability, quality or capacity.
+// Public application entries and an optional server-only provider export. Never ship this index to a panel.
+import catalogue from './catalogue.json' with {type:'json'}
+import records from './provider-index.json' with {type:'json'}
+import trialTags from './service-tags.json' with {type:'json'}
 import {OutsourceError} from './rules.mjs'
 
 export const DIRECTORY_URL = 'https://trialagents.com/_snapshot/cros/index.json'
-export const COVERAGE = 'TrialAgents CRO directory: providers named on EU/EEA clinical-trial applications in CTIS since 2021. It does not cover other regions on their own, non-trial services (CMC, manufacturing, non-clinical), devices, or providers never named in an application. Trial counts are recorded experience, not capability, quality or capacity. Use other sources for the rest.'
+export const COVERAGE = 'CTIS records EU/EEA application roles since 2021. The provider catalogue includes other services and regions. It does not cover every provider. Trial countries are study locations. Listings and trial roles do not guarantee capacity or availability.'
 
 // A cached loader: fetches the snapshot at most once a day, keeps the last good copy on failure, and
 // drops the parsed copy (about 15 MB) after `idle` without a search, so the shared service does not hold it.
@@ -24,7 +19,10 @@ export function directoryLoader({fetch = globalThis.fetch, url = DIRECTORY_URL, 
         const res = await fetch(url, {signal: AbortSignal.timeout(20000)})
         if (!res.ok) throw new Error('Directory returned ' + res.status)
         cached = index(await res.json()); at = Date.now()
-      } catch (e) { if (!cached) throw new OutsourceError(503, 'The TrialAgents CRO directory is unavailable; try again shortly') }
+      } catch (e) { if (!cached) {
+        if (!records.length) throw new OutsourceError(503, 'The TrialAgents CRO directory is unavailable; try again shortly')
+        return index({companies:[],trials:[],updated:null,fields:{services:[],country_codes:[],phase:[],therapeutic_areas:[],modalities:[]}})
+      } }
       finally { pending = null }
       touch()
       return cached
@@ -44,8 +42,8 @@ const words = v => (Array.isArray(v) ? v : v ? [v] : []).map(x => String(x).trim
 const tagsFor = (tags, terms) => terms.length ? new Set(tags.flatMap((t, i) => terms.some(term => t.includes(term)) ? [i] : [])) : null
 const any = (set, list) => !set || (list || []).some(i => set.has(i))
 
-export function findVendors(dir, input = {}) {
-  const limit = Number.isInteger(input.limit) ? Math.min(Math.max(input.limit, 1), 50) : 20
+function trialResults(dir, input) {
+
   const services = words(input.services), name = words(input.name)[0]
   const filters = {
     services: tagsFor(dir.lower.services, services),
@@ -76,10 +74,69 @@ export function findVendors(dir, input = {}) {
     if (!trials.size) continue
     for (const t of trials) for (const i of dir.trials[t].country_codes || []) countries.set(i, (countries.get(i) || 0) + 1)
     const top = (m, tags, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([i]) => tags[i])
-    results.push({name: c.name, matching_trials: trials.size, total_trials: new Set(c.entries.map(e => e[0])).size,
+    results.push({slug: c.slug, name: c.name, matching_trials: trials.size, total_trials: new Set(c.entries.map(e => e[0])).size,
       services: top(seen, dir.fields.services, 5), countries: top(countries, dir.fields.country_codes, 6),
       url: 'https://trialagents.com/cros/' + c.slug})
   }
   results.sort((a, b) => b.matching_trials - a.matching_trials || a.name.localeCompare(b.name))
-  return {results: results.slice(0, limit), total: results.length, coverage: COVERAGE, snapshot: dir.updated}
+  return {results, total: results.length, coverage: COVERAGE, snapshot: dir.updated}
+}
+
+const items = catalogue.stages.flatMap(stage => stage.categories.flatMap(c =>
+  [{id:c.id, label:c.label}, ...c.services.map(s => ({id:s.id, label:s.label, parent:c.id}))]))
+const byId = new Map(items.map(item => [item.id,item]))
+const normal = value => value.toLowerCase().replace(/[-_]/g,' ').trim()
+function resolve(terms) {
+  const targets = new Set(), tags = new Set(), matches = new Map()
+  for (const raw of terms) {
+    const term = normal(raw)
+    const exact = items.filter(x => normal(x.label) === term || x.id === raw)
+    const choices = exact.length ? exact : items.filter(x => normal(x.label).includes(term))
+    if (!byId.has(raw)) tags.add(raw)
+    for (const item of choices) {
+      matches.set(item.id,item)
+      targets.add(item.id)
+      if (!item.parent) for (const child of items) if (child.parent === item.id) targets.add(child.id)
+    }
+  }
+  for (const id of targets) if (trialTags[id]) tags.add(trialTags[id].toLowerCase())
+  return {targets, tags:[...tags], matches:[...matches.values()].slice(0,20)}
+}
+
+// Tuple layout is documented in docs/PROVIDER_SEARCH.md. Missing trial evidence stays null.
+export function findVendors(dir, input = {}, providers = records) {
+  const limit = Number.isInteger(input.limit) ? Math.min(Math.max(input.limit,1),50) : 20
+  const services = words(input.services), name = words(input.name)[0]
+  const {targets,tags,matches} = resolve(services)
+  const trialOnly = ['countries','therapeutic_areas','modalities','phases'].some(k => words(input[k]).length)
+  const base = trialResults(dir,{...input,services:tags.length ? tags : services})
+  if (dir.updated === null) base.coverage += ' Public trial snapshot unavailable. Only stored provider records are available.'
+  const baseNames = new Map(base.results.map(r=>[normal(r.name),r]))
+  const found = new Map(base.results.map(r => [r.slug,r]))
+  const extra = []
+  for (const [company,host,slugs,offers,roles,contact,email] of providers) {
+    const linked = slugs.map(s => found.get(s)).filter(Boolean)
+    if (!linked.length && baseNames.has(normal(company))) linked.push(baseNames.get(normal(company)))
+    const info = {website:'https://'+host,contact_url:contact,business_email:email}
+    if (linked.length) {
+      for (const r of linked) if (normal(r.name)===normal(company) || slugs.length===1) Object.assign(r,info)
+      continue
+    }
+    // Never use an office or separate studies to satisfy trial filters.
+    if (trialOnly || (name && !company.toLowerCase().includes(name) && !host.includes(name))) continue
+    const relevant = id => !services.length || targets.has(id)
+    const evidence = Object.keys(roles).filter(relevant).sort((a,b)=>roles[b][0]-roles[a][0])
+    const listed = Object.keys(offers).filter(relevant).sort((a,b)=>offers[b][0]-offers[a][0])
+    if (services.length && !evidence.length && !listed.length) continue
+    const role = roles[evidence[0]], offer = offers[listed[0]]
+    extra.push({...info,name:company,services:[...new Set([...evidence,...listed])].slice(0,6).map(id=>byId.get(id).label),
+      matching_trials:role?.[0] ?? null,trial_service:role ? byId.get(evidence[0]).label : null,
+      example_trial:role?.[1] ?? null, url:offer?.[1] || info.website,
+      evidence:role ? 'CTIS recorded role' : offer ? (offer[0]===2 ? 'Specific offer' : 'Listed capability') : null})
+  }
+  const results = [...base.results.map(({slug,...r}) => ({...r,evidence:'CTIS application'})),...extra]
+  const priority = r => r.evidence==='Specific offer' ? 2 : r.evidence==='Listed capability' ? 1 : 0
+  results.sort((a,b)=>(b.matching_trials||0)-(a.matching_trials||0) || priority(b)-priority(a) || a.name.localeCompare(b.name))
+  if (targets.size && !trialOnly && base.unmatched?.includes('services')) delete base.unmatched
+  return {...base,service_options:matches,total:results.length,results:results.slice(0,limit)}
 }

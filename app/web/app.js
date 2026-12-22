@@ -360,11 +360,30 @@ function renderOverview(p) {
 }
 
 /* ---------- Scope ---------- */
+const serviceStages = window.OUTSOURCE_SERVICES || [];
+function servicePath(id) {
+  for (const stage of serviceStages) for (const category of stage.categories) {
+    if (category.id === id) return stage.label + ' › ' + category.label;
+    const service = category.services.find(item => item.id === id);
+    if (service) return category.label + ' › ' + service.label;
+  }
+  return id;
+}
+function servicePicker(selected) {
+  const option = (item, category) => '<option value="' + E(item.id) + '"' +
+    (item.id === selected ? ' selected' : '') + (category ? ' class="service-category"' : '') + '>' +
+    (category ? '' : '&nbsp;&nbsp;&nbsp;&nbsp;↳ ') + E(item.label) + (category ? ' (category)' : '') + '</option>';
+  return '<label class="field">Service<select id="s-service"><option value="">Select a category or service</option>' +
+    serviceStages.map(stage => '<optgroup label="' + E(stage.label) + '">' +
+      stage.categories.map(category => option(category, true) +
+        category.services.map(service => option(service, false)).join('')).join('') + '</optgroup>').join('') +
+    '</select></label>';
+}
 function renderScope(p) {
   const b = p.scope;
-  if (!b.summary) return title('Scope') + '<section class="panel empty-panel"><div><h2>Write the scope</h2><p>The work, timeline, deliverables, the qualifications a vendor needs for this project and the criteria you will assess responses against. An assistant drafts them from what you tell it about the project; you review and edit. Requests take their overview from here.</p></div>' + startRow('Draft in', 'Draft with', 'scope', '<button type="button" data-edit-scope>Add scope</button>') + '</section>';
+  if (!b.summary && !b.serviceId) return title('Scope') + '<section class="panel empty-panel"><div><h2>Write the scope</h2><p>The work, timeline, deliverables, the qualifications a vendor needs for this project and the criteria you will assess responses against. An assistant drafts them from what you tell it about the project; you review and edit. Requests take their overview from here.</p></div>' + startRow('Draft in', 'Draft with', 'scope', '<button type="button" data-edit-scope>Add scope</button>') + '</section>';
   const dl = (k, v) => '<dt>' + k + '</dt><dd>' + v + '</dd>';
-  const left = panel('Work', '<dl class="details">' + dl('Summary', E(b.summary)) + dl('Geography', E(b.geography)) + '</dl>') +
+  const left = panel('Work', '<dl class="details">' + (b.serviceId ? dl('Service', E(servicePath(b.serviceId))) : '') + dl('Summary', E(b.summary)) + dl('Geography', E(b.geography)) + '</dl>') +
     panel('Timeline', b.milestones.length ? table(['Milestone', 'Date'], b.milestones.map(m => '<tr><td>' + E(m.text) + '</td><td>' + dayY(m.date) + '</td></tr>')) : '<p class="pad">No milestones yet.</p>') +
     panel('Deliverables', table(['Deliverable', ''], b.deliverables.map(d => '<tr><td class="note">' + E(d.text) + '</td><td>' + levelTag(d.level) + '</td></tr>'))) +
     panel('Vendor qualifications', '<p class="pad muted panel-lead">Checked before a request is sent, to decide the shortlist.</p>' + table(['Qualification', '', 'Vendors that meet it'], b.qualifications.map(q => '<tr><td class="note">' + E(q.text) + '</td><td>' + levelTag(q.level) + '</td><td>' + p.vendors.filter(v => fitOf(v, q) === 'Meets').length + ' of ' + p.vendors.length + '</td></tr>')));
@@ -379,7 +398,7 @@ function renderScope(p) {
 
 /* ---------- Vendors: the one place to manage vendors and their responses ---------- */
 function renderVendors(p) {
-  const head = title('Vendors', '<button class="primary" data-add-vendor>＋ Add vendor</button>');
+  const head = title('Vendors', '<button type="button" data-find-vendors>Find vendors</button><button class="primary" data-add-vendor>＋ Add vendor</button>');
   if (!p.vendors.length) return head + '<section class="panel empty-panel"><div><h2>Build a longlist</h2><p>Add vendors yourself, or ask an assistant to find them with TrialAgents Intel. Each qualification it checks cites a source; gaps stay Unknown.</p></div>' + startRow('Find vendors with', 'Find vendors with', 'vendors', '<button type="button" data-add-vendor>Add vendor</button>') + '</section>';
   const f = S.vf, opt = (k, label, vals) => '<label style="--control-width: 150px;">' + label + '<select data-vf="' + k + '"><option value="">All</option>' + vals.map(v => '<option' + (f[k] === v ? ' selected' : '') + '>' + E(v) + '</option>').join('') + '</select></label>';
   const filters = '<div class="filters adaptive-bar"><div class="filter-line"><label style="--control-width: 170px;">Search<input type="search" data-vf="q" placeholder="Search vendors" value="' + E(f.q) + '"></label>' + opt('segment', 'Segment', SEGMENTS) + opt('qual', 'Qualifications', ['All required met', 'Not all required met']) + opt('request', 'Request', ['No request', 'Sent', 'Opened', 'In progress', 'Response received', 'Vendor declined', 'Expired', 'Deactivated']) + opt('response', 'Response', ['Received', 'In progress', 'None']) + opt('assessment', 'Assessment', ['Complete', 'In progress', 'Not started']) + '<button type="button" data-vf-reset>Reset</button></div></div>';
@@ -958,8 +977,8 @@ const LEVELS = {del: ['Required', 'Optional'], qual: ['Required', 'Preferred']};
 const rowInput = (kind, text, level) => '<div class="row-input k-' + kind + '"><input value="' + E(text) + '" aria-label="Text">' + (LEVELS[kind] ? '<select aria-label="Level">' + LEVELS[kind].map(l => '<option' + (l === level ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' : kind === 'mile' ? '<input type="date" value="' + E(level || '') + '" aria-label="Date">' : '') + '<button type="button" data-row-remove aria-label="Remove">✕</button></div>';
 function scopeDrawer() {
   const p = P(), b = p.scope;
-  drawer(b.summary ? 'Edit scope' : 'Write scope', '<label class="field">Project name *<input id="s-name" value="' + E(p.name) + '" class="plan-name"></label><label class="field">Description<textarea id="s-desc">' + E(p.description) + '</textarea></label><label class="field">Owner and contact for vendors' + ownerSelect('id="s-owner"', p.ownerId) + '</label>' +
-    '<details open><summary>Work</summary><label class="field">Summary<textarea id="s-summary" rows="4">' + E(b.summary) + '</textarea></label><label class="field">Geography<input id="s-geo" value="' + E(b.geography) + '"></label></details>' +
+  drawer(b.summary || b.serviceId ? 'Edit scope' : 'Write scope', '<label class="field">Project name *<input id="s-name" value="' + E(p.name) + '" class="plan-name"></label><label class="field">Description<textarea id="s-desc">' + E(p.description) + '</textarea></label><label class="field">Owner and contact for vendors' + ownerSelect('id="s-owner"', p.ownerId) + '</label>' +
+    '<details open><summary>Work</summary>' + servicePicker(b.serviceId) + '<label class="field">Summary<textarea id="s-summary" rows="4">' + E(b.summary) + '</textarea></label><label class="field">Geography<input id="s-geo" value="' + E(b.geography) + '"></label></details>' +
     '<details open><summary>Timeline</summary><div data-rows="mile">' + b.milestones.map(m => rowInput('mile', m.text, m.date)).join('') + '</div><button type="button" data-row-add="mile">＋ Add milestone</button></details>' +
     '<details open><summary>Deliverables</summary><div data-rows="del">' + b.deliverables.map(d => rowInput('del', d.text, d.level)).join('') + '</div><button type="button" data-row-add="del">＋ Add deliverable</button></details>' +
     '<details open><summary>Vendor qualifications</summary><div data-rows="qual">' + b.qualifications.map(q => rowInput('qual', q.text, q.level)).join('') + '</div><button type="button" data-row-add="qual">＋ Add qualification</button></details>' +
@@ -990,6 +1009,24 @@ function readContacts(root) {
     out.push(c);
   }
   return out;
+}
+function findVendorDrawer(p) {
+  drawer('Find vendors', servicePicker(p.scope.serviceId) +
+    '<label class="field">Company name<input id="search-company" type="search"></label>' +
+    '<button type="button" class="primary" data-search-vendors>Search</button>' +
+    '<div id="vendor-matches" aria-live="polite"></div>', '');
+}
+async function searchVendors() {
+  const box = $('#vendor-matches'), service = $('#s-service').value, name = $('#search-company').value.trim();
+  if (!name && !service) return notify('Choose a service or enter a company name');
+  const {results,total} = await C.query('directory.search', {name, services:service ? [service] : []});
+  if (!box.isConnected) return;
+  const source = (url, label) => /^https:\/\//i.test(url || '') ? '<button type="button" class="text-link" data-open-link="' + E(url) + '">' + label + '</button>' : '';
+  box.innerHTML = '<p class="muted">' + (total ? 'Showing ' + results.length + ' of ' + total + ' candidates. Check availability before sending.' : 'No matches. Try the broader category or a different company name.') + '</p>' +
+    results.map(v => '<section class="contact-edit"><strong>' + E(v.name) + '</strong><p>' + E(v.services.join(', ')) + '</p><p class="muted">' +
+      E(v.matching_trials ? plural(v.matching_trials, 'recorded trial') + (v.trial_service ? ' · ' + v.trial_service : '') : v.evidence || 'Evidence unknown') +
+      '</p>' + source(v.url, 'Source') + ' ' + source(v.contact_url, 'Contact') + (v.business_email ? '<p>' + E(v.business_email) + '</p>' : '') +
+      '<button type="button" data-use-provider="' + E(v.name) + '" data-offerings="' + E(v.services.join(', ')) + '">Review vendor</button></section>').join('');
 }
 function addVendorDrawer() {
   drawer('Add vendor', '<label class="field">Organization name *<input class="plan-name" id="av-name" placeholder="Full legal name"></label><div class="grid"><label class="field">Headquarters<input id="av-hq" placeholder="City, country"></label><label class="field">Services<input id="av-services" placeholder="e.g. Phase I clinical conduct"></label></div><details open><summary>Contacts</summary><div id="av-contacts">' + contactRow() + '</div><button type="button" data-add-contact-row>＋ Add another contact</button></details><p class="muted" style="font-size:13px">Requests are emailed to the contacts you choose when sending.</p>', '<button type="button" class="primary" data-create-vendor>Add to longlist</button>');
@@ -1110,7 +1147,7 @@ async function onClick(t, d) {
   if (d.saveScope != null) {
     const rows = k => $$('[data-rows="' + k + '"] .row-input').map(r => { const inputs = r.querySelectorAll('input'); return {id: k[0] + Math.random().toString(36).slice(2, 8), text: inputs[0].value.trim(), level: r.querySelector('select')?.value, date: inputs[1]?.value}; }).filter(x => x.text);
     const b = p.scope, keep = (arr, x) => arr.find(o => o.text === x.text)?.id || x.id;
-    const scope = {summary: $('#s-summary').value, geography: $('#s-geo').value, assumptions: $('#s-assume').value, ...(b.contact !== undefined ? {contact: b.contact} : {}),
+    const scope = {serviceId: $('#s-service').value, summary: $('#s-summary').value, geography: $('#s-geo').value, assumptions: $('#s-assume').value, ...(b.contact !== undefined ? {contact: b.contact} : {}),
       milestones: rows('mile').map(x => ({text: x.text, date: x.date})).sort((x, y) => (x.date || '').localeCompare(y.date || '')),
       deliverables: rows('del').map(x => ({id: keep(b.deliverables, x), text: x.text, level: x.level})), qualifications: rows('qual').map(x => ({id: keep(b.qualifications, x), text: x.text, level: x.level})), criteria: rows('crit').map(x => ({id: keep(b.criteria, x), text: x.text}))};
     return act(t, async () => { await W('project.save', {name: $('#s-name').value.trim() || p.name, description: $('#s-desc').value, status: p.status, owner: $('#s-owner').value || p.ownerId, scope}, p.revision); closeDrawer(); render(); }, 'Scope saved');
@@ -1210,6 +1247,14 @@ async function onClick(t, d) {
   if (d.viewBack != null) return go({viewId: null});
   if (d.viewState) { const v = p.views.find(x => x.id === d.viewState); return act(t, async () => { await W('view.state', {view: v.id, version: v.version, state: viewValues()}); render(); }, 'Values saved', true); }
   if (d.viewRemove) { const v = p.views.find(x => x.id === d.viewRemove); if (!await askFirst('Delete the view “' + v.title + '”?', 'Delete view')) return; return act(t, async () => { await W('view.remove', {view: v.id}); go({viewId: null}); }, 'View deleted'); }
+  if (d.findVendors != null) return findVendorDrawer(p);
+  if (d.searchVendors != null) return act(t, searchVendors);
+  if (d.useProvider != null) {
+    addVendorDrawer();
+    $('#av-name').value = d.useProvider;
+    $('#av-services').value = d.offerings;
+    return;
+  }
   if (d.addVendor != null) return addVendorDrawer();
   if (d.addContactRow != null) { $('#av-contacts').insertAdjacentHTML('beforeend', contactRow()); return; }
   if (d.createVendor != null) {

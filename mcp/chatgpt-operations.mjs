@@ -22,9 +22,9 @@ read('read_outsource_responses', 'responses', 'Read responses', 'Every submitted
 read('read_outsource_logs', 'logs', 'Read the activity log', 'The workspace activity log, optionally for one project or matching words.', [], ['project', 'search'], {search: 'Words to find.'})
 read('read_outsource_screen', 'screen', 'Read what the user sees', 'What the user is looking at in the Outsource workspace: project, screen, selection, filters and any draft open in the send drawer.', ['workspace', 'panel_instance'], [],
   {workspace: 'The workspace ID from the latest open_outsource result.', panel_instance: 'The panel_instance from the latest open_outsource result.'})
-read('search_outsource_directory', 'directory', 'Search the CRO directory', 'Candidate vendors from the TrialAgents CRO directory, ranked by the number of EU/EEA clinical-trial applications (CTIS, since 2021) naming them for matching services, countries, therapeutic areas, modalities and phases (all within the same trial). EU/EEA clinical-trial work only: use other sources for other regions, non-trial services and niche providers. Counts are recorded experience, not capability.',
+read('search_outsource_directory', 'directory', 'Search the CRO directory', 'candidate vendors across all services and regions. Matching CTIS experience ranks first. Listings are leads, not proof of capacity. Study filters restrict results to trials.',
   [], ['services', 'countries', 'therapeutic_areas', 'modalities', 'phases', 'name', 'limit'],
-  {services: 'Words matched in service names, e.g. ["monitoring", "data management"].', countries: 'ISO codes of trial countries, e.g. ["ES", "FR"]. EU/EEA only.', therapeutic_areas: 'E.g. ["oncology"].',
+  {services: 'Catalogue IDs or words in service names, e.g. ["monitoring", "data management"].', countries: 'ISO codes of trial countries, e.g. ["ES", "FR"]. EU/EEA only.', therapeutic_areas: 'E.g. ["oncology"].',
     modalities: 'E.g. ["small molecule", "cell therapy"].', phases: 'E.g. ["2"].', name: 'Look up one company by name or alias.', limit: 'Default 20.'})
 read('list_outsource_views', 'views', 'List custom views', 'A project\'s custom views.', ['project'])
 read('read_outsource_view', 'view', 'Read a custom view', 'One custom view with its content and current data.', ['project', 'view'], [], {view: 'The view ID.'})
