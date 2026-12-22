@@ -107,3 +107,7 @@ dialog.drawer.modal>.grip{display:none}
 .drawer-segment{margin:0 0 18px}
 
 .example-label.archived-label{background:#eceef1;color:#4a5060}
+
+#s-service { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+#s-service option { font-weight: 400; }
+#s-service .service-category { font-weight: 700; }
