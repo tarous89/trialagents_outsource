@@ -22,8 +22,8 @@ read('read_outsource_responses', 'responses', 'Read responses', 'Every submitted
 read('read_outsource_logs', 'logs', 'Read the activity log', 'The workspace activity log, optionally for one project or matching words.', [], ['project', 'search'], {search: 'Words to find.'})
 read('read_outsource_screen', 'screen', 'Read what the user sees', 'What the user is looking at in the Outsource workspace: project, screen, selection, filters and any draft open in the send drawer.', ['workspace', 'panel_instance'], [],
   {workspace: 'The workspace ID from the latest open_outsource result.', panel_instance: 'The panel_instance from the latest open_outsource result.'})
-read('search_outsource_directory', 'directory', 'Search the CRO directory', 'candidate vendors across all services and regions. Matching CTIS experience ranks first. Listings are leads, not proof of capacity. Study filters restrict results to trials.',
-  [], ['services', 'countries', 'therapeutic_areas', 'modalities', 'phases', 'name', 'limit'],
+read('search_outsource_directory', 'directory', 'Search the CRO directory', 'Vendors matching any selected category or service. Returns total, match_id and positions for add_outsource_vendors. Matching CTIS experience ranks first. Listings are leads, not proof of capacity. Study filters restrict results to trials.',
+  [], ['services', 'countries', 'therapeutic_areas', 'modalities', 'phases', 'name', 'limit', 'offset'],
   {services: 'Catalogue IDs or words in service names, e.g. ["monitoring", "data management"].', countries: 'ISO codes of trial countries, e.g. ["ES", "FR"]. EU/EEA only.', therapeutic_areas: 'E.g. ["oncology"].',
     modalities: 'E.g. ["small molecule", "cell therapy"].', phases: 'E.g. ["2"].', name: 'Look up one company by name or alias.', limit: 'Default 20.'})
 read('list_outsource_views', 'views', 'List custom views', 'A project\'s custom views.', ['project'])
@@ -40,6 +40,8 @@ edit('archive_outsource_project', 'archive_project', 'Archive a project', 'Archi
   {describe: {close_open_requests: 'true only after the user agreed to close the project\'s open requests.'}})
 edit('restore_outsource_project', 'restore_project', 'Restore a project', 'Restore an archived project so it can be changed again. Requests that archiving closed stay closed until resent.', ['project'])
 edit('add_outsource_note', 'add_note', 'Add a project note', 'Add an internal note to a project.', ['project', 'text'], [], {effect: 'add'})
+edit('add_outsource_vendors', 'add_directory_vendors', 'Add directory vendors', 'Add approved search results to a project longlist. Use the same filters and match_id from search_outsource_directory. Pass positions for a subset or all=true only if the user requests all matches across all pages. Skips existing vendors and sends no email.',
+  ['project', 'filters', 'match_id'], ['positions', 'all'], {effect: 'add'})
 edit('add_outsource_vendor', 'save_vendor', 'Add a vendor', 'Add a vendor the user approved to a project, saved at once with the source of each claim. New vendors start on the Longlist unless a segment is given. No email is sent.', ['project', 'details'], ['segment'],
   {effect: 'add', describe: {segment: 'Where the vendor starts. Default Longlist.'}})
 edit('update_outsource_vendor', 'save_vendor', 'Update a vendor', 'Change a vendor\'s details; what is not given is kept. The contact list, when given, replaces the current one.', ['project', 'vendor', 'details'], [], {describe: {vendor: 'The vendor ID.'}})

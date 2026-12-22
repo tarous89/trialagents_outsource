@@ -149,6 +149,12 @@ test('the workspace comes first; reads, vendor search, edits, views and emails r
   const invite = (await pg.query("SELECT recipient,context FROM outsource.mail WHERE template='vendorInvite'")).rows
   assert.deepEqual(invite.map(m => [m.recipient, m.context.message]), [['rosa@alpha.example', 'Please respond by the date shown.']])
 
+  // A directory add never emails vendors, including on repeat searches.
+  const batch = await ok('edit_outsource_project', {action: 'create_project', request_id: randomUUID(), name: 'Directory batch'})
+  const bulk = {action: 'add_directory_vendors', project: batch.project, filters: {services: ['monitoring'], therapeutic_areas: ['oncology'], phases: ['2']}, match_id: found.match_id, all: true}
+  assert.equal((await ok('edit_outsource_project', {...bulk, request_id: randomUUID()})).added, 2)
+  assert.equal((await ok('edit_outsource_project', {...bulk, request_id: randomUUID()})).skipped, 2)
+
   // Everything here was Claude's, apart from seeding the example project.
   assert.deepEqual([...new Set((await audit()).map(a => a.source))].sort(), ['Claude', 'system'])
 })
@@ -319,6 +325,16 @@ test('ChatGPT: operations run the shared handlers as the person, recorded as Cha
   const note = await chatgpt('add_outsource_note', {...ctx, request_id: randomUUID(), project, text: 'Shortlist agreed'})
   assert.equal(note._meta?.outsource, undefined)
   assert.ok((await chatgpt('open_outsource', {workspace, project}))._meta.outsource.panel_instance)
+
+  const batch = await ok('create_outsource_project', {request_id: randomUUID(), name: 'Directory batch', scope: {serviceIds: ['operations', 'monitoring']}})
+  const filters = {services: ['operations', 'monitoring']}
+  const matches = await ok('search_outsource_directory', {...filters, limit: 1})
+  assert.equal(matches.total, 2)
+  const bulk = {project: batch.project, filters, match_id: matches.match_id}
+  assert.equal((await ok('add_outsource_vendors', {...bulk, request_id: randomUUID(), positions: [matches.results[0].position]})).added, 1)
+  const all = await ok('add_outsource_vendors', {...bulk, request_id: randomUUID(), all: true})
+  assert.equal(all.added, 1)
+  assert.equal(all.skipped, 1)
 
   // Everything here was ChatGPT's, and nothing named Claude.
   const mineAudit = (await pg.query('SELECT source FROM outsource.audit WHERE workspace_id=$1', [workspace])).rows.map(a => a.source)

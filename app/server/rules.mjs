@@ -56,9 +56,14 @@ export function preferences(input) {
 // and the internal part (assumptions, criteria, notes). Notes are appended with project.note.
 export function scope(input) {
   check(plain(input), 'Invalid scope')
-  check(only(input, ['serviceId', 'summary', 'geography', 'milestones', 'deliverables', 'qualifications', 'criteria', 'assumptions', 'contact']), 'Unknown scope field')
+  check(only(input, ['serviceIds', 'serviceId', 'summary', 'geography', 'milestones', 'deliverables', 'qualifications', 'criteria', 'assumptions', 'contact']), 'Unknown scope field')
   const s = {summary: '', geography: '', milestones: [], deliverables: [], qualifications: [], criteria: [], assumptions: '', ...input}
   check(s.serviceId === undefined || s.serviceId === '' || scopeTargets.has(s.serviceId), 'Unknown service or category')
+  if (s.serviceIds !== undefined) {
+    check(list(s.serviceIds, scopeTargets.size) && s.serviceIds.every(id => scopeTargets.has(id)), 'Unknown service or category')
+    s.serviceIds = [...new Set(s.serviceIds)]
+    s.serviceId = s.serviceIds[0] || ''
+  }
   check(text(s.summary) && text(s.geography, 1000) && text(s.assumptions), 'Scope text is too long')
   check(list(s.milestones, 50) && s.milestones.every(m => plain(m) && title(m.text) && (!m.date || isoDate(m.date))), 'Each milestone needs a name and a valid date')
   const ids = new Set()

@@ -7,7 +7,7 @@
 import {createHash, randomBytes, randomUUID} from 'node:crypto'
 import * as R from './rules.mjs'
 import {seedExample} from './example.mjs'
-import {findVendors} from './directory.mjs'
+import {findVendors,directorySelection,vendorKey} from './directory.mjs'
 import '../shared/views.js'
 const V = globalThis.OUTSOURCE_VIEWS
 // Stable JSON (sorted keys): jsonb reorders keys, so hashes are taken over this form.
@@ -272,6 +272,10 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           check(title(input.name) && text(input.description, 4000) && R.STATUSES.includes(input.status), 'Invalid project')
           const scope = R.scope(input.scope ?? p.body.scope)
           // Older clients omit the picker. Only an explicit empty string clears it.
+          if (scope.serviceIds === undefined && p.body.scope.serviceIds &&
+              (scope.serviceId === undefined || scope.serviceId === p.body.scope.serviceId)) {
+            scope.serviceIds = p.body.scope.serviceIds
+          }
           if (scope.serviceId === undefined && p.body.scope.serviceId) scope.serviceId = p.body.scope.serviceId
           let ownerId = p.owner_id, ownerName = p.owner_name
           if (input.owner !== undefined && input.owner !== p.owner_id) {
@@ -327,6 +331,30 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           result = {archived: false, revision: p.revision + 1}; break
         }
 
+        case 'vendor.addMatches': {
+          const p = await project(input.project, true)
+          check(directory, 'Vendor search is unavailable', 503)
+          const selected = directorySelection(await directory(), input)
+          const prior = await q("SELECT body->>'name' AS name FROM outsource.vendor WHERE workspace_id=$1 AND project_id=$2", [w,p.id])
+          const seen = new Set(prior.map(row=>vendorKey(row.name)))
+          const additions = []
+          for (const row of selected) {
+            const key = vendorKey(row.name)
+            if (seen.has(key)) continue
+            seen.add(key)
+            const sources = [row.url, row.example_trial && 'CTIS ' + row.example_trial].filter(v=>v && v.length<=300)
+            const body = R.vendor({name: row.name, services:row.services.join(', ').slice(0,1000),
+              suggested: ASSISTANTS.includes(source) ? {by:source,date:new Date().toISOString().slice(0,10),sources} : null})
+            additions.push({id:randomUUID(),body,sources})
+          }
+          if (additions.length) {
+            await q(`INSERT INTO outsource.vendor(workspace_id,project_id,id,body,segment)
+              SELECT $1,$2,x.id,x.body,'Longlist' FROM jsonb_to_recordset($3::jsonb) AS x(id uuid,body jsonb)`, [w,p.id,json(additions)])
+            await audit(q,w,p.id,user,source,op,p.id,{added:additions.length,vendors:additions.map(({id,body,sources})=>({id,name:body.name,sources}))})
+          }
+          result = {added:additions.length, skipped:selected.length-additions.length}
+          break
+        }
         case 'vendor.save': {
           const p = await project(input.project), body = R.vendor(input.vendor ?? {}), id = input.vendor.id || randomUUID()
           // A vendor an assistant adds is marked as its suggestion until a person keeps it.
