@@ -28,7 +28,7 @@ const pages = {
       <h2>Before you connect</h2>
       <p>Use the TrialAgents account that owns the workspace or received its invitation. Projects, scope, vendor lists and draft requests are free. Sending email to vendors needs a paid plan, and inviting team members the Team plan; the owner manages plans on this website. Your assistant workspace may also require an administrator to enable connectors.</p>
       <h2>Connect ChatGPT</h2>
-      <p>Open Plugins and select TrialAgents Outsource if it is available to your workspace. Choose Connect and sign in to TrialAgents. If you are setting up a custom MCP connection, select Add custom MCP server and enter <code>https://mcp.trialagents.com/outsource/chatgpt</code>. Choose OAuth and complete the sign-in prompt.</p>
+      <p>Open <a href="https://chatgpt.com/plugins/plugin_asdk_app_6b16c69c3fac8191a12220dd44fd359f" target="_blank" rel="noopener noreferrer">TrialAgents Outsource in ChatGPT</a>. Choose Connect and sign in to TrialAgents. If you are setting up a custom MCP connection, select Add custom MCP server and enter <code>https://mcp.trialagents.com/outsource/chatgpt</code>. Choose OAuth and complete the sign-in prompt.</p>
       <h2>Connect Claude</h2>
       <p>Open Customize → Connectors and select TrialAgents Outsource if available. For a custom connection, add a remote connector with <code>https://mcp.trialagents.com/outsource/claude</code>. If you are asked to choose an OAuth client for manual setup, choose automatic registration. Select Connect and sign in to TrialAgents.</p>
       <h2>Try it in a conversation</h2>
