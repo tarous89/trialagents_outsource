@@ -105,7 +105,7 @@
       },
       "publication": {
         "countries": [],
-        "release_notes": "Vendor and CRO selection for biotech research and development in ChatGPT: find CROs and vendors, draft and send RFPs, RFIs and qualification questionnaires, follow up through the vendor portal, assess responses and work as a team, with the workspace full screen in the conversation, one tool per operation, attachments, project archiving, and drafted vendor emails shown before they are sent."
+        "release_notes": "Version 0.1.7 expands vendor search beyond clinical trials. Users can select a service category or an individual service in Scope. The skill uses the existing directory search tool to retrieve relevant provider records. Matching trial experience ranks first. Searching does not add vendors or send emails. The server URL, OAuth scopes and tool names are unchanged."
       }
     }
   }
