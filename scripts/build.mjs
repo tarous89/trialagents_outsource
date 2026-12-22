@@ -34,7 +34,10 @@ const listings = Object.fromEntries(Object.entries(JSON.parse(await read('../app
 }))
 const settings = (assistants, extra = {}) => 'window.OUTSOURCE_ASSISTANTS=' + JSON.stringify(assistants) + ';window.OUTSOURCE_MARKS=' + JSON.stringify(Object.fromEntries(assistants.map(n => [n, MARKS[n]]))) + ';' +
   Object.entries(extra).map(([k, v]) => 'window.' + k + '=' + JSON.stringify(v) + ';').join('') + '\n'
-const code = [emails, views, client, app].join('\n;\n') + '\n'
+const catalogue = JSON.parse(await read('../providers/taxonomy/services.json'))
+const stages = catalogue.stages.map(({label, categories}) => ({label, categories: categories.map(({id, label, services}) =>
+  ({id, label, services: services.map(({id, label}) => ({id, label}))}))}))
+const code = ['window.OUTSOURCE_SERVICES=' + JSON.stringify(stages), emails, views, client, app].join('\n;\n') + '\n'
 const js = '// TrialAgents Outsource web app. Built by scripts/build.mjs from app/shared/emails.js, app/shared/views.js, app/web/client.js and app/web/app.js.\n' +
   settings(['ChatGPT', 'Claude'], {OUTSOURCE_LISTINGS: listings}) + code
 // A panel: the page with its scripts inline (an MCP App view is one HTML document and loads nothing), the host bridge first.

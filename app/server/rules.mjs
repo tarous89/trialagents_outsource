@@ -1,5 +1,9 @@
 // Validation for TrialAgents Outsource. Every write goes through these checks, whoever sends it:
 // the web app, ChatGPT, Claude or a vendor. Errors carry an HTTP status for the API route.
+import catalogue from '../../providers/taxonomy/services.json' with {type: 'json'}
+const scopeTargets = new Set(catalogue.stages.flatMap(stage =>
+  stage.categories.flatMap(category => [category.id, ...category.services.map(service => service.id)])))
+
 export class OutsourceError extends Error {
   constructor(status, message) { super(message); this.status = status }
 }
@@ -52,8 +56,9 @@ export function preferences(input) {
 // and the internal part (assumptions, criteria, notes). Notes are appended with project.note.
 export function scope(input) {
   check(plain(input), 'Invalid scope')
-  check(only(input, ['summary', 'geography', 'milestones', 'deliverables', 'qualifications', 'criteria', 'assumptions', 'contact']), 'Unknown scope field')
+  check(only(input, ['serviceId', 'summary', 'geography', 'milestones', 'deliverables', 'qualifications', 'criteria', 'assumptions', 'contact']), 'Unknown scope field')
   const s = {summary: '', geography: '', milestones: [], deliverables: [], qualifications: [], criteria: [], assumptions: '', ...input}
+  check(s.serviceId === undefined || s.serviceId === '' || scopeTargets.has(s.serviceId), 'Unknown service or category')
   check(text(s.summary) && text(s.geography, 1000) && text(s.assumptions), 'Scope text is too long')
   check(list(s.milestones, 50) && s.milestones.every(m => plain(m) && title(m.text) && (!m.date || isoDate(m.date))), 'Each milestone needs a name and a valid date')
   const ids = new Set()
