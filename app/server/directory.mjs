@@ -1,8 +1,22 @@
 // Public application entries and an optional server-only provider export. Never ship this index to a panel.
 import catalogue from './catalogue.json' with {type:'json'}
-import records from './provider-index.json' with {type:'json'}
+import {brotliDecompressSync} from 'node:zlib'
+import fallback from './provider-index.json' with {type:'json'}
 import trialTags from './service-tags.json' with {type:'json'}
 import {OutsourceError} from './rules.mjs'
+
+// The deployment owns its private index. Neither the plugin nor the source tree contains it.
+function loadProviderIndex() {
+  const snapshot = process.env.OUTSOURCE_PROVIDER_SNAPSHOT_BR
+  if (!snapshot) return fallback
+  try {
+    const rows = JSON.parse(brotliDecompressSync(Buffer.from(snapshot,'base64'), {maxOutputLength: 4_000_000}))
+    if (Array.isArray(rows) && rows.every(r=>Array.isArray(r) && r.length===7 && Array.isArray(r[2]) && r[3] && r[4])) return rows
+  } catch { /* do not log the snapshot */ }
+  console.error('Outsource provider snapshot invalid. Using the local fallback.')
+  return fallback
+}
+const records = loadProviderIndex()
 
 export const DIRECTORY_URL = 'https://trialagents.com/_snapshot/cros/index.json'
 export const COVERAGE = 'CTIS records EU/EEA application roles since 2021. The provider catalogue includes other services and regions. It does not cover every provider. Trial countries are study locations. Listings and trial roles do not guarantee capacity or availability.'
@@ -96,6 +110,10 @@ function resolve(terms) {
     for (const item of choices) {
       matches.set(item.id,item)
       targets.add(item.id)
+      if (item.id === 'monitoring') {
+        targets.add('onsite_monitoring')
+        targets.add('remote_monitoring')
+      }
       if (!item.parent) for (const child of items) if (child.parent === item.id) targets.add(child.id)
     }
   }
