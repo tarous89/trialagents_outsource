@@ -10,6 +10,8 @@ The skill tells Claude which tool to use. After you sign in, the tools ask Trial
 
 For example, `read_outsource` with `what: directory` searches the provider directory by service. Relevant clinical trial experience ranks first. For other work, results can rely on a provider’s published service information. Missing evidence stays unknown.
 
+Select several categories or services in Scope, then open Find vendors. Choose individual matches or use **Add all** for every page. You can also ask to “find all vendors for these services and add every match to my longlist.” The plugin uses `edit_outsource_project` with action `add_directory_vendors` to add the approved matches. It skips existing vendors and sends no email.
+
 Searching leaves your vendor list unchanged. After you approve a vendor, `edit_outsource_project` can save it to your project. Sending a vendor email is a separate action through `send_outsource_email`. The EX-204 example never sends emails.
 
 ## What you can do

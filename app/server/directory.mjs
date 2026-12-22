@@ -3,6 +3,7 @@ import catalogue from './catalogue.json' with {type:'json'}
 import {brotliDecompressSync} from 'node:zlib'
 import fallback from './provider-index.json' with {type:'json'}
 import trialTags from './service-tags.json' with {type:'json'}
+import {createHash} from 'node:crypto'
 import {OutsourceError} from './rules.mjs'
 
 // The deployment owns its private index. Neither the plugin nor the source tree contains it.
@@ -122,8 +123,7 @@ function resolve(terms) {
 }
 
 // Tuple layout is documented in docs/PROVIDER_SEARCH.md. Missing trial evidence stays null.
-export function findVendors(dir, input = {}, providers = records) {
-  const limit = Number.isInteger(input.limit) ? Math.min(Math.max(input.limit,1),50) : 20
+function matchVendors(dir, input, providers) {
   const services = words(input.services), name = words(input.name)[0]
   const {targets,tags,matches} = resolve(services)
   const trialOnly = ['countries','therapeutic_areas','modalities','phases'].some(k => words(input[k]).length)
@@ -156,5 +156,34 @@ export function findVendors(dir, input = {}, providers = records) {
   const priority = r => r.evidence==='Specific offer' ? 2 : r.evidence==='Listed capability' ? 1 : 0
   results.sort((a,b)=>(b.matching_trials||0)-(a.matching_trials||0) || priority(b)-priority(a) || a.name.localeCompare(b.name))
   if (targets.size && !trialOnly && base.unmatched?.includes('services')) delete base.unmatched
-  return {...base,service_options:matches,total:results.length,results:results.slice(0,limit)}
+  const unique = new Map()
+  for (const row of results) {
+    const key = vendorKey(row.name)
+    if (key && !unique.has(key)) unique.set(key, row)
+  }
+  return {...base,service_options:matches,results:[...unique.values()]}
+}
+
+export const vendorKey = name => String(name).normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ')
+const matchId = results => createHash('sha256').update(JSON.stringify(results)).digest('hex')
+
+export function findVendors(dir, input = {}, providers = records) {
+  const {results,...data} = matchVendors(dir, input, providers)
+  const offset = Number.isInteger(input.offset) ? Math.max(input.offset,0) : 0
+  const limit = Number.isInteger(input.limit) ? Math.min(Math.max(input.limit,1),50) : 20
+  return {...data, total:results.length, match_id:matchId(results), offset,
+    results:results.slice(offset,offset+limit).map((r,i)=>({...r,position:offset+i+1}))}
+}
+
+// Recompute under the project write lock. Never trust names or source links supplied by a client.
+export function directorySelection(dir, {filters,match_id,all,positions}, providers = records) {
+  const filtered = filters && ['services','name','countries','therapeutic_areas','phases','modalities'].some(k=>words(filters[k]).length)
+  if (!filters || typeof filters !== 'object' || (!filtered && all === true && filters.entire_directory !== true))
+    throw new OutsourceError(400,'Choose a filter or explicitly request the entire directory')
+  const {results} = matchVendors(dir, filters, providers)
+  if (match_id !== matchId(results)) throw new OutsourceError(409,'Results changed. Search again before adding vendors.')
+  if (all === true && positions === undefined) return results
+  if (all !== true && Array.isArray(positions) && positions.length && positions.every(n=>Number.isInteger(n) && n>0 && n<=results.length))
+    return [...new Set(positions)].map(n=>results[n-1])
+  throw new OutsourceError(400,'Choose vendors or explicitly select all matches')
 }

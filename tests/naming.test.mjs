@@ -85,6 +85,7 @@ for (const [host, h] of Object.entries(hosts)) test(host + ' panel, tools, instr
       read_outsource_screen: {panel_instance}, search_outsource_directory: {services: ['monitoring'], therapeutic_areas: ['cardiology']}, list_outsource_views: {project: ex},
       read_outsource_view: {project: ex, view: 'nope'}, read_outsource_view_guide: {project: ex},
       create_outsource_project: {name: 'Second'}, update_outsource_project: {project, revision: 0, description: 'Checked'}, add_outsource_note: {project, text: 'Note'},
+      add_outsource_vendors: {project, filters: {services: ['monitoring']}, match_id: '0'.repeat(64), all: true},
       add_outsource_vendor: {project, details: {name: 'Alpha CRO', sources: ['Directory']}}, update_outsource_vendor: {project: ex, vendor, details: {country: 'IE'}},
       move_outsource_vendor: {project: ex, vendor, segment: 'Finalist'}, comment_outsource_vendor: {project: ex, vendor, text: 'Good'},
       log_outsource_vendor_activity: {project: ex, vendor, kind: 'Call', text: 'Call', date: '2026-12-01'}, check_outsource_qualifications: {project: ex, vendor, fit: {}},

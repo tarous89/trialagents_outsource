@@ -369,21 +369,47 @@ function servicePath(id) {
   }
   return id;
 }
-function servicePicker(selected) {
-  const option = (item, category) => '<option value="' + E(item.id) + '"' +
-    (item.id === selected ? ' selected' : '') + (category ? ' class="service-category"' : '') + '>' +
-    (category ? '' : '&nbsp;&nbsp;&nbsp;&nbsp;↳ ') + E(item.label) + (category ? ' (category)' : '') + '</option>';
-  return '<label class="field">Service<select id="s-service"><option value="">Select a category or service</option>' +
-    serviceStages.map(stage => '<optgroup label="' + E(stage.label) + '">' +
-      stage.categories.map(category => option(category, true) +
-        category.services.map(service => option(service, false)).join('')).join('') + '</optgroup>').join('') +
-    '</select></label>';
+const scopeServices = b => b.serviceIds ?? (b.serviceId ? [b.serviceId] : []);
+const pickedServices = () => $$('#drawer [data-service-id]:checked').map(el => el.value);
+function servicePicker(b) {
+  const ids = scopeServices(b);
+  const option = (item, category=false) => '<label class="svc-item' + (category ? ' svc-category' : '') + '"><input type="checkbox" data-service-id value="' +
+    E(item.id) + '"' + (ids.includes(item.id) ? ' checked' : '') + '><span>' + E(item.label) + '</span></label>';
+  return '<div class="svc-picker"><strong>Services</strong><details><summary><span data-service-caption>' +
+    E(ids.length ? ids.map(servicePath).join(' · ') : 'Choose categories or services') + '</span></summary>' +
+    '<div class="svc-controls"><input type="search" aria-label="Filter services" placeholder="Filter services" data-filter-services><button type="button" data-clear-services>Clear</button></div>' +
+    '<div class="svc-list">' + serviceStages.map(stage => '<div data-stage><h4>' + E(stage.label) + '</h4>' +
+      stage.categories.map(cat => '<div data-category>' + option(cat,true) + cat.services.map(s => option(s)).join('') + '</div>').join('') + '</div>').join('') +
+    '<p hidden data-service-empty>No matching services</p></div><button type="button" data-services-done>Done</button></details>' +
+    '<small class="muted">Choose any number. A category includes all services below it.</small></div>';
+}
+function resetMatches() {
+  const box = $('#vendor-matches');
+  if (box) { box.search = null; box.replaceChildren(); }
+}
+function refreshPicker() {
+  const ids = pickedServices();
+  $('[data-service-caption]').textContent = ids.length ? ids.map(servicePath).join(' · ') : 'Choose categories or services';
+  resetMatches();
+}
+function filterPicker(value) {
+  const term = value.trim().toLowerCase();
+  for (const stage of $$('#drawer [data-stage]')) {
+    const stageMatch = stage.querySelector('h4').textContent.toLowerCase().includes(term);
+    for (const group of stage.querySelectorAll('[data-category]')) {
+      const match = stageMatch || group.querySelector('.svc-category').textContent.toLowerCase().includes(term);
+      for (const row of group.querySelectorAll('.svc-item:not(.svc-category)')) row.hidden = !match && !row.textContent.toLowerCase().includes(term);
+      group.hidden = !match && !group.querySelector('.svc-item:not(.svc-category):not([hidden])');
+    }
+    stage.hidden = !stage.querySelector('[data-category]:not([hidden])');
+  }
+  $('[data-service-empty]').hidden = !!$('#drawer [data-stage]:not([hidden])');
 }
 function renderScope(p) {
   const b = p.scope;
   if (!b.summary && !b.serviceId) return title('Scope') + '<section class="panel empty-panel"><div><h2>Write the scope</h2><p>The work, timeline, deliverables, the qualifications a vendor needs for this project and the criteria you will assess responses against. An assistant drafts them from what you tell it about the project; you review and edit. Requests take their overview from here.</p></div>' + startRow('Draft in', 'Draft with', 'scope', '<button type="button" data-edit-scope>Add scope</button>') + '</section>';
   const dl = (k, v) => '<dt>' + k + '</dt><dd>' + v + '</dd>';
-  const left = panel('Work', '<dl class="details">' + (b.serviceId ? dl('Service', E(servicePath(b.serviceId))) : '') + dl('Summary', E(b.summary)) + dl('Geography', E(b.geography)) + '</dl>') +
+  const left = panel('Work', '<dl class="details">' + (b.serviceId ? dl('Services', scopeServices(b).map(id => E(servicePath(id))).join('<br>')) : '') + dl('Summary', E(b.summary)) + dl('Geography', E(b.geography)) + '</dl>') +
     panel('Timeline', b.milestones.length ? table(['Milestone', 'Date'], b.milestones.map(m => '<tr><td>' + E(m.text) + '</td><td>' + dayY(m.date) + '</td></tr>')) : '<p class="pad">No milestones yet.</p>') +
     panel('Deliverables', table(['Deliverable', ''], b.deliverables.map(d => '<tr><td class="note">' + E(d.text) + '</td><td>' + levelTag(d.level) + '</td></tr>'))) +
     panel('Vendor qualifications', '<p class="pad muted panel-lead">Checked before a request is sent, to decide the shortlist.</p>' + table(['Qualification', '', 'Vendors that meet it'], b.qualifications.map(q => '<tr><td class="note">' + E(q.text) + '</td><td>' + levelTag(q.level) + '</td><td>' + p.vendors.filter(v => fitOf(v, q) === 'Meets').length + ' of ' + p.vendors.length + '</td></tr>')));
@@ -393,7 +419,7 @@ function renderScope(p) {
     '<h3 class="sub-h">Assessment criteria</h3><ol class="criteria">' + b.criteria.map(c => '<li>' + E(c.text) + '</li>').join('') + '</ol>' +
     '<h3 class="sub-h">Internal notes</h3>' + notes + '<textarea class="note-input" rows="2" placeholder="Add a note" id="new-note"></textarea><div style="margin-top:8px"><button type="button" data-add-note>Add note</button></div></div></section>' +
     panel('Project', '<div class="pad" style="padding-top:0"><label class="field">Owner and contact for vendors' + ownerSelect('data-owner', p.ownerId) + '</label><small class="muted">The owner is the vendors’ contact and receives the project’s notifications.' + (teamPlan() || HOST ? '' : ' Add team members with the Team plan in Settings › Billing.') + '</small><dl class="details" style="padding:12px 0 0!important"><dt>Status</dt><dd>' + tag(p.status, projCls[p.status]) + '</dd><dt>Created</dt><dd>' + dayY(p.created) + (p.template ? ' from the ' + E(p.template) + ' template' : '') + '</dd></dl></div>');
-  return title('Scope', '<button class="primary" data-edit-scope>Edit scope</button>') + '<div class="split"><div>' + left + '</div><div>' + right + '</div></div>';
+  return title('Scope', '<button type="button" data-find-vendors>Find vendors</button><button class="primary" data-edit-scope>Edit scope</button>') + '<div class="split"><div>' + left + '</div><div>' + right + '</div></div>';
 }
 
 /* ---------- Vendors: the one place to manage vendors and their responses ---------- */
@@ -978,12 +1004,12 @@ const rowInput = (kind, text, level) => '<div class="row-input k-' + kind + '"><
 function scopeDrawer() {
   const p = P(), b = p.scope;
   drawer(b.summary || b.serviceId ? 'Edit scope' : 'Write scope', '<label class="field">Project name *<input id="s-name" value="' + E(p.name) + '" class="plan-name"></label><label class="field">Description<textarea id="s-desc">' + E(p.description) + '</textarea></label><label class="field">Owner and contact for vendors' + ownerSelect('id="s-owner"', p.ownerId) + '</label>' +
-    '<details open><summary>Work</summary>' + servicePicker(b.serviceId) + '<label class="field">Summary<textarea id="s-summary" rows="4">' + E(b.summary) + '</textarea></label><label class="field">Geography<input id="s-geo" value="' + E(b.geography) + '"></label></details>' +
+    '<details open><summary>Work</summary>' + servicePicker(b) + '<label class="field">Summary<textarea id="s-summary" rows="4">' + E(b.summary) + '</textarea></label><label class="field">Geography<input id="s-geo" value="' + E(b.geography) + '"></label></details>' +
     '<details open><summary>Timeline</summary><div data-rows="mile">' + b.milestones.map(m => rowInput('mile', m.text, m.date)).join('') + '</div><button type="button" data-row-add="mile">＋ Add milestone</button></details>' +
     '<details open><summary>Deliverables</summary><div data-rows="del">' + b.deliverables.map(d => rowInput('del', d.text, d.level)).join('') + '</div><button type="button" data-row-add="del">＋ Add deliverable</button></details>' +
     '<details open><summary>Vendor qualifications</summary><div data-rows="qual">' + b.qualifications.map(q => rowInput('qual', q.text, q.level)).join('') + '</div><button type="button" data-row-add="qual">＋ Add qualification</button></details>' +
     '<details open><summary>' + icon(I.lock) + ' Internal only</summary><label class="field">Assumptions<textarea id="s-assume">' + E(b.assumptions) + '</textarea></label><div class="field">Assessment criteria<div data-rows="crit" class="rows-under-label">' + b.criteria.map(c => rowInput('crit', c.text)).join('') + '</div></div><button type="button" data-row-add="crit">＋ Add criterion</button><p class="muted" style="font-size:13px">Add internal notes on the Scope page; each is saved with your name and the date.</p></details>',
-    '<button type="button" class="primary" data-save-scope>Save</button>');
+    '<button type="button" class="primary" data-save-scope>Save</button><button type="button" data-save-scope="find">Save &amp; find vendors</button>');
 }
 function newRequestDrawer() {
   const p = P(), who = HOST ? HOST.assistant : ASSISTANTS.join(' or ');
@@ -1011,22 +1037,63 @@ function readContacts(root) {
   return out;
 }
 function findVendorDrawer(p) {
-  drawer('Find vendors', servicePicker(p.scope.serviceId) +
-    '<label class="field">Company name<input id="search-company" type="search"></label>' +
+  drawer('Find vendors', servicePicker(p.scope) +
+    '<label class="field">Company name (optional)<input id="search-company" type="search" placeholder="Filter by company"></label>' +
     '<button type="button" class="primary" data-search-vendors>Search</button>' +
     '<div id="vendor-matches" aria-live="polite"></div>', '');
+  searchVendors().catch(e => notify(e.message));
+  $('#search-company').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); $('[data-search-vendors]').click(); }
+  });
 }
-async function searchVendors() {
-  const box = $('#vendor-matches'), service = $('#s-service').value, name = $('#search-company').value.trim();
-  if (!name && !service) return notify('Choose a service or enter a company name');
-  const {results,total} = await C.query('directory.search', {name, services:service ? [service] : []});
-  if (!box.isConnected) return;
-  const source = (url, label) => /^https:\/\//i.test(url || '') ? '<button type="button" class="text-link" data-open-link="' + E(url) + '">' + label + '</button>' : '';
-  box.innerHTML = '<p class="muted">' + (total ? 'Showing ' + results.length + ' of ' + total + ' candidates. Check availability before sending.' : 'No matches. Try the broader category or a different company name.') + '</p>' +
-    results.map(v => '<section class="contact-edit"><strong>' + E(v.name) + '</strong><p>' + E(v.services.join(', ')) + '</p><p class="muted">' +
+function selectedPositions() {
+  return $$('#vendor-matches [data-match]:checked').map(el=>Number(el.value));
+}
+async function searchVendors(more=false) {
+  const box = $('#vendor-matches'), services = pickedServices(), name = $('#search-company').value.trim();
+  $('.svc-picker details').open = false;
+  const state = more ? box.search : {filters:{services,name},project:S.projectId,loaded:0};
+  if (!name && !services.length) state.filters.entire_directory = true;
+  box.search = state;
+  if (!more) box.textContent = 'Searching…';
+  let response;
+  try { response = await C.query('directory.search', {...state.filters,offset:state.loaded}); }
+  catch (e) { if (!more && box.search === state) resetMatches(); throw e; }
+  if (!box.isConnected || box.search !== state || state.project !== S.projectId) return;
+  const {results,total,match_id} = response;
+  if (more && state.match_id !== match_id) { resetMatches(); return notify('Results changed. Search again.'); }
+  if (!total) { box.textContent = 'No matches. Try a broader category or change the company name.'; return; }
+  if (!more) {
+    Object.assign(state,{total,match_id});
+    box.innerHTML = '<details open class="vendor-options"><summary>Choose vendors (' + total + ')</summary><div class="match-bar"><span data-match-count></span><button type="button" data-add-selected disabled>Add selected</button>' +
+      '<button type="button" class="primary" data-add-matches>Add all (' + total + ')</button></div>' +
+      '<small class="muted">' + (state.filters.entire_directory ? 'Showing the entire directory.' : services.length ? 'Matches any selected service.' : 'Filtered by company name.') + ' Add all includes every page and skips existing vendors. No emails are sent.</small>' +
+      '<div data-results></div><button type="button" data-more-vendors>Show more</button></details>';
+  }
+  const link = (url, label) => /^https:\/\//i.test(url || '') ? '<button type="button" class="text-link" data-open-link="' + E(url) + '">' + label + '</button>' : '';
+  $('[data-results]').insertAdjacentHTML('beforeend',results.map(v => '<section class="contact-edit"><label class="match-name"><input type="checkbox" data-match value="' + v.position + '"><strong>' + E(v.name) + '</strong></label><p>' + E(v.services.join(', ')) + '</p><p class="muted">' +
       E(v.matching_trials ? plural(v.matching_trials, 'recorded trial') + (v.trial_service ? ' · ' + v.trial_service : '') : v.evidence || 'Evidence unknown') +
-      '</p>' + source(v.url, 'Source') + ' ' + source(v.contact_url, 'Contact') + (v.business_email ? '<p>' + E(v.business_email) + '</p>' : '') +
-      '<button type="button" data-use-provider="' + E(v.name) + '" data-offerings="' + E(v.services.join(', ')) + '">Review vendor</button></section>').join('');
+      '</p>' + link(v.url, 'Source') + ' ' + link(v.contact_url, 'Contact') + (v.business_email ? '<p>' + E(v.business_email) + '</p>' : '') +
+      '<button type="button" data-use-provider="' + E(v.name) + '" data-offerings="' + E(v.services.join(', ')) + '">Review vendor</button></section>').join(''));
+  state.loaded += results.length;
+  $('[data-match-count]').textContent = state.loaded + ' of ' + total;
+  $('[data-more-vendors]').hidden = state.loaded >= total;
+}
+async function addMatches(all) {
+  const state = $('#vendor-matches')?.search;
+  if (!state || state.project !== S.projectId) return;
+  const {filters,match_id,total,project} = state, positions = selectedPositions();
+  const count = all ? total : positions.length;
+  if (!count) return;
+  if (all && !await askFirst('Add all ' + total + (filters.entire_directory ? ' vendors in the entire directory' : ' matching vendors') + ' to the longlist? Existing vendors will be skipped. No emails will be sent.', 'Add all')) return;
+  if (project !== S.projectId || $('#vendor-matches')?.search !== state) return;
+  const result = await W('vendor.addMatches', {filters,match_id,...(all ? {all:true} : {positions})});
+  if (project === S.projectId && $('#vendor-matches')?.search === state) {
+    closeDrawer();
+    S.vf = {q:'',segment:'',qual:'',request:'',response:'',assessment:''};
+    go({view:'vendors'});
+  }
+  notify(result.added + ' added to the longlist · ' + result.skipped + ' already in the project');
 }
 function addVendorDrawer() {
   drawer('Add vendor', '<label class="field">Organization name *<input class="plan-name" id="av-name" placeholder="Full legal name"></label><div class="grid"><label class="field">Headquarters<input id="av-hq" placeholder="City, country"></label><label class="field">Services<input id="av-services" placeholder="e.g. Phase I clinical conduct"></label></div><details open><summary>Contacts</summary><div id="av-contacts">' + contactRow() + '</div><button type="button" data-add-contact-row>＋ Add another contact</button></details><p class="muted" style="font-size:13px">Requests are emailed to the contacts you choose when sending.</p>', '<button type="button" class="primary" data-create-vendor>Add to longlist</button>');
@@ -1147,10 +1214,10 @@ async function onClick(t, d) {
   if (d.saveScope != null) {
     const rows = k => $$('[data-rows="' + k + '"] .row-input').map(r => { const inputs = r.querySelectorAll('input'); return {id: k[0] + Math.random().toString(36).slice(2, 8), text: inputs[0].value.trim(), level: r.querySelector('select')?.value, date: inputs[1]?.value}; }).filter(x => x.text);
     const b = p.scope, keep = (arr, x) => arr.find(o => o.text === x.text)?.id || x.id;
-    const scope = {serviceId: $('#s-service').value, summary: $('#s-summary').value, geography: $('#s-geo').value, assumptions: $('#s-assume').value, ...(b.contact !== undefined ? {contact: b.contact} : {}),
+    const scope = {serviceIds: pickedServices(), summary: $('#s-summary').value, geography: $('#s-geo').value, assumptions: $('#s-assume').value, ...(b.contact !== undefined ? {contact: b.contact} : {}),
       milestones: rows('mile').map(x => ({text: x.text, date: x.date})).sort((x, y) => (x.date || '').localeCompare(y.date || '')),
       deliverables: rows('del').map(x => ({id: keep(b.deliverables, x), text: x.text, level: x.level})), qualifications: rows('qual').map(x => ({id: keep(b.qualifications, x), text: x.text, level: x.level})), criteria: rows('crit').map(x => ({id: keep(b.criteria, x), text: x.text}))};
-    return act(t, async () => { await W('project.save', {name: $('#s-name').value.trim() || p.name, description: $('#s-desc').value, status: p.status, owner: $('#s-owner').value || p.ownerId, scope}, p.revision); closeDrawer(); render(); }, 'Scope saved');
+    return act(t, async () => { await W('project.save', {name: $('#s-name').value.trim() || p.name, description: $('#s-desc').value, status: p.status, owner: $('#s-owner').value || p.ownerId, scope}, p.revision); closeDrawer(); render(); if (d.saveScope === 'find') findVendorDrawer(P()); }, 'Scope saved');
   }
   if (d.addNote != null) { const text = $('#new-note').value.trim(); if (!text) return notify('Write a note first'); return act(t, async () => { await W('project.note', {text}); render(); }, 'Note added'); }
   if (d.handoff) return handoff(d.handoff, d.kind);
@@ -1248,7 +1315,17 @@ async function onClick(t, d) {
   if (d.viewState) { const v = p.views.find(x => x.id === d.viewState); return act(t, async () => { await W('view.state', {view: v.id, version: v.version, state: viewValues()}); render(); }, 'Values saved', true); }
   if (d.viewRemove) { const v = p.views.find(x => x.id === d.viewRemove); if (!await askFirst('Delete the view “' + v.title + '”?', 'Delete view')) return; return act(t, async () => { await W('view.remove', {view: v.id}); go({viewId: null}); }, 'View deleted'); }
   if (d.findVendors != null) return findVendorDrawer(p);
-  if (d.searchVendors != null) return act(t, searchVendors);
+  if (d.clearServices != null) {
+    for (const el of $$('#drawer [data-service-id]')) el.checked = false;
+    refreshPicker(); return;
+  }
+  if (d.servicesDone != null) {
+    $('.svc-picker details').open = false;
+    if ($('#vendor-matches') && !$('#vendor-matches').search) return act(t, () => searchVendors());
+    return;
+  }
+  if (d.searchVendors != null || d.moreVendors != null) return act(t, () => searchVendors(d.moreVendors != null));
+  if (d.addSelected != null || d.addMatches != null) return act(t, () => addMatches(d.addMatches != null));
   if (d.useProvider != null) {
     addVendorDrawer();
     $('#av-name').value = d.useProvider;
@@ -1302,7 +1379,18 @@ async function vendorClick(t, d) {
   }
 }
 
+document.addEventListener('input', e => {
+  if (e.target.matches('[data-filter-services]')) filterPicker(e.target.value);
+  if (e.target.id === 'search-company') resetMatches();
+});
 document.addEventListener('change', e => {
+  if (e.target.matches('[data-service-id]')) return refreshPicker();
+  if (e.target.matches('[data-match]')) {
+    const n = selectedPositions().length, btn = $('[data-add-selected]');
+    btn.disabled = !n;
+    btn.textContent = n ? 'Add selected (' + n + ')' : 'Add selected';
+    return;
+  }
   const t = e.target, d = t.dataset;
   if (S.surface === 'supplier') {
     if (d.qAttach && !S.preview) { S.sup.pending[d.qAttach] = [...(S.sup.pending[d.qAttach] || []), ...t.files]; $('#qf-' + d.qAttach).innerHTML = fileChips([...chips(VX.response?.files?.[d.qAttach]), ...S.sup.pending[d.qAttach].map(f => ({name: f.name, size: C.size(f.size)}))]); t.value = ''; }
@@ -1427,6 +1515,7 @@ function screen() {
   if (!D) return {loading: true};
   const p = P(), dr = $('#drawer'), fields = {};
   if (dr.open) for (const e of dr.querySelectorAll('textarea[id],input[id],select[id]')) fields[e.id] = e.type === 'checkbox' ? e.checked : e.value;
+  if (dr.open && dr.querySelector('.svc-picker')) fields.serviceIds = pickedServices();
   for (const e of $$('#app textarea[id]')) if (e.value) fields[e.id] = e.value;
   return {workspace: D.workspace, project: p ? {id: p.id, name: p.name, example: p.example || undefined} : null, screen: S.view, link: currentHash(),
     request: S.view === 'requests' ? S.reqId || S.building || null : null, response_vendor: S.view === 'responses' ? S.respId : null,
