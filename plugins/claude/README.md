@@ -1,5 +1,7 @@
 # TrialAgents Outsource for Claude
 
+Search a database of over 2,500 CROs and specialist providers. Choose from 44 service categories and 178 individual services, from drug discovery to market access. For clinical work, filter by service, trial country, phase, therapeutic area and modality. Providers with relevant trial experience rank first. For other work, check published capabilities and source links before shortlisting providers.
+
 TrialAgents Outsource is a vendor and CRO selection tool for biotech teams outsourcing research, preclinical, manufacturing and clinical work. Find CROs and other vendors for a study, send RFPs, RFIs and qualification questionnaires, collect and assess responses through the vendor portal, and choose with your team. Each selection project keeps its scope, vendor lists, requests, responses, ratings, custom views and award in one workspace, which opens beside the chat.
 
 ## How the plugin uses data
@@ -53,6 +55,15 @@ Claude asks for your approval before any change, and drafted emails to vendors a
 ## Privacy and data
 
 Outsource stores business records about your vendor selection. Do not enter patient-level health data. Your data stays in your TrialAgents workspace and is used only to provide the service. The [privacy policy](https://outsource.trialagents.com/privacy) lists what Outsource stores (including vendor contacts, responses, files and emails), who receives it, how long it is kept and your choices. See also the [terms](https://outsource.trialagents.com/terms).
+
+## All 44 service categories
+
+- **Drug discovery** — Target identification and validation, Computational drug discovery, Screening and assay development, Discovery chemistry, Biologics discovery, Discovery pharmacology
+- **Preclinical and nonclinical development** — ADME and DMPK, Toxicology, Safety pharmacology, Preclinical efficacy, Bioanalysis, Pathology, Nonclinical development
+- **Pharmaceutical development and CMC** — Formulation development, Process development, Analytical development, Manufacturing, Packaging and supply, CMC regulatory affairs
+- **Clinical development** — Clinical strategy, Clinical operations, Study start-up, Early clinical development, Patient recruitment and engagement, Medical services, Clinical laboratories, Imaging and diagnostics, Clinical data management, Biostatistics, Clinical technology, Pharmacovigilance, Medical writing, Clinical supply, Financial operations
+- **Regulatory affairs and quality** — Regulatory strategy, Regulatory submissions, Regulatory representation, Quality assurance, Quality management
+- **Post-approval and market access** — Real-world evidence, Post-marketing research, Health economics, Market access, Medical affairs
 
 ## Help
 

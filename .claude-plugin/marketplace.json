@@ -6,13 +6,13 @@
     "url": "https://trialagents.com"
   },
   "metadata": {
-    "description": "TrialAgents Outsource plugin for Claude: vendor and CRO selection for biotech research and development, from finding CROs to the award, in a workspace beside the chat."
+    "description": "Find CROs and manage RFPs. Search a database of over 2,500 CROs and specialist providers. Choose from 44 service categories and 178 individual services, from drug discovery to market access."
   },
   "plugins": [
     {
       "name": "trialagents-outsource",
       "source": "./plugins/claude",
-      "description": "Vendor and CRO selection for biotech research and development from Claude: find CROs and vendors, draft and send RFPs, RFIs and qualification questionnaires, follow up through the vendor portal, assess responses and decide with your team in TrialAgents Outsource.",
+      "description": "Find CROs and manage RFPs. Search a database of over 2,500 CROs and specialist providers. Choose from 44 service categories and 178 individual services, from drug discovery to market access. Compare trial experience, shortlist vendors, send requests for proposals and evaluate responses with your team.",
       "version": "0.1.8"
     }
   ]
