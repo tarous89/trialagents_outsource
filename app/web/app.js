@@ -900,6 +900,12 @@ function planGate(what, rest = '') {
   drawer('Sending needs a paid plan', '<p style="font-size:14px">' + what + ' from Premium or Team.' + (rest ? ' ' + rest : '') + ' Projects, scope, vendor lists and draft requests stay free; you can also preview any request as a vendor.</p><div class="pkg-grid compact">' + D.plans.slice(1).map(planCard).join('') + '</div>', '<button type="button" data-settings-go="Billing">Compare plans in Billing</button>');
 }
 function handoff(name, kind) {
+  // The header and Settings can open a published listing even in an empty workspace.
+  const listing = LISTINGS[name];
+  if (!HOST && listing) {
+    window.open(listing, '_blank', 'noopener');
+    if (!kind) return;
+  }
   const p = P();
   const prompts = {
     vendors: 'Suggest vendors for “' + p.name + '”, using the TrialAgents CRO directory where it covers the scope and other sources for the rest. Check each against the scope’s qualifications, cite the source for every check and mark gaps Unknown. Add them to Vendors on the longlist for my review.',
@@ -911,11 +917,10 @@ function handoff(name, kind) {
   };
   // In a panel the request goes straight into the chat; if the host declines, it is offered to copy instead.
   if (HOST) { const text = prompts[kind] || 'Help me with “' + p.name + '” in TrialAgents Outsource.'; return HOST.ask(text).catch(() => copyDrawer(HOST.assistant, text)); }
-  const text = prompts[kind] || 'Open TrialAgents Outsource for “' + p.name + '”.', listing = LISTINGS[name];
-  // A published app opens at once: the request is copied first, to paste into the new chat.
+  const text = prompts[kind] || 'Open TrialAgents Outsource for “' + p.name + '”.';
+  // For a task, keep the request ready to paste into the new chat.
   if (listing) {
-    window.open(listing, '_blank', 'noopener');
-    if (kind) navigator.clipboard?.writeText(text).then(() => notify('Request copied. Paste it into ' + name + '.'), () => copyDrawer(name, text));
+    navigator.clipboard?.writeText(text).then(() => notify('Request copied. Paste it into ' + name + '.'), () => copyDrawer(name, text));
     return;
   }
   copyDrawer(name, text);
