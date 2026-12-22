@@ -2,6 +2,14 @@
 
 TrialAgents Outsource is a vendor and CRO selection tool for biotech teams outsourcing research, preclinical, manufacturing and clinical work. Find CROs and other vendors for a study, send RFPs, RFIs and qualification questionnaires, collect and assess responses through the vendor portal, and choose with your team. Each selection project keeps its scope, vendor lists, requests, responses, ratings, custom views and award in one workspace, which opens beside the chat.
 
+## How the plugin uses data
+
+The skill tells Claude which tool to use. After you sign in, the tools ask TrialAgents for the records needed for your request. TrialAgents checks your workspace role. The plugin cannot run arbitrary database queries or download the database.
+
+For example, `read_outsource` with `what: directory` searches the provider directory by service. Relevant clinical trial experience ranks first. For other work, results can rely on a provider’s published service information. Missing evidence stays unknown.
+
+Searching leaves your vendor list unchanged. After you approve a vendor, `edit_outsource_project` can save it to your project. Sending a vendor email is a separate action through `send_outsource_email`. The EX-204 example never sends emails.
+
 ## What you can do
 
 - **Find CROs and vendors.** Ask "Find CROs for this Phase 2 oncology study in Spain and France" and Claude proposes a longlist from the TrialAgents CRO directory (matching trial roles and provider service listings) and other sources, with the source of each suggestion, and checks vendors against your qualifications. Only the vendors you approve are added.
