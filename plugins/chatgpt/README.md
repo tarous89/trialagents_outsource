@@ -4,7 +4,7 @@ TrialAgents Outsource is a vendor and CRO selection tool for biotech teams outso
 
 ## What you can do
 
-- **Find CROs and vendors.** Ask "Find CROs for this Phase 2 oncology study in Spain and France" and ChatGPT proposes a longlist from the TrialAgents CRO directory (EU/EEA clinical-trial applications) and other sources, with the source of each suggestion, and checks vendors against your qualifications. Only the vendors you approve are added.
+- **Find CROs and vendors.** Ask "Find CROs for this Phase 2 oncology study in Spain and France" and ChatGPT proposes a longlist from the TrialAgents CRO directory (matching trial roles and provider service listings) and other sources, with the source of each suggestion, and checks vendors against your qualifications. Only the vendors you approve are added.
 - **Draft and send RFPs, RFIs and qualification questionnaires.** Build requests with sections, questions of every kind (text, numbers, dates, scales, yes/no, choices, pricing and file uploads) and attachments, from the project's scope. Attach a synopsis or template in the chat and it goes into the request's files. Preview them as a vendor, then send them to the vendors and contacts you choose.
 - **Vendor portal, follow-ups and notifications.** Vendors answer in their own portal, ask questions and upload files. You answer questions and send follow-ups; Outsource sends reminders and receipts, and notifies your team when a vendor responds, asks or declines. See [Emails to vendors](#emails-to-vendors).
 - **Store and assess responses.** Answers, prices and files are kept with each project. Compare them, rate them against your criteria, and save scorecards, price comparisons and timelines as custom views, through to the award.

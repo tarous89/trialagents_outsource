@@ -56,15 +56,11 @@ Outsource additions: a view belongs to a project and lives where the prototype a
 
 ## Building the vendor list
 
-**Source 1 — TrialAgents CRO directory (built into `read_outsource` `directory`).** The public directory at trialagents.com/cros is served from one snapshot file (`/_snapshot/cros/index.json`, 3,556 companies, 5,950 trials, updated 2026-10-09). Each company lists its trials with service, trial country, therapeutic area, modality and phase. `find_vendors` reads that snapshot on the server (cached, refreshed daily), filters on those five dimensions (all in the same trial, as the website does), ranks by number of matching trials, and returns the top 10–50 with trial counts, the matched services and a link to the company page as evidence. This is the reliable route: the web page filters in the browser and has no filter URLs, so Claude cannot use it directly, and the Intel MCP needs a second connector and a paid account for more than ten results.
+See [Provider search](PROVIDER_SEARCH.md) for the catalogue and trial filters.
 
-**What it does not cover.** The directory records which providers were named on EU/EEA clinical-trial applications in CTIS since 2021. It does not cover the US, APAC or other regions on their own, non-trial work (CMC and manufacturing, non-clinical/tox, most consulting), devices, or providers that are never named in an application. A trial count is recorded experience, not capability, quality or capacity.
-
-**So the procedure the skill gives Claude:**
-
-1. Read the scope (services, geography, phase, therapeutic area, modality, qualifications).
-2. If any part is a clinical-trial service with EU/EEA geography, call `read_outsource` with `directory`. Otherwise skip it.
-3. For everything else (other regions, other services, niche specialists) use web search and the user's own suggestions. Never present the directory as complete.
+1. Read the scope, preserving any serviceId already selected.
+2. Use the directory for every service, including nonclinical services. Return matching trial roles first. Use service_options to resolve a label before saving a scope.
+3. Check missing details using other sources. Keep missing evidence unknown.
 4. Merge and deduplicate, then propose a longlist (default 10–20) with, for each vendor: why it fits, the source of each claim (*TrialAgents CRO directory*, a cited web page, or *you*), and qualifications checked against the scope with gaps left *Unknown*.
 5. Add the vendors the user approves to the Longlist, with their sources; they are saved at once. Contacts are left empty unless the user gives them; Claude does not research named people.
 

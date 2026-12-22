@@ -271,6 +271,8 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           check(request.revision === p.revision, 'This project changed. Reload before saving.', 409)
           check(title(input.name) && text(input.description, 4000) && R.STATUSES.includes(input.status), 'Invalid project')
           const scope = R.scope(input.scope ?? p.body.scope)
+          // Older clients omit the picker. Only an explicit empty string clears it.
+          if (scope.serviceId === undefined && p.body.scope.serviceId) scope.serviceId = p.body.scope.serviceId
           let ownerId = p.owner_id, ownerName = p.owner_name
           if (input.owner !== undefined && input.owner !== p.owner_id) {
             const o = await one(q, 'SELECT user_id,email,display_name,role FROM outsource.member WHERE workspace_id=$1 AND user_id=$2', [w, input.owner])

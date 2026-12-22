@@ -30,8 +30,13 @@ else {
   apply(src + '/host.patch'); console.log('host.patch upgraded from the previous version')
 }
 const lib = host + '/app/lib/outsource'
+// The public repository carries an empty index. Preserve a private host export on restaging.
+const providers = await readFile(lib + '/server/provider-index.json').catch(e => {
+  if (e.code !== 'ENOENT') throw e
+})
 await rm(lib, {recursive: true, force: true})
 await cp('app/server', lib + '/server', {recursive: true})
+if (providers) await writeFile(lib + '/server/provider-index.json', providers)
 await cp('app/shared', lib + '/shared', {recursive: true})
 for (const f of ['types.d.mts', 'store.d.mts', 'respond.d.mts', 'billing.d.mts', 'directory.d.mts', 'live.d.mts', 'params.d.mts']) await cp(src + '/types/' + f, lib + '/server/' + f)
 await cp(src + '/adapter.ts', lib + '/adapter.ts')
