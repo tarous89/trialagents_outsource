@@ -112,7 +112,7 @@
       },
       "publication": {
         "countries": [],
-        "release_notes": "Version 0.1.10 shows published General contacts and office countries where available, adds New project to the sidebar and guides users to the next step from Overview. Sending still requires separate approval."
+        "release_notes": "Since v0.1.6, search covers 2,500+ CROs and providers across 44 categories and 178 services. Relevant trial experience ranks first. Saving a multi-service scope opens Vendors and updates matches, keeping manual and contacted vendors. Add selected results or all matches. We added office countries and shared contacts where available, clickable cards with Archive, New project in the sidebar and next steps in Overview. We clarified data access and tool use. Email still requires approval."
       }
     }
   }
