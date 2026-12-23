@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "trialagents-outsource",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Find CROs and manage RFPs. Search a database of over 2,500 CROs and specialist providers. Select multiple options across 44 service categories and 178 individual services, from drug discovery to market access. Compare trial experience, shortlist vendors, send requests for proposals and evaluate responses with your team.",
   "author": {
     "name": "Atlas Consulting",
@@ -112,7 +112,7 @@
       },
       "publication": {
         "countries": [],
-        "release_notes": "Version 0.1.9 opens Vendors after saving a scope and adds all matches for the selected services. Scope changes remove outdated automatic matches while keeping contacted and manually added vendors. Project cards are clickable and include an archive icon. No vendor email is sent by scope changes. The server URL, OAuth scopes and tool names are unchanged from 0.1.8."
+        "release_notes": "Version 0.1.10 shows published General contacts and office countries where available, adds New project to the sidebar and guides users to the next step from Overview. Sending still requires separate approval."
       }
     }
   }

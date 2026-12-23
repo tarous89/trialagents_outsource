@@ -13,7 +13,7 @@
       "name": "trialagents-outsource",
       "source": "./plugins/claude",
       "description": "Find CROs and manage RFPs. Search a database of over 2,500 CROs and specialist providers. Select multiple options across 44 service categories and 178 individual services, from drug discovery to market access. Compare trial experience, shortlist vendors, send requests for proposals and evaluate responses with your team.",
-      "version": "0.1.10"
+      "version": "0.1.11"
     }
   ]
 }

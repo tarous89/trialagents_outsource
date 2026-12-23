@@ -62,7 +62,7 @@ See [Provider search](PROVIDER_SEARCH.md) for the catalogue and trial filters.
 2. Use the directory with all selected categories and services together. A vendor may match any selection. Return matching trial roles first. Use service_options to resolve a label before saving a scope.
 3. Check missing details using other sources. Keep missing evidence unknown.
 4. Merge and deduplicate, then propose a longlist (default 10–20) with, for each vendor: why it fits, the source of each claim (*TrialAgents CRO directory*, a cited web page, or *you*), and qualifications checked against the scope with gaps left *Unknown*.
-5. For approved directory matches follow [Provider search](PROVIDER_SEARCH.md). An explicit request for all matches covers every page. Add the vendors the user approves to the Longlist, with their sources; they are saved at once. Contacts are left empty unless the user gives them; Claude does not research named people.
+5. For approved directory matches follow [Provider search](PROVIDER_SEARCH.md). An explicit request for all matches covers every page. Add the vendors the user approves to the Longlist, with their sources; they are saved at once. For missing contacts, use only a user-provided address or a published business mailbox named General. Preserve existing contacts and IDs. Cite the official source and never research named people. Sending requires separate approval.
 
 ## Server work this needs
 
