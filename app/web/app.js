@@ -300,7 +300,16 @@ function renderRail() {
 function renderProjects() {
   const cols = 'grid-template-columns: minmax(260px, 2.4fr) 130px 110px minmax(150px, 1fr) minmax(140px, 1fr);';
   const archived = D.projects.filter(p => p.archived), shown = D.projects.filter(p => !p.archived === !S.archivedList);
-  const rows = shown.map(p => { const recs = p.requests.reduce((n, r) => n + r.recipients.length, 0); return row(cols, ['<button type="button" class="item-link" data-open-project="' + p.id + '">' + E(p.name) + '</button><small class="row-sub">' + E(p.description) + '</small>', tag(p.status, projCls[p.status]), String(p.vendors.length || '—'), recs ? submitted(p).length + ' of ' + recs + ' received' : '—', meta(p.owner)], p.id === S.projectId ? 'current' : ''); });
+  const rows = shown.map(p => {
+    const recs = p.requests.reduce((n, r) => n + r.recipients.length, 0);
+    const archive = !p.archived && canArchive(p) ? '<button type="button" class="project-archive" title="Archive project" aria-label="Archive ' + E(p.name) + '" data-archive-project="' + p.id + '">' +
+      icon('M3 4h18v4H3z M5 8v12h14V8 M10 12h4') + '</button>' : '';
+    return row(cols, [
+      '<button type="button" class="item-link" data-open-project="' + p.id + '">' + E(p.name) + '</button><small class="row-sub">' + E(p.description) + '</small>',
+      tag(p.status, projCls[p.status]), String(p.vendors.length || '—'), recs ? submitted(p).length + ' of ' + recs + ' received' : '—',
+      '<div class="project-owner">' + meta(p.owner) + archive + '</div>'
+    ], 'project-card' + (p.id === S.projectId ? ' current' : ''));
+  });
   const ws = D.workspaces.length > 1 ? '<label class="field" style="margin:0">Workspace<select data-workspace>' + D.workspaces.map(w => '<option value="' + E(w.id) + '"' + (w.id === D.workspace ? ' selected' : '') + '>' + E(w.title) + '</option>').join('') + '</select></label>' : '';
   const toggle = S.archivedList ? '<button data-show-archived="0">Active projects</button>' : archived.length ? '<button data-show-archived="1">Archived (' + archived.length + ')</button>' : '';
   if (S.archivedList) return '<div class="title"><div><h1>Archived projects</h1><small class="title-sub">Read-only. Restore a project to change it.</small></div><div class="title-actions">' + ws + toggle + '</div></div>' +
@@ -321,7 +330,7 @@ const deleteExampleButton = p => '<button class="primary" data-delete-example="'
 const canArchive = p => D.role === 'owner' || p.ownerId === D.user.id;
 const openRequests = p => (p.raw?.recipients || []).filter(r => r.state === 'open').length;
 const firstActive = () => D.projects.find(p => !p.archived)?.id || null;
-const archiveButton = p => canArchive(p) ? (p.archived ? '<button class="primary" data-restore-project="' + p.id + '">Restore project</button>' : '<button data-archive-project="' + p.id + '">Archive</button>') : '';
+const restoreButton = p => canArchive(p) ? '<button class="primary" data-restore-project="' + p.id + '">Restore project</button>' : '';
 function exampleGate(p) {
   drawer('Emails are off in the example project', '<p class="drawer-lead">The example project never emails vendors. Delete it and create your own project to send requests, reminders, answers and notices.</p>', deleteExampleButton(p), {modal: true});
 }
@@ -352,7 +361,7 @@ function renderOverview(p) {
   const reqPanel = p.requests.length ? p.requests.map(r => '<div class="req-row"><div class="req-row-head"><button class="item-link" data-open-request="' + r.id + '">' + E(r.title) + '</button><small class="muted">' + (r.recipients.length ? submitted(p, r.id).length + ' of ' + r.recipients.length + ' received' : 'Draft') + '</small></div>' + (r.recipients.length ? reqBar(p, r) : '') + statChips(p, r) + '</div>').join('') : '<p class="pad">No requests yet.</p>';
   const ms = p.scope.milestones, msPanel = ms.length ? '<ol class="ms-track">' + ms.map(m => { const st = m.date < D.today ? 'done' : m === nextMs ? 'next' : ''; return '<li class="' + st + '"><i></i><span>' + E(m.text) + '</span><small>' + dayY(m.date) + (st === 'next' ? ' · in ' + plural(daysTo(m.date), 'day') : '') + '</small></li>'; }).join('') + '</ol>' : '<p class="pad">No milestones yet. Add them in Scope.</p>';
   const ev = events(p).slice(0, 8).map(([d, k, t, , vn]) => '<div class="feed-row compact">' + kindIcon(k, 'sm') + '<div>' + (vn && vn !== 'A vendor' ? '<span class="item-name">' + E(vn) + '</span> <span class="muted">·</span> ' : '') + E(t) + '</div><div class="feed-end"><small class="muted">' + day(d) + '</small></div></div>').join('');
-  return title(E(p.name), tag(p.status, projCls[p.status]) + (p.archived ? archiveButton(p) : archiveButton(p) + (p.example ? deleteExampleButton(p) : p.award ? '' : '<button class="primary" data-new-request>＋ New request</button>')), E(p.description), ' ') +
+  return title(E(p.name), tag(p.status, projCls[p.status]) + (p.archived ? restoreButton(p) : (p.example ? deleteExampleButton(p) : p.award ? '' : '<button class="primary" data-new-request>＋ New request</button>')), E(p.description), ' ') +
     (p.award ? awardPanel(p) : '') + kpis +
     '<div class="split"><div>' + panel('Needs your attention' + (attention.length ? ' <span class="count">' + attention.length + '</span>' : ''), attention.length ? '<div class="feed">' + attRows + '</div>' : '<p class="pad">' + (p.archived ? 'Archived. Restore the project to act on it.' : 'Nothing needs your attention.') + '</p>') +
     panel('Recent activity', ev ? '<div class="feed">' + ev + '</div>' : '<p class="pad">No activity yet.</p>') + '<p class="muted small-note">Everything on this page is calculated from what happens in the project: requests, responses, questions, ratings and notes.</p></div><div>' +
@@ -381,16 +390,11 @@ function servicePicker(b) {
     '<div class="svc-list">' + serviceStages.map(stage => '<div data-stage><h4>' + E(stage.label) + '</h4>' +
       stage.categories.map(cat => '<div data-category>' + option(cat,true) + cat.services.map(s => option(s)).join('') + '</div>').join('') + '</div>').join('') +
     '<p hidden data-service-empty>No matching services</p></div><button type="button" data-services-done>Done</button></details>' +
-    '<small class="muted">Choose any number. A category includes all services below it.</small></div>';
-}
-function resetMatches() {
-  const box = $('#vendor-matches');
-  if (box) { box.search = null; box.replaceChildren(); }
+    '<small class="muted">A category includes all services below it. Saving adds matches for any selection and removes outdated automatic matches. Contacted and manually added vendors stay.</small></div>';
 }
 function refreshPicker() {
   const ids = pickedServices();
   $('[data-service-caption]').textContent = ids.length ? ids.map(servicePath).join(' · ') : 'Choose categories or services';
-  resetMatches();
 }
 function filterPicker(value) {
   const term = value.trim().toLowerCase();
@@ -419,13 +423,19 @@ function renderScope(p) {
     '<h3 class="sub-h">Assessment criteria</h3><ol class="criteria">' + b.criteria.map(c => '<li>' + E(c.text) + '</li>').join('') + '</ol>' +
     '<h3 class="sub-h">Internal notes</h3>' + notes + '<textarea class="note-input" rows="2" placeholder="Add a note" id="new-note"></textarea><div style="margin-top:8px"><button type="button" data-add-note>Add note</button></div></div></section>' +
     panel('Project', '<div class="pad" style="padding-top:0"><label class="field">Owner and contact for vendors' + ownerSelect('data-owner', p.ownerId) + '</label><small class="muted">The owner is the vendors’ contact and receives the project’s notifications.' + (teamPlan() || HOST ? '' : ' Add team members with the Team plan in Settings › Billing.') + '</small><dl class="details" style="padding:12px 0 0!important"><dt>Status</dt><dd>' + tag(p.status, projCls[p.status]) + '</dd><dt>Created</dt><dd>' + dayY(p.created) + (p.template ? ' from the ' + E(p.template) + ' template' : '') + '</dd></dl></div>');
-  return title('Scope', '<button type="button" data-find-vendors>Find vendors</button><button class="primary" data-edit-scope>Edit scope</button>') + '<div class="split"><div>' + left + '</div><div>' + right + '</div></div>';
+  return title('Scope', '<button class="primary" data-edit-scope>Edit scope</button>') + '<div class="split"><div>' + left + '</div><div>' + right + '</div></div>';
 }
 
 /* ---------- Vendors: the one place to manage vendors and their responses ---------- */
+function vendorsAfterScope() {
+  S.vf = {q:'',segment:'',qual:'',request:'',response:'',assessment:''};
+  go({view:'vendors',reqId:null,respId:null,viewId:null,atRequest:null,atHighlight:null});
+}
 function renderVendors(p) {
-  const head = title('Vendors', '<button type="button" data-find-vendors>Find vendors</button><button class="primary" data-add-vendor>＋ Add vendor</button>');
-  if (!p.vendors.length) return head + '<section class="panel empty-panel"><div><h2>Build a longlist</h2><p>Add vendors yourself, or ask an assistant to find them with TrialAgents Intel. Each qualification it checks cites a source; gaps stay Unknown.</p></div>' + startRow('Find vendors with', 'Find vendors with', 'vendors', '<button type="button" data-add-vendor>Add vendor</button>') + '</section>';
+  const head = title('Vendors', '<button class="primary" data-add-vendor>＋ Add vendor</button>');
+  if (!p.vendors.length) return head + '<section class="panel empty-panel"><div><h2>No vendors yet</h2><p>' +
+    (scopeServices(p.scope).length ? 'No vendors matched the selected services. Try a broader category in Scope or add a vendor manually.' :
+      'Choose services in Scope and save to add matching vendors automatically, or add a vendor manually.') + '</p></div></section>';
   const f = S.vf, opt = (k, label, vals) => '<label style="--control-width: 150px;">' + label + '<select data-vf="' + k + '"><option value="">All</option>' + vals.map(v => '<option' + (f[k] === v ? ' selected' : '') + '>' + E(v) + '</option>').join('') + '</select></label>';
   const filters = '<div class="filters adaptive-bar"><div class="filter-line"><label style="--control-width: 170px;">Search<input type="search" data-vf="q" placeholder="Search vendors" value="' + E(f.q) + '"></label>' + opt('segment', 'Segment', SEGMENTS) + opt('qual', 'Qualifications', ['All required met', 'Not all required met']) + opt('request', 'Request', ['No request', 'Sent', 'Opened', 'In progress', 'Response received', 'Vendor declined', 'Expired', 'Deactivated']) + opt('response', 'Response', ['Received', 'In progress', 'None']) + opt('assessment', 'Assessment', ['Complete', 'In progress', 'Not started']) + '<button type="button" data-vf-reset>Reset</button></div></div>';
   const match = v => {
@@ -1009,7 +1019,7 @@ function scopeDrawer() {
     '<details open><summary>Deliverables</summary><div data-rows="del">' + b.deliverables.map(d => rowInput('del', d.text, d.level)).join('') + '</div><button type="button" data-row-add="del">＋ Add deliverable</button></details>' +
     '<details open><summary>Vendor qualifications</summary><div data-rows="qual">' + b.qualifications.map(q => rowInput('qual', q.text, q.level)).join('') + '</div><button type="button" data-row-add="qual">＋ Add qualification</button></details>' +
     '<details open><summary>' + icon(I.lock) + ' Internal only</summary><label class="field">Assumptions<textarea id="s-assume">' + E(b.assumptions) + '</textarea></label><div class="field">Assessment criteria<div data-rows="crit" class="rows-under-label">' + b.criteria.map(c => rowInput('crit', c.text)).join('') + '</div></div><button type="button" data-row-add="crit">＋ Add criterion</button><p class="muted" style="font-size:13px">Add internal notes on the Scope page; each is saved with your name and the date.</p></details>',
-    '<button type="button" class="primary" data-save-scope>Save</button><button type="button" data-save-scope="find">Save &amp; find vendors</button>');
+    '<button type="button" class="primary" data-save-scope>Save</button>');
 }
 function newRequestDrawer() {
   const p = P(), who = HOST ? HOST.assistant : ASSISTANTS.join(' or ');
@@ -1035,65 +1045,6 @@ function readContacts(root) {
     out.push(c);
   }
   return out;
-}
-function findVendorDrawer(p) {
-  drawer('Find vendors', servicePicker(p.scope) +
-    '<label class="field">Company name (optional)<input id="search-company" type="search" placeholder="Filter by company"></label>' +
-    '<button type="button" class="primary" data-search-vendors>Search</button>' +
-    '<div id="vendor-matches" aria-live="polite"></div>', '');
-  searchVendors().catch(e => notify(e.message));
-  $('#search-company').addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); $('[data-search-vendors]').click(); }
-  });
-}
-function selectedPositions() {
-  return $$('#vendor-matches [data-match]:checked').map(el=>Number(el.value));
-}
-async function searchVendors(more=false) {
-  const box = $('#vendor-matches'), services = pickedServices(), name = $('#search-company').value.trim();
-  $('.svc-picker details').open = false;
-  const state = more ? box.search : {filters:{services,name},project:S.projectId,loaded:0};
-  if (!name && !services.length) state.filters.entire_directory = true;
-  box.search = state;
-  if (!more) box.textContent = 'Searching…';
-  let response;
-  try { response = await C.query('directory.search', {...state.filters,offset:state.loaded}); }
-  catch (e) { if (!more && box.search === state) resetMatches(); throw e; }
-  if (!box.isConnected || box.search !== state || state.project !== S.projectId) return;
-  const {results,total,match_id} = response;
-  if (more && state.match_id !== match_id) { resetMatches(); return notify('Results changed. Search again.'); }
-  if (!total) { box.textContent = 'No matches. Try a broader category or change the company name.'; return; }
-  if (!more) {
-    Object.assign(state,{total,match_id});
-    box.innerHTML = '<details open class="vendor-options"><summary>Choose vendors (' + total + ')</summary><div class="match-bar"><span data-match-count></span><button type="button" data-add-selected disabled>Add selected</button>' +
-      '<button type="button" class="primary" data-add-matches>Add all (' + total + ')</button></div>' +
-      '<small class="muted">' + (state.filters.entire_directory ? 'Showing the entire directory.' : services.length ? 'Matches any selected service.' : 'Filtered by company name.') + ' Add all includes every page and skips existing vendors. No emails are sent.</small>' +
-      '<div data-results></div><button type="button" data-more-vendors>Show more</button></details>';
-  }
-  const link = (url, label) => /^https:\/\//i.test(url || '') ? '<button type="button" class="text-link" data-open-link="' + E(url) + '">' + label + '</button>' : '';
-  $('[data-results]').insertAdjacentHTML('beforeend',results.map(v => '<section class="contact-edit"><label class="match-name"><input type="checkbox" data-match value="' + v.position + '"><strong>' + E(v.name) + '</strong></label><p>' + E(v.services.join(', ')) + '</p><p class="muted">' +
-      E(v.matching_trials ? plural(v.matching_trials, 'recorded trial') + (v.trial_service ? ' · ' + v.trial_service : '') : v.evidence || 'Evidence unknown') +
-      '</p>' + link(v.url, 'Source') + ' ' + link(v.contact_url, 'Contact') + (v.business_email ? '<p>' + E(v.business_email) + '</p>' : '') +
-      '<button type="button" data-use-provider="' + E(v.name) + '" data-offerings="' + E(v.services.join(', ')) + '">Review vendor</button></section>').join(''));
-  state.loaded += results.length;
-  $('[data-match-count]').textContent = state.loaded + ' of ' + total;
-  $('[data-more-vendors]').hidden = state.loaded >= total;
-}
-async function addMatches(all) {
-  const state = $('#vendor-matches')?.search;
-  if (!state || state.project !== S.projectId) return;
-  const {filters,match_id,total,project} = state, positions = selectedPositions();
-  const count = all ? total : positions.length;
-  if (!count) return;
-  if (all && !await askFirst('Add all ' + total + (filters.entire_directory ? ' vendors in the entire directory' : ' matching vendors') + ' to the longlist? Existing vendors will be skipped. No emails will be sent.', 'Add all')) return;
-  if (project !== S.projectId || $('#vendor-matches')?.search !== state) return;
-  const result = await W('vendor.addMatches', {filters,match_id,...(all ? {all:true} : {positions})});
-  if (project === S.projectId && $('#vendor-matches')?.search === state) {
-    closeDrawer();
-    S.vf = {q:'',segment:'',qual:'',request:'',response:'',assessment:''};
-    go({view:'vendors'});
-  }
-  notify(result.added + ' added to the longlist · ' + result.skipped + ' already in the project');
 }
 function addVendorDrawer() {
   drawer('Add vendor', '<label class="field">Organization name *<input class="plan-name" id="av-name" placeholder="Full legal name"></label><div class="grid"><label class="field">Headquarters<input id="av-hq" placeholder="City, country"></label><label class="field">Services<input id="av-services" placeholder="e.g. Phase I clinical conduct"></label></div><details open><summary>Contacts</summary><div id="av-contacts">' + contactRow() + '</div><button type="button" data-add-contact-row>＋ Add another contact</button></details><p class="muted" style="font-size:13px">Requests are emailed to the contacts you choose when sending.</p>', '<button type="button" class="primary" data-create-vendor>Add to longlist</button>');
@@ -1141,7 +1092,8 @@ async function saveDraftRequest() {
 async function downloadAll() { for (const id of $$('[data-file]').map(a => a.dataset.file).filter(x => x && x !== 'all')) await C.download(id); }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,a'); if (!t) return;
+  const t = e.target.closest('button,a') || e.target.closest('.project-card')?.querySelector('[data-open-project]');
+  if (!t) return;
   if (t.tagName === 'A' && t.getAttribute('href') === '#') e.preventDefault();
   (S.surface === 'supplier' && !S.preview ? vendorClick(t, t.dataset) : onClick(t, t.dataset)).catch(err => notify(err.message));
 });
@@ -1217,7 +1169,14 @@ async function onClick(t, d) {
     const scope = {serviceIds: pickedServices(), summary: $('#s-summary').value, geography: $('#s-geo').value, assumptions: $('#s-assume').value, ...(b.contact !== undefined ? {contact: b.contact} : {}),
       milestones: rows('mile').map(x => ({text: x.text, date: x.date})).sort((x, y) => (x.date || '').localeCompare(y.date || '')),
       deliverables: rows('del').map(x => ({id: keep(b.deliverables, x), text: x.text, level: x.level})), qualifications: rows('qual').map(x => ({id: keep(b.qualifications, x), text: x.text, level: x.level})), criteria: rows('crit').map(x => ({id: keep(b.criteria, x), text: x.text}))};
-    return act(t, async () => { await W('project.save', {name: $('#s-name').value.trim() || p.name, description: $('#s-desc').value, status: p.status, owner: $('#s-owner').value || p.ownerId, scope}, p.revision); closeDrawer(); render(); if (d.saveScope === 'find') findVendorDrawer(P()); }, 'Scope saved');
+    return act(t, async () => {
+      const result = await W('project.save', {name: $('#s-name').value.trim() || p.name, description: $('#s-desc').value, status: p.status, owner: $('#s-owner').value || p.ownerId, scope}, p.revision);
+      closeDrawer();
+      vendorsAfterScope();
+      const change = result.vendorChanges;
+      notify(change?.partial ? 'Limited directory available. Previous vendors kept. Save again to refresh.' :
+        change ? 'Scope saved · ' + change.added + ' added · ' + change.removed + ' removed' : 'Scope saved');
+    });
   }
   if (d.addNote != null) { const text = $('#new-note').value.trim(); if (!text) return notify('Write a note first'); return act(t, async () => { await W('project.note', {text}); render(); }, 'Note added'); }
   if (d.handoff) return handoff(d.handoff, d.kind);
@@ -1314,24 +1273,11 @@ async function onClick(t, d) {
   if (d.viewBack != null) return go({viewId: null});
   if (d.viewState) { const v = p.views.find(x => x.id === d.viewState); return act(t, async () => { await W('view.state', {view: v.id, version: v.version, state: viewValues()}); render(); }, 'Values saved', true); }
   if (d.viewRemove) { const v = p.views.find(x => x.id === d.viewRemove); if (!await askFirst('Delete the view “' + v.title + '”?', 'Delete view')) return; return act(t, async () => { await W('view.remove', {view: v.id}); go({viewId: null}); }, 'View deleted'); }
-  if (d.findVendors != null) return findVendorDrawer(p);
   if (d.clearServices != null) {
     for (const el of $$('#drawer [data-service-id]')) el.checked = false;
     refreshPicker(); return;
   }
-  if (d.servicesDone != null) {
-    $('.svc-picker details').open = false;
-    if ($('#vendor-matches') && !$('#vendor-matches').search) return act(t, () => searchVendors());
-    return;
-  }
-  if (d.searchVendors != null || d.moreVendors != null) return act(t, () => searchVendors(d.moreVendors != null));
-  if (d.addSelected != null || d.addMatches != null) return act(t, () => addMatches(d.addMatches != null));
-  if (d.useProvider != null) {
-    addVendorDrawer();
-    $('#av-name').value = d.useProvider;
-    $('#av-services').value = d.offerings;
-    return;
-  }
+  if (d.servicesDone != null) { $('.svc-picker details').open = false; return; }
   if (d.addVendor != null) return addVendorDrawer();
   if (d.addContactRow != null) { $('#av-contacts').insertAdjacentHTML('beforeend', contactRow()); return; }
   if (d.createVendor != null) {
@@ -1381,16 +1327,9 @@ async function vendorClick(t, d) {
 
 document.addEventListener('input', e => {
   if (e.target.matches('[data-filter-services]')) filterPicker(e.target.value);
-  if (e.target.id === 'search-company') resetMatches();
 });
 document.addEventListener('change', e => {
   if (e.target.matches('[data-service-id]')) return refreshPicker();
-  if (e.target.matches('[data-match]')) {
-    const n = selectedPositions().length, btn = $('[data-add-selected]');
-    btn.disabled = !n;
-    btn.textContent = n ? 'Add selected (' + n + ')' : 'Add selected';
-    return;
-  }
   const t = e.target, d = t.dataset;
   if (S.surface === 'supplier') {
     if (d.qAttach && !S.preview) { S.sup.pending[d.qAttach] = [...(S.sup.pending[d.qAttach] || []), ...t.files]; $('#qf-' + d.qAttach).innerHTML = fileChips([...chips(VX.response?.files?.[d.qAttach]), ...S.sup.pending[d.qAttach].map(f => ({name: f.name, size: C.size(f.size)}))]); t.value = ''; }
@@ -1496,7 +1435,12 @@ async function navigate(t) {
 }
 // Reload the records after changes made in the chat, keeping the screen.
 async function refresh(draw = true) {
+  const previous = S.projectId && P()?.raw?.project?.scopeRevision;
   D = await C.load(D.workspace);
+  // Changes from the assistant refresh the embedded panel. Ignore owner-only edits.
+  const current = S.projectId && D.projects.find(p => p.id === S.projectId)?.raw?.project?.scopeRevision;
+  if (HOST && draw && S.projectId && current != null && previous !== current &&
+      ['scope','vendors','overview'].includes(S.view) && !$('#drawer').open && !S.busy) return vendorsAfterScope();
   if (S.projectId && !D.projects.some(p => p.id === S.projectId)) Object.assign(S, {projectId: firstActive(), view: 'projects'});
   if (draw) render();
 }
