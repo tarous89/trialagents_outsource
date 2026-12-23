@@ -164,6 +164,13 @@ function matchVendors(dir, input, providers) {
   return {...base,service_options:matches,results:[...unique.values()]}
 }
 
+// Scope is deliberately narrower than a directory search. No selection means no
+// automatic vendors, and the complete match set is independent of page size.
+export function scopeMatches(dir, scope, providers = records) {
+  const services = scope.serviceIds ?? (scope.serviceId ? [scope.serviceId] : [])
+  return services.length ? matchVendors(dir, {services}, providers).results : []
+}
+
 export const vendorKey = name => String(name).normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ')
 const matchId = results => createHash('sha256').update(JSON.stringify(results)).digest('hex')
 

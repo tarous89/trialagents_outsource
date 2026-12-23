@@ -7,7 +7,7 @@
 import {createHash, randomBytes, randomUUID} from 'node:crypto'
 import * as R from './rules.mjs'
 import {seedExample} from './example.mjs'
-import {findVendors,directorySelection,vendorKey} from './directory.mjs'
+import {findVendors,directorySelection,vendorKey,scopeMatches} from './directory.mjs'
 import '../shared/views.js'
 const V = globalThis.OUTSOURCE_VIEWS
 // Stable JSON (sorted keys): jsonb reorders keys, so hashes are taken over this form.
@@ -88,6 +88,64 @@ const sendOps = new Set(['request.send', 'recipient.remind', 'recipient.deactiva
 
 // account: the host's own account records ({read(user), save(user, input), support(user, message)}), so an assistant's
 // panel, which cannot open the website's account pages, shows Personal and Support itself.
+const loggedContact = v => v.notice || Boolean(v.log?.length)
+const offerings = row => row.services.join(', ').slice(0,1000)
+
+// The marker is server-owned. A manually added directory result is never
+// managed by Scope, even if it is also a match on the next save.
+function directoryVendor(row, source, automatic = false) {
+  const sources = [row.url, row.example_trial && 'CTIS ' + row.example_trial].filter(v => v && v.length <= 300)
+  const body = R.vendor({name: row.name, services: offerings(row),
+    suggested: ASSISTANTS.includes(source) ? {by: source, date: new Date().toISOString().slice(0,10), sources} : null})
+  if (automatic) body.scopeMatch = body.services
+  return {id: randomUUID(), body, sources}
+}
+async function insertVendors(q, w, project, additions) {
+  if (additions.length) await q(`INSERT INTO outsource.vendor(workspace_id,project_id,id,body,segment)
+    SELECT $1,$2,x.id,x.body,'Longlist' FROM jsonb_to_recordset($3::jsonb) AS x(id uuid,body jsonb)`, [w,project,json(additions)])
+}
+
+// Runs in the same workspace write transaction and retry receipt as the scope.
+// Keep existing IDs and reviewed details. Only remove automatic rows with no
+// outreach, even if a request has expired or was deactivated.
+async function syncScope(q, w, project, scope, directory, user, source) {
+  const selected = scope.serviceIds?.length || scope.serviceId
+  check(!selected || directory, 'Vendor search is unavailable. Try saving again shortly.', 503)
+  const dir = selected ? await directory() : null
+  const partial = dir?.updated === null
+  const matches = scopeMatches(dir, scope)
+  const missing = new Map(matches.map(row => [vendorKey(row.name), row]))
+  const previous = await q(`SELECT id,body,log,notice FROM outsource.vendor
+    WHERE workspace_id=$1 AND project_id=$2 FOR UPDATE`, [w,project])
+  const obsolete = [], updates = []
+  for (const v of previous) {
+    const key = vendorKey(v.body.name), match = missing.get(key)
+    missing.delete(key)
+    if (v.body.scopeMatch === undefined) continue
+    if (!match) {
+      if (!partial && !loggedContact(v)) obsolete.push(v.id)
+    } else if (v.body.services === v.body.scopeMatch && v.body.services !== offerings(match)) {
+      updates.push({id:v.id, services:offerings(match)})
+    }
+  }
+  const removed = obsolete.length ? await q(`DELETE FROM outsource.vendor v
+    WHERE v.workspace_id=$1 AND v.project_id=$2 AND v.id IN (SELECT value::uuid FROM jsonb_array_elements_text($3::jsonb))
+      AND v.body ? 'scopeMatch' AND v.notice IS NULL
+      AND NOT EXISTS (SELECT 1 FROM outsource.recipient r WHERE r.workspace_id=$1 AND r.project_id=$2 AND r.vendor_id=v.id)
+      AND NOT EXISTS (SELECT 1 FROM outsource.award a WHERE a.workspace_id=$1 AND a.project_id=$2 AND a.vendor_id=v.id)
+    RETURNING v.id, v.body->>'name' AS name`, [w,project,json(obsolete)]) : []
+  if (updates.length) await q(`UPDATE outsource.vendor v SET body=v.body || jsonb_build_object('services',x.services,'scopeMatch',x.services)
+    FROM jsonb_to_recordset($3::jsonb) AS x(id uuid,services text)
+    WHERE v.workspace_id=$1 AND v.project_id=$2 AND v.id=x.id`, [w,project,json(updates)])
+  const additions = Array.from(missing.values(), row => directoryVendor(row, source, true))
+  await insertVendors(q,w,project,additions)
+  const changes = {added:additions.length, removed:removed.length, updated:updates.length, partial}
+  if (additions.length || removed.length || updates.length) {
+    await audit(q,w,project,user,source,'vendor.scope',project,{...changes, additions:additions.map(({id,body})=>({id,name:body.name})), removals:removed})
+  }
+  return changes
+}
+
 export function outsource(db, {origin = 'https://outsource.trialagents.com', billing, directory, account} = {}) {
   const vendorLink = token => origin + '/r/' + token
   const appLink = (w, p, v) => origin + '/?workspace=' + w + (p ? '&project=' + p : '') + (v ? '&vendor=' + v : '')
@@ -264,7 +322,9 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           const id = randomUUID(), scope = R.scope(input.scope ?? {})
           await q('INSERT INTO outsource.project(workspace_id,id,name,status,owner_id,owner_name,template,body) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
             [w, id, input.name.trim(), 'Scoping', user.id, person(user), input.template || '', json({description: input.description || '', scope, notes: []})])
-          await audit(q, w, id, user, source, op, id, {name: input.name}); result = {id, revision: 0}; break
+          await audit(q, w, id, user, source, op, id, {name: input.name}); result = {id, revision: 0}
+          if (input.scope != null) result.vendorChanges = await syncScope(q,w,id,scope,directory,user,source)
+          break
         }
         case 'project.save': {
           const p = await project(input.project, true)
@@ -285,9 +345,12 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
             if (o.user_id !== user.id) await queueMail(q, w, {template: 'teamOwner', to: o.email, userId: o.user_id, category: 'owner', project: p.id, context: {...sender, project: input.name, link: appLink(w, p.id)}})
           }
           const body = {...p.body, description: input.description || '', scope}
+          if (input.scope != null) body.scopeRevision = p.revision + 1
           await q('UPDATE outsource.project SET name=$3,status=$4,owner_id=$5,owner_name=$6,body=$7,revision=revision+1 WHERE workspace_id=$1 AND id=$2', [w, p.id, input.name.trim(), input.status, ownerId, ownerName, json(body)])
           await audit(q, w, p.id, user, source, op, p.id, {before: {name: p.name, status: p.status, owner: p.owner_name, ...p.body, notes: undefined}, after: {name: input.name, status: input.status, owner: ownerName, description: body.description, scope}})
-          result = {revision: p.revision + 1}; break
+          result = {revision: p.revision + 1}
+          if (input.scope != null) result.vendorChanges = await syncScope(q,w,p.id,scope,directory,user,source)
+          break
         }
         case 'project.note': {
           const p = await project(input.project, true)
@@ -342,14 +405,10 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
             const key = vendorKey(row.name)
             if (seen.has(key)) continue
             seen.add(key)
-            const sources = [row.url, row.example_trial && 'CTIS ' + row.example_trial].filter(v=>v && v.length<=300)
-            const body = R.vendor({name: row.name, services:row.services.join(', ').slice(0,1000),
-              suggested: ASSISTANTS.includes(source) ? {by:source,date:new Date().toISOString().slice(0,10),sources} : null})
-            additions.push({id:randomUUID(),body,sources})
+            additions.push(directoryVendor(row,source))
           }
           if (additions.length) {
-            await q(`INSERT INTO outsource.vendor(workspace_id,project_id,id,body,segment)
-              SELECT $1,$2,x.id,x.body,'Longlist' FROM jsonb_to_recordset($3::jsonb) AS x(id uuid,body jsonb)`, [w,p.id,json(additions)])
+            await insertVendors(q,w,p.id,additions)
             await audit(q,w,p.id,user,source,op,p.id,{added:additions.length,vendors:additions.map(({id,body,sources})=>({id,name:body.name,sources}))})
           }
           result = {added:additions.length, skipped:selected.length-additions.length}
@@ -362,6 +421,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           check(uuid(id), 'Invalid vendor')
           const was = await one(q, 'SELECT * FROM outsource.vendor WHERE workspace_id=$1 AND project_id=$2 AND id=$3 FOR UPDATE', [w, p.id, id])
           if (was) {
+            if (was.body.scopeMatch !== undefined && vendorKey(was.body.name) === vendorKey(body.name)) body.scopeMatch = was.body.scopeMatch
             const r = await one(q, 'SELECT contacts FROM outsource.recipient WHERE workspace_id=$1 AND project_id=$2 AND vendor_id=$3', [w, p.id, id])
             check(!r || r.contacts.every(c => body.contacts.some(x => x.id === c)), 'A contact who received the request cannot be removed', 409)
             await q('UPDATE outsource.vendor SET body=$4 WHERE workspace_id=$1 AND project_id=$2 AND id=$3', [w, p.id, id, json(body)])
@@ -374,6 +434,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
         }
         case 'vendor.remove': {
           const p = await project(input.project), v = await vendor(p, input.vendor)
+          check(!loggedContact(v), 'A contacted vendor stays in the project. Move it to Not selected instead.', 409)
           check(!(await one(q, 'SELECT 1 FROM outsource.recipient WHERE workspace_id=$1 AND project_id=$2 AND vendor_id=$3', [w, p.id, v.id])), 'A vendor that received a request stays in the project. Move it to Not selected instead.', 409)
           await q('DELETE FROM outsource.vendor WHERE workspace_id=$1 AND project_id=$2 AND id=$3', [w, p.id, v.id])
           await audit(q, w, p.id, user, source, op, v.id, {name: v.body.name}); break
@@ -406,7 +467,9 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
         }
         case 'vendor.qualify': {
           const p = await project(input.project), v = await vendor(p, input.vendor)
-          const body = R.vendor({...v.body, fit: input.fit}), quals = new Set(p.body.scope.qualifications.map(x => x.id))
+          const {scopeMatch, ...details} = v.body
+          const body = R.vendor({...details, fit: input.fit}), quals = new Set(p.body.scope.qualifications.map(x => x.id))
+          if (scopeMatch !== undefined) body.scopeMatch = scopeMatch
           check(Object.keys(body.fit).every(k => quals.has(k)), 'Unknown qualification')
           // Checked once every qualification has a value other than Unknown.
           const qualified = p.body.scope.qualifications.every(x => body.fit[x.id] && body.fit[x.id][0] !== 'Unknown') ? v.qualified ?? {by: person(user), byId: user.id, date: new Date().toISOString()} : null
@@ -657,7 +720,7 @@ export async function readProject(q, w, id) {
   const now = new Date()
   return {
     project: {id: p.id, name: p.name, status: p.status, owner: p.owner_name, ownerId: p.owner_id, template: p.template, created: p.created_at, revision: p.revision, example: p.example, archived: p.archived_at ?? null, archivedBy: p.archived_by || undefined, ...p.body},
-    vendors: vendors.map(v => ({id: v.id, ...v.body, segment: v.segment, comments: v.comments, log: v.log, qualified: v.qualified, notice: v.notice})),
+    vendors: vendors.map(({body:{scopeMatch, ...body}, ...v}) => ({id: v.id, ...body, segment: v.segment, comments: v.comments, log: v.log, qualified: v.qualified, notice: v.notice})),
     requests: requests.map(r => ({id: r.id, ...r.body, revision: r.revision, created: r.created_at, sent: r.sent_at})),
     recipients: recipients.map(r => ({...r, state: recipientState(r, responses.find(s => s.vendor_id === r.vendor_id)), expired: !r.deactivated_at && new Date(r.due_at) <= now})),
     responses, messages, ratings, award: award[0] ?? null, files, views,

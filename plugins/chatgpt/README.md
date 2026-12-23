@@ -10,7 +10,9 @@ The skill tells ChatGPT which tool to use. After you sign in, the tools ask Tria
 
 For example, `search_outsource_directory` searches the provider directory by service. Relevant clinical trial experience ranks first. For other work, results can rely on a provider’s published service information. Missing evidence stays unknown.
 
-Select several categories or services in Scope, then open Find vendors. Choose individual matches or use **Add all** for every page. You can also ask to “find all vendors for these services and add every match to my longlist.” The plugin uses `add_outsource_vendors` to add the approved matches. It skips existing vendors and sends no email.
+Select services or categories in Scope and save. Vendors opens with every matching provider. When you change the services, the app adds new matches and removes outdated automatic matches. It keeps manually added vendors and anyone already contacted. Saving a scope never emails vendors.
+
+In Projects, select anywhere on a project card to open it. Hover over the card or focus it with the keyboard to reveal Archive. On touchscreens the icon stays visible.
 
 Searching leaves your vendor list unchanged. After you approve a vendor, `add_outsource_vendor` can save it to your project. Sending a vendor email is a separate action through `send_outsource_email`. The EX-204 example never sends emails.
 

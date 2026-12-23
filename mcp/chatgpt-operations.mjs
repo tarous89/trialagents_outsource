@@ -32,8 +32,8 @@ read('read_outsource_view_guide', 'view_guide', 'Read the custom view guide', 'B
 
 const edit = (name, action, title, description, required, optional = [], {effect = 'change', world = false, describe = {}} = {}) =>
   define(name, {handler: 'edit_outsource_project', selector: {action}, title, description, required: ['request_id', ...required], optional: ['workspace', ...optional], effect, world, describe})
-edit('create_outsource_project', 'create_project', 'Create a project', 'Create a vendor selection project, optionally with its scope.', ['name'], ['description', 'template', 'scope'], {effect: 'add'})
-edit('update_outsource_project', 'update_project', 'Update a project', 'Change a project\'s name, description, status, owner or scope. Given fields replace the current ones. Changing the owner emails the new owner.', ['project', 'revision'], ['name', 'description', 'status', 'owner', 'scope'],
+edit('create_outsource_project', 'create_project', 'Create a project', 'Create a vendor selection project. Selected scope services automatically add all matching vendors without emailing them.', ['name'], ['description', 'template', 'scope'], {effect: 'add'})
+edit('update_outsource_project', 'update_project', 'Update a project', 'Change a project\'s name, description, status, owner or scope. Saving scope adds all service matches and removes obsolete automatic matches. Manual and contacted vendors stay. Omit scope for unrelated edits. Changing the owner emails the new owner.', ['project', 'revision'], ['name', 'description', 'status', 'owner', 'scope'],
   {world: true, describe: {revision: 'The project revision you read.', owner: 'A member\'s user ID.'}})
 edit('delete_outsource_project', 'delete_project', 'Delete a project', 'Delete a project and everything in it.', ['project'])
 edit('archive_outsource_project', 'archive_project', 'Archive a project', 'Archive a project when the user asks: it is listed apart and read-only until restored. Requests still open for vendors are closed (vendors can no longer answer; nobody is emailed), only with close_open_requests once the user agreed.', ['project'], ['close_open_requests'],
@@ -45,7 +45,7 @@ edit('add_outsource_vendors', 'add_directory_vendors', 'Add directory vendors', 
 edit('add_outsource_vendor', 'save_vendor', 'Add a vendor', 'Add a vendor the user approved to a project, saved at once with the source of each claim. New vendors start on the Longlist unless a segment is given. No email is sent.', ['project', 'details'], ['segment'],
   {effect: 'add', describe: {segment: 'Where the vendor starts. Default Longlist.'}})
 edit('update_outsource_vendor', 'save_vendor', 'Update a vendor', 'Change a vendor\'s details; what is not given is kept. The contact list, when given, replaces the current one.', ['project', 'vendor', 'details'], [], {describe: {vendor: 'The vendor ID.'}})
-edit('remove_outsource_vendor', 'remove_vendor', 'Remove a vendor', 'Remove a vendor that has not been sent a request.', ['project', 'vendor'], [], {describe: {vendor: 'The vendor ID.'}})
+edit('remove_outsource_vendor', 'remove_vendor', 'Remove a vendor', 'Remove an uncontacted vendor with no communication log.', ['project', 'vendor'], [], {describe: {vendor: 'The vendor ID.'}})
 edit('move_outsource_vendor', 'move_vendor', 'Move a vendor', 'Move a vendor to another segment. Nobody is emailed; notices go through send_outsource_email.', ['project', 'vendor', 'segment'], [], {describe: {vendor: 'The vendor ID.'}})
 edit('comment_outsource_vendor', 'comment_vendor', 'Comment on a vendor', 'Add an internal comment to a vendor.', ['project', 'vendor', 'text'], [], {effect: 'add', describe: {vendor: 'The vendor ID.'}})
 edit('log_outsource_vendor_activity', 'log_vendor', 'Log vendor activity', 'Log a meeting, call, note or other activity with a vendor.', ['project', 'vendor', 'kind', 'text', 'date'], [], {effect: 'add', describe: {vendor: 'The vendor ID.', date: 'YYYY-MM-DD.'}})

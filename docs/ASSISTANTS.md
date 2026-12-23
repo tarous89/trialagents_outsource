@@ -58,7 +58,7 @@ Outsource additions: a view belongs to a project and lives where the prototype a
 
 See [Provider search](PROVIDER_SEARCH.md) for the catalogue and trial filters.
 
-1. Read the scope, preserving serviceIds and legacy serviceId selections.
+1. Read the scope and preserve serviceIds and legacy serviceId selections. Saving the scope fills Vendors automatically. Show Vendors and summarize vendorChanges. Only use additional directory actions for separate requests.
 2. Use the directory with all selected categories and services together. A vendor may match any selection. Return matching trial roles first. Use service_options to resolve a label before saving a scope.
 3. Check missing details using other sources. Keep missing evidence unknown.
 4. Merge and deduplicate, then propose a longlist (default 10–20) with, for each vendor: why it fits, the source of each claim (*TrialAgents CRO directory*, a cited web page, or *you*), and qualifications checked against the scope with gaps left *Unknown*.

@@ -112,7 +112,7 @@ dialog.drawer.modal>.grip{display:none}
 #drawer .svc-picker {margin:14px 0;font-size:14px;min-width:0}
 #drawer .svc-picker details {padding:0;margin:6px 0;border:1px solid #bcc9d7;border-radius:9px;background:white}
 #drawer .svc-picker summary {padding:10px 12px;margin:0;cursor:pointer;overflow-wrap:anywhere;max-height:115px;overflow:auto}
-#drawer .svc-controls,.match-bar,.match-name {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#drawer .svc-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #drawer .svc-controls {padding:8px 10px}
 #drawer .svc-controls input {flex:1;min-width:110px;border:1px solid #bcc9d7;padding:8px;border-radius:6px}
 #drawer .svc-list {max-height:min(42vh,340px);overflow:auto;overscroll-behavior:contain}
@@ -120,10 +120,18 @@ dialog.drawer.modal>.grip{display:none}
 #drawer .svc-item {display:flex;align-items:center;gap:9px;padding:8px 12px 8px 34px;cursor:pointer;font-weight:400}
 #drawer .svc-item:hover,#drawer .svc-item:has(input:checked) {background:#eef6ff}
 #drawer .svc-category {padding-left:12px;font-weight:650}
-#drawer .svc-picker [hidden],#vendor-matches [hidden] {display:none!important}
-#drawer .svc-item input,#drawer .match-name input {width:17px;height:17px;flex:none;margin:0}
+#drawer .svc-picker [hidden] {display:none!important}
+#drawer .svc-item input {width:17px;height:17px;flex:none;margin:0}
 #drawer [data-services-done] {display:block;margin:8px 10px 8px auto}
-#drawer .match-bar {position:sticky;top:0;padding:10px 0;background:white;z-index:2}
-#drawer .match-bar span {margin-right:auto;font-size:13px}
-#drawer .match-name {cursor:pointer}
-#drawer .match-name strong {flex:1;overflow-wrap:anywhere}
+
+/* Keep archive distinct from the project link, including on touch and keyboard. */
+.project-card {cursor:pointer}
+.project-card .project-owner {display:flex;gap:6px;align-items:center;justify-content:space-between}
+.project-card .project-owner .meta {min-width:0;overflow-wrap:anywhere}
+.project-card button.project-archive {display:inline-flex;flex:0 0 34px;height:34px;align-items:center;justify-content:center;padding:6px;border:0;border-radius:7px;box-shadow:none;background:transparent;color:#536879;opacity:0;pointer-events:none}
+.project-card .project-archive svg {width:19px;height:19px}
+.project-card:hover .project-archive,.project-card:focus-within .project-archive {opacity:1;pointer-events:auto}
+.project-card button.project-archive:hover,.project-card button.project-archive:focus-visible {background:#e2ebf5;color:#182f47}
+@media (hover:none) {
+  .project-card button.project-archive {opacity:1;pointer-events:auto}
+}

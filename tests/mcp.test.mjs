@@ -327,6 +327,10 @@ test('ChatGPT: operations run the shared handlers as the person, recorded as Cha
   assert.ok((await chatgpt('open_outsource', {workspace, project}))._meta.outsource.panel_instance)
 
   const batch = await ok('create_outsource_project', {request_id: randomUUID(), name: 'Directory batch', scope: {serviceIds: ['operations', 'monitoring']}})
+  assert.equal(batch.vendorChanges.added, 2)
+  assert.match(batch.url, /\/vendors$/)
+  const clear = await ok('update_outsource_project', {request_id: randomUUID(), project: batch.project, revision: batch.revision, scope: {serviceIds: []}})
+  assert.equal(clear.vendorChanges.removed, 2)
   const filters = {services: ['operations', 'monitoring']}
   const matches = await ok('search_outsource_directory', {...filters, limit: 1})
   assert.equal(matches.total, 2)

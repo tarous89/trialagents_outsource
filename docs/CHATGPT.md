@@ -54,6 +54,10 @@ OpenAI's Apps SDK pages could not be read from the build environment (its networ
 
 Every string a user or model sees comes from the host name (`HOST.assistant` in the view, `assistantFor(audience)` on the server): button labels, instructions, tool results, audit source and the drafted-by provenance. The ChatGPT bundle contains no Claude text and the Claude bundle no ChatGPT text. The build gives each panel only its own assistant's name and mark, and `tests/naming.test.mjs` enforces this. The exceptions it allows are listed in that test, each with its reason.
 
+## Saving a scope
+
+The existing project tools synchronize service matches on scope saves. Show Vendors and report vendorChanges. Omit scope for unrelated changes. The bulk tool is still available for additional searches.
+
 ## Adding search results
 
 Use `search_outsource_directory` with every selected category and service, then `add_outsource_vendors` for approved positions or explicitly requested all matches. This additive tool skips existing vendors and cannot send email. See [Provider search](PROVIDER_SEARCH.md) for paging and repeat requests.
