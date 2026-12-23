@@ -7,7 +7,7 @@
 import {createHash, randomBytes, randomUUID} from 'node:crypto'
 import * as R from './rules.mjs'
 import {seedExample} from './example.mjs'
-import {findVendors,directorySelection,vendorKey,scopeMatches} from './directory.mjs'
+import {findVendors,directorySelection,vendorKey,scopeMatches,businessProfile} from './directory.mjs'
 import '../shared/views.js'
 const V = globalThis.OUTSOURCE_VIEWS
 // Stable JSON (sorted keys): jsonb reorders keys, so hashes are taken over this form.
@@ -91,14 +91,39 @@ const sendOps = new Set(['request.send', 'recipient.remind', 'recipient.deactiva
 const loggedContact = v => v.notice || Boolean(v.log?.length)
 const offerings = row => row.services.join(', ').slice(0,1000)
 
+// Apply to old projects on read without mutating them or filling over a user
+// contact. A stable ID binds the send screen to this exact vendor and mailbox.
+function generalContact(id, profile) {
+  const email = profile?.business_email
+  if (!email || !profile.business_email_source || !R.email(email)) return []
+  return R.contacts([{id:'general_'+hash(id+'|'+email).slice(0,32),name:'General',email,title:'Business enquiries'}])
+}
+function resolveContacts(id, body, profile) {
+  return body.contacts?.length || body.directory?.skipContact ? (body.contacts ?? []) : generalContact(id,profile)
+}
+function projectVendor(v, example) {
+  const {scopeMatch, directory, ...body} = v.body
+  const profile = !example && businessProfile(body.name,directory?.website)
+  const contacts = resolveContacts(v.id, v.body, profile)
+  const info = profile ? {website:profile.website, contact_url:profile.contact_url, office_countries:profile.office_countries,
+    business_email_source:contacts.some(c=>c.email === profile.business_email) ? profile.business_email_source : null} : {}
+  return {id:v.id, ...body, ...info, contacts, segment:v.segment, comments:v.comments, log:v.log, qualified:v.qualified, notice:v.notice}
+}
+
 // The marker is server-owned. A manually added directory result is never
 // managed by Scope, even if it is also a match on the next save.
 function directoryVendor(row, source, automatic = false) {
   const sources = [row.url, row.example_trial && 'CTIS ' + row.example_trial].filter(v => v && v.length <= 300)
   const body = R.vendor({name: row.name, services: offerings(row),
     suggested: ASSISTANTS.includes(source) ? {by: source, date: new Date().toISOString().slice(0,10), sources} : null})
+  const id = randomUUID()
+  const profile = businessProfile(row.name,row.website)
+  if (profile) {
+    body.directory = {website:profile.website}
+    body.contacts = generalContact(id,profile)
+  }
   if (automatic) body.scopeMatch = body.services
-  return {id: randomUUID(), body, sources}
+  return {id, body, sources}
 }
 async function insertVendors(q, w, project, additions) {
   if (additions.length) await q(`INSERT INTO outsource.vendor(workspace_id,project_id,id,body,segment)
@@ -200,7 +225,7 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
       }
       const people = (v, r) => v.body.contacts.filter(c => r.contacts.includes(c.id))
       const owner = async p => one(q, 'SELECT user_id,email,display_name FROM outsource.member WHERE workspace_id=$1 AND user_id=coalesce($2,(SELECT owner_id FROM outsource.workspace WHERE id=$1))', [w, p.owner_id])
-      const vendorCtx = (p, v, r, c, extra = {}) => ({...sender, vendor: v.body.name, contact: c.firstName || first(c.name), project: p.name, request: r.request.title, openUntil: day(r.due_at), link: vendorLink(r.token), ...extra})
+      const vendorCtx = (p, v, r, c, extra = {}) => ({...sender, vendor: v.body.name, contact: c.name === 'General' ? 'team' : c.firstName || first(c.name), project: p.name, request: r.request.title, openUntil: day(r.due_at), link: vendorLink(r.token), ...extra})
       // One email per contact on the request; link-bearing rows carry the token so the
       // worker drops them if the request is resent or deactivated before delivery.
       const mailContacts = async (template, p, v, r, extra = {}, opts = {}) => {
@@ -421,7 +446,13 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           check(uuid(id), 'Invalid vendor')
           const was = await one(q, 'SELECT * FROM outsource.vendor WHERE workspace_id=$1 AND project_id=$2 AND id=$3 FOR UPDATE', [w, p.id, id])
           if (was) {
-            if (was.body.scopeMatch !== undefined && vendorKey(was.body.name) === vendorKey(body.name)) body.scopeMatch = was.body.scopeMatch
+            if (vendorKey(was.body.name) === vendorKey(body.name)) {
+              if (was.body.scopeMatch !== undefined) body.scopeMatch = was.body.scopeMatch
+              if (was.body.directory) body.directory = was.body.directory
+              const profile = businessProfile(body.name,body.directory?.website)
+              if (profile && !body.contacts.length && resolveContacts(id,was.body,profile).length)
+                body.directory = {website:profile.website,skipContact:true}
+            }
             const r = await one(q, 'SELECT contacts FROM outsource.recipient WHERE workspace_id=$1 AND project_id=$2 AND vendor_id=$3', [w, p.id, id])
             check(!r || r.contacts.every(c => body.contacts.some(x => x.id === c)), 'A contact who received the request cannot be removed', 409)
             await q('UPDATE outsource.vendor SET body=$4 WHERE workspace_id=$1 AND project_id=$2 AND id=$3', [w, p.id, id, json(body)])
@@ -467,9 +498,10 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
         }
         case 'vendor.qualify': {
           const p = await project(input.project), v = await vendor(p, input.vendor)
-          const {scopeMatch, ...details} = v.body
+          const {scopeMatch, directory: metadata, ...details} = v.body
           const body = R.vendor({...details, fit: input.fit}), quals = new Set(p.body.scope.qualifications.map(x => x.id))
           if (scopeMatch !== undefined) body.scopeMatch = scopeMatch
+          if (metadata) body.directory = metadata
           check(Object.keys(body.fit).every(k => quals.has(k)), 'Unknown qualification')
           // Checked once every qualification has a value other than Unknown.
           const qualified = p.body.scope.qualifications.every(x => body.fit[x.id] && body.fit[x.id][0] !== 'Unknown') ? v.qualified ?? {by: person(user), byId: user.id, date: new Date().toISOString()} : null
@@ -511,6 +543,16 @@ export function outsource(db, {origin = 'https://outsource.trialagents.com', bil
           for (const x of input.recipients) {
             check(x && uuid(x.vendor) && !seen.has(x.vendor), 'Invalid vendor'); seen.add(x.vendor)
             const v = await vendor(p, x.vendor)
+            // Persist legacy directory contacts before the recipient references
+            // them. Roll back with the send if any ID changed since review.
+            if (!p.example && !v.body.contacts?.length) {
+              const profile = businessProfile(v.body.name,v.body.directory?.website)
+              const contacts = resolveContacts(v.id,v.body,profile)
+              if (contacts.length) {
+                v.body = {...v.body,contacts,directory:{website:profile.website}}
+                await q('UPDATE outsource.vendor SET body=$4 WHERE workspace_id=$1 AND project_id=$2 AND id=$3', [w,p.id,v.id,json(v.body)])
+              }
+            }
             check(Array.isArray(x.contacts) && x.contacts.length > 0 && x.contacts.every(c => v.body.contacts.some(k => k.id === c)), 'Choose at least one contact at ' + v.body.name)
             check(!(await one(q, 'SELECT 1 FROM outsource.recipient WHERE workspace_id=$1 AND project_id=$2 AND vendor_id=$3', [w, p.id, v.id])), v.body.name + ' already has a request in this project', 409)
             const r = {request_id: rq.id, request: rq.body, contacts: [...new Set(x.contacts)], token: randomBytes(24).toString('base64url'), due_at: due}
@@ -720,7 +762,7 @@ export async function readProject(q, w, id) {
   const now = new Date()
   return {
     project: {id: p.id, name: p.name, status: p.status, owner: p.owner_name, ownerId: p.owner_id, template: p.template, created: p.created_at, revision: p.revision, example: p.example, archived: p.archived_at ?? null, archivedBy: p.archived_by || undefined, ...p.body},
-    vendors: vendors.map(({body:{scopeMatch, ...body}, ...v}) => ({id: v.id, ...body, segment: v.segment, comments: v.comments, log: v.log, qualified: v.qualified, notice: v.notice})),
+    vendors: vendors.map(v => projectVendor(v,p.example)),
     requests: requests.map(r => ({id: r.id, ...r.body, revision: r.revision, created: r.created_at, sent: r.sent_at})),
     recipients: recipients.map(r => ({...r, state: recipientState(r, responses.find(s => s.vendor_id === r.vendor_id)), expired: !r.deactivated_at && new Date(r.due_at) <= now})),
     responses, messages, ratings, award: award[0] ?? null, files, views,

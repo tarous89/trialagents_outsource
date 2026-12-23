@@ -61,3 +61,5 @@ The existing project tools synchronize service matches on scope saves. Show Vend
 ## Adding search results
 
 Use `search_outsource_directory` with every selected category and service, then `add_outsource_vendors` for approved positions or explicitly requested all matches. This additive tool skips existing vendors and cannot send email. See [Provider search](PROVIDER_SEARCH.md) for paging and repeat requests.
+
+ChatGPT 0.1.10 uses the same server and tools. Provider records include available office countries, official links and a General contact. Preserve existing contacts and IDs on updates. Confirm recipients before sending. See [Provider search](PROVIDER_SEARCH.md).

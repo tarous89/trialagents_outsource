@@ -135,7 +135,8 @@ function matchVendors(dir, input, providers) {
   for (const [company,host,slugs,offers,roles,contact,email] of providers) {
     const linked = slugs.map(s => found.get(s)).filter(Boolean)
     if (!linked.length && baseNames.has(normal(company))) linked.push(baseNames.get(normal(company)))
-    const info = {website:'https://'+host,contact_url:contact,business_email:email}
+    const website = 'https://'+host
+    const info = businessProfile(company,website) || {website,contact_url:contact,business_email:email}
     if (linked.length) {
       for (const r of linked) if (normal(r.name)===normal(company) || slugs.length===1) Object.assign(r,info)
       continue
@@ -159,7 +160,10 @@ function matchVendors(dir, input, providers) {
   const unique = new Map()
   for (const row of results) {
     const key = vendorKey(row.name)
-    if (key && !unique.has(key)) unique.set(key, row)
+    if (key && !unique.has(key)) {
+      const info = businessProfile(row.name,row.website)
+      unique.set(key, info ? {...row,...info} : row)
+    }
   }
   return {...base,service_options:matches,results:[...unique.values()]}
 }
@@ -172,6 +176,44 @@ export function scopeMatches(dir, scope, providers = records) {
 }
 
 export const vendorKey = name => String(name).normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ')
+// Server-only, matched by exact provider name or the directory's own domain.
+// Never derive an office from a trial location, or an address from a domain.
+function loadBusinessProfiles() {
+  const snapshot = process.env.OUTSOURCE_PROVIDER_CONTACTS_BR
+  if (!snapshot) return []
+  try {
+    const rows = JSON.parse(brotliDecompressSync(Buffer.from(snapshot,'base64'), {maxOutputLength: 4_000_000}))
+    if (Array.isArray(rows) && rows.every(r => Array.isArray(r) && r.length === 6 && typeof r[0] === 'string' &&
+        /^[a-z0-9.-]+$/.test(r[1]) && Array.isArray(r[5]) && r[5].every(code => /^[A-Z]{2}$/.test(code)))) return rows
+  } catch { /* do not log contact details */ }
+  console.error('Outsource business contact snapshot invalid')
+  return []
+}
+
+function related(host, domain) {
+  return domain === host || domain.endsWith('.'+host) || host.endsWith('.'+domain)
+}
+function businessPage(link, host) {
+  try {
+    const u = new URL(link)
+    return u.protocol === 'https:' && !u.username && !u.password && related(host,u.hostname) ? u.origin + u.pathname : ''
+  } catch { return '' }
+}
+const businessProfiles = new Map(), businessNames = new Map()
+for (const [name,host,email,source,contact,offices] of loadBusinessProfiles()) {
+  const key = vendorKey(name), website = 'https://'+host
+  const proof = businessPage(source,host)
+  const valid = proof && /^(rfp|rfq|quotes|requests|businessdevelopment|bd|bizdev|commercial|sales|business|inquiries|enquiries|enquiry|inquiry|contact|contactus|info|hello|office|partnerships|solutions|ask)@[a-z0-9.-]+\.[a-z]+$/.test(email) &&
+    related(host,email.split('@')[1]) && !email.includes('remove-this')
+  const profile = {website, office_countries:offices, contact_url:businessPage(contact,host) || null,
+    business_email:valid ? email : null, business_email_source:valid ? proof : null}
+  businessProfiles.set(website,profile)
+  businessNames.set(key, businessNames.has(key) ? null : profile)
+}
+export function businessProfile(name, website) {
+  return website ? businessProfiles.get(website) : businessNames.get(vendorKey(name))
+}
+
 const matchId = results => createHash('sha256').update(JSON.stringify(results)).digest('hex')
 
 export function findVendors(dir, input = {}, providers = records) {

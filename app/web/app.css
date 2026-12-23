@@ -135,3 +135,12 @@ dialog.drawer.modal>.grip{display:none}
 @media (hover:none) {
   .project-card button.project-archive {opacity:1;pointer-events:auto}
 }
+
+#rail button.rail-create[data-tab] {background:#195c49;color:#fff;margin-bottom:5px;font-weight:550;flex-shrink:0}
+#rail button.rail-create[data-tab]:hover {background:#206e57}
+#rail button.rail-create[data-tab] svg {color:inherit}
+.vendor-location {display:block;white-space:normal;line-height:1.45;overflow-wrap:anywhere}
+#drawer .vendor-location {font-size:14px;color:#516575;margin-bottom:10px}
+#drawer .provider-links {display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 0 12px}
+#drawer .provider-links svg {width:13px;height:13px;vertical-align:middle}
+#drawer .contact-line>span {overflow-wrap:anywhere;min-width:0}

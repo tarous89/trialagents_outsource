@@ -292,7 +292,8 @@ function renderRail() {
   const p = P();
   const on = k => S.view === k || (k === 'vendors' && S.view === 'responses');
   const btn = (k, t) => '<button data-tab="' + t + '" data-nav="' + k + '" class="' + (on(k) ? 'active' : '') + '" aria-label="' + t + '" title="' + t + '">' + icon(I[k]) + '<span>' + t + '</span></button>';
-  $('#rail').innerHTML = '<nav class="rail-nav" aria-label="Workspace tabs">' + btn('projects', 'Projects') + '<div class="rail-sep"></div>' + PAGES.map(([k, t]) => btn(k, t)).join('') + '</nav>' +
+  const create = D.role === 'reader' ? '' : '<button type="button" class="rail-create" data-tab="New project" data-new-project aria-label="New project" title="New project">' + icon('M12 5v14M5 12h14',2) + '<span>New project</span></button>';
+  $('#rail').innerHTML = '<nav class="rail-nav" aria-label="Workspace tabs">' + create + btn('projects', 'Projects') + '<div class="rail-sep"></div>' + PAGES.map(([k, t]) => btn(k, t)).join('') + '</nav>' +
     btn('settings', 'Settings') + '<div class="sidebar-identity" title="' + E(D.user.email) + '"><span class="account-initials" aria-hidden="true">' + D.user.initials + '</span><small>' + E(D.user.email) + '</small></div>';
 }
 
@@ -334,6 +335,20 @@ const restoreButton = p => canArchive(p) ? '<button class="primary" data-restore
 function exampleGate(p) {
   drawer('Emails are off in the example project', '<p class="drawer-lead">The example project never emails vendors. Delete it and create your own project to send requests, reminders, answers and notices.</p>', deleteExampleButton(p), {modal: true});
 }
+function overviewAction(p, subs, toAssess) {
+  if (p.archived) return restoreButton(p);
+  if (p.example) return deleteExampleButton(p);
+  if (p.award || p.status === 'Closed') return '';
+  const button = (text, action) => '<button type="button" class="primary" ' + action + '>' + text + '</button>';
+  if (toAssess.length) return button('Assess responses', 'data-nav="assessment"');
+  if (subs.length) return button('Compare responses', 'data-nav="assessment"');
+  if (p.requests.some(r => r.recipients.length)) return button('Track requests', 'data-nav="requests"');
+  if (p.requests.length) return button('Review draft', 'data-open-request="' + p.requests[0].id + '"');
+  if (!scopeServices(p.scope).length && !p.scope.summary.trim() && !p.scope.deliverables.length)
+    return button('Add scope', 'data-nav="scope"');
+  if (p.vendors.some(v => ['Shortlist','Finalist'].includes(v.segment))) return button('＋ New request', 'data-new-request');
+  return button('Review vendors', 'data-nav="vendors"');
+}
 function renderOverview(p) {
   const subs = submitted(p), toAssess = subs.filter(r => needsAssessing(p, r)), oc = openVQ(p), of = openFollow(p);
   const statuses = p.vendors.map(v => [v, reqStatus(p, v.id)]), withReq = statuses.filter(([, s]) => s.r);
@@ -361,7 +376,7 @@ function renderOverview(p) {
   const reqPanel = p.requests.length ? p.requests.map(r => '<div class="req-row"><div class="req-row-head"><button class="item-link" data-open-request="' + r.id + '">' + E(r.title) + '</button><small class="muted">' + (r.recipients.length ? submitted(p, r.id).length + ' of ' + r.recipients.length + ' received' : 'Draft') + '</small></div>' + (r.recipients.length ? reqBar(p, r) : '') + statChips(p, r) + '</div>').join('') : '<p class="pad">No requests yet.</p>';
   const ms = p.scope.milestones, msPanel = ms.length ? '<ol class="ms-track">' + ms.map(m => { const st = m.date < D.today ? 'done' : m === nextMs ? 'next' : ''; return '<li class="' + st + '"><i></i><span>' + E(m.text) + '</span><small>' + dayY(m.date) + (st === 'next' ? ' · in ' + plural(daysTo(m.date), 'day') : '') + '</small></li>'; }).join('') + '</ol>' : '<p class="pad">No milestones yet. Add them in Scope.</p>';
   const ev = events(p).slice(0, 8).map(([d, k, t, , vn]) => '<div class="feed-row compact">' + kindIcon(k, 'sm') + '<div>' + (vn && vn !== 'A vendor' ? '<span class="item-name">' + E(vn) + '</span> <span class="muted">·</span> ' : '') + E(t) + '</div><div class="feed-end"><small class="muted">' + day(d) + '</small></div></div>').join('');
-  return title(E(p.name), tag(p.status, projCls[p.status]) + (p.archived ? restoreButton(p) : (p.example ? deleteExampleButton(p) : p.award ? '' : '<button class="primary" data-new-request>＋ New request</button>')), E(p.description), ' ') +
+  return title(E(p.name), tag(p.status, projCls[p.status]) + overviewAction(p, subs, toAssess), E(p.description), ' ') +
     (p.award ? awardPanel(p) : '') + kpis +
     '<div class="split"><div>' + panel('Needs your attention' + (attention.length ? ' <span class="count">' + attention.length + '</span>' : ''), attention.length ? '<div class="feed">' + attRows + '</div>' : '<p class="pad">' + (p.archived ? 'Archived. Restore the project to act on it.' : 'Nothing needs your attention.') + '</p>') +
     panel('Recent activity', ev ? '<div class="feed">' + ev + '</div>' : '<p class="pad">No activity yet.</p>') + '<p class="muted small-note">Everything on this page is calculated from what happens in the project: requests, responses, questions, ratings and notes.</p></div><div>' +
@@ -431,6 +446,32 @@ function vendorsAfterScope() {
   S.vf = {q:'',segment:'',qual:'',request:'',response:'',assessment:''};
   go({view:'vendors',reqId:null,respId:null,viewId:null,atRequest:null,atHighlight:null});
 }
+const regionNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['en'],{type:'region'}) : null;
+function countryLabel(code) {
+  const clean = String(code || '').toUpperCase();
+  return regionNames && /^[A-Z]{2}$/.test(clean) ? regionNames.of(clean) || clean : clean;
+}
+function vendorLocation(v, full = false) {
+  const country = countryLabel(v.country), hq = v.hq && v.hq !== v.country ? v.hq : '';
+  const head = [hq,country && !hq.toLowerCase().includes(country.toLowerCase()) ? country : ''].filter(Boolean).join(', ');
+  const offices = [...new Set(v.office_countries || [])].map(countryLabel);
+  const label = offices.length === 1 ? 'Office in ' : 'Offices in ';
+  const places = offices.length ? label + (full || offices.length <= 2 ? offices.join(', ') : offices.slice(0,2).join(', ') + ' +' + (offices.length-2)) : '';
+  const text = [head, places].filter(Boolean).join(' · ');
+  return text ? '<small class="row-sub vendor-location" title="' + E([head,offices.join(', ')].filter(Boolean).join(' · ')) + '">' + E(text) + '</small>' : '';
+}
+function providerLinks(v) {
+  const links = new Map();
+  for (const [url, label] of [[v.contact_url,'Contact page'],[v.website,'Website'],[v.business_email_source,'Email source']]) {
+    if (!url) continue;
+    try {
+      const link = new URL(url);
+      if (link.protocol === 'https:' && !link.username && !link.password && !links.has(link.href)) links.set(link.href,label);
+    } catch { /* ignore malformed addresses */ }
+  }
+  return !links.size ? '' : '<div class="provider-links">' + [...links].map(([href,label]) =>
+    '<button type="button" class="text-link" data-open-link="' + E(href) + '">' + label + ' ' + icon(I.external) + '</button>').join('') + '</div>';
+}
 function renderVendors(p) {
   const head = title('Vendors', '<button class="primary" data-add-vendor>＋ Add vendor</button>');
   if (!p.vendors.length) return head + '<section class="panel empty-panel"><div><h2>No vendors yet</h2><p>' +
@@ -444,7 +485,7 @@ function renderVendors(p) {
       (!f.response || f.response === (resp?.submitted ? 'Received' : resp ? 'In progress' : 'None')) && (!f.assessment || a?.state === f.assessment);
   };
   const cols = 'grid-template-columns: 48px 230px 150px 240px 230px 200px 240px 210px 270px;';
-  const rows = p.vendors.filter(match).sort((a, b) => a.rank - b.rank).map(v => row(cols, ['<span class="combined-rank">' + v.rank + '</span>', vendorName(p, v.id) + '<small class="row-sub">' + E(v.hq) + '</small>',
+  const rows = p.vendors.filter(match).sort((a, b) => a.rank - b.rank).map(v => row(cols, ['<span class="combined-rank">' + v.rank + '</span>', vendorName(p, v.id) + vendorLocation(v),
     segSelect(v, 'data-segment'), latestCell(p, v), actionsCell(p, v), qualCell(p, v), requestCell(p, v), responseCell(p, v), assessCell(p, v)]));
   return head + filters + list(cols, ['Rank', 'Vendor', 'Segment', 'Latest update', 'Actions', 'Qualifications', 'Request', 'Response', 'Assessment'], rows, 1870, 'vendor-table') +
     '<p class="muted small-note">Scroll sideways for qualifications, request, response and assessment; rank and vendor stay in view. Latest update shows the newest event that may need an action.</p>';
@@ -458,9 +499,9 @@ function vendorDrawer(vid) {
   const logKind = k => ({Scheduled: 'meeting', Meeting: 'meeting', Call: 'meeting', Note: 'note', Sent: 'request', Received: 'response'}[k] || 'note');
   const log = [...events(p, vid).map(([d, k, t]) => [d, k, t, '']), ...(v.log || []).map(l => [l.date, logKind(l.kind), l.text, l.by])].sort((a, b) => b[0].localeCompare(a[0]));
   const logRows = log.map(([d, k, t, by]) => '<div class="log-row' + (d > D.today ? ' future' : '') + '"><span class="log-date">' + dayY(d) + '</span><span class="latest">' + kindIcon(k, 'sm') + '<span>' + (d > D.today ? tag('Scheduled', 'info') + ' ' : '') + E(t) + (by ? ' ' + meta(by) : '') + '</span></span></div>').join('');
-  drawer(E(v.name), '<div class="risk-summary">' + progress + '</div>' + '<label class="field drawer-segment">Segment' + segSelect(v, 'data-segment') + '</label>' +
+  drawer(E(v.name), vendorLocation(v,true) + '<div class="risk-summary">' + progress + '</div>' + '<label class="field drawer-segment">Segment' + segSelect(v, 'data-segment') + '</label>' +
     '<details open><summary>Qualifications</summary><p class="muted" style="font-size:13px;margin:0 0 6px">Checked before sending a request, to decide the shortlist.' + (v.qualDone ? ' All checked by ' + E(v.qualDone.by) + ' on ' + day(v.qualDone.date) + '.' : '') + '</p>' + fitRows + '</details>' +
-    '<details open><summary>Contacts · ' + v.contacts.length + '</summary>' + v.contacts.map(c => '<div class="contact-line"><span>' + E(c.name) + '<small>' + E(c.title) + '</small></span><span>' + E(c.email) + '</span></div>').join('') + '<div class="inline-add"><button type="button" data-add-contact="' + vid + '">＋ Add contact</button></div></details>' +
+    '<details open><summary>Contacts · ' + v.contacts.length + '</summary>' + providerLinks(v) + (!v.contacts.length ? '<p class="muted">No contact email on file.</p>' : '') + v.contacts.map(c => '<div class="contact-line"><span>' + E(c.name) + '<small>' + E(c.title) + '</small></span><span>' + E(c.email) + '</span></div>').join('') + '<div class="inline-add"><button type="button" data-add-contact="' + vid + '">＋ Add contact</button></div></details>' +
     '<details open><summary>Comments</summary>' + comments + '<div class="inline-add"><input placeholder="Add a comment" id="new-comment"><button type="button" data-comment="' + vid + '">Add</button></div></details>' +
     '<details open><summary>Communication log</summary>' + (logRows || '<p class="muted">Nothing yet.</p>') + '<div class="inline-add log-add"><input type="date" id="log-date" value="' + D.today + '" aria-label="Date"><select id="log-kind" aria-label="Kind"><option>Scheduled</option><option>Meeting</option><option>Call</option><option>Received</option><option>Note</option></select><input id="log-text" placeholder="e.g. Bid defence meeting"><button type="button" data-log="' + vid + '">Add</button></div></details>', '');
   $('#drawer').dataset.vendor = vid;
@@ -897,7 +938,7 @@ function mailCtx(key, vid, rid) {
   const resp = vid && respOf(p, vid), rec = x?.rec, vq = resp?.vendorQuestions?.[0], fu = resp?.followups?.find(f => f.a) || resp?.followups?.[0];
   const close = rec?.sent ? expiry(r, rec) : addDays(D.today, (r.weeks || 4) * 7), subs = p.requests.flatMap(q => q.recipients).length;
   const msgBox = $('#drawer[open] #msg-body') || $('#drawer[open] #send-msg');
-  return {org: (D.sponsor || '').trim(), user: D.user.name, userEmail: D.user.email, vendor: v.name, contact: (v.contacts?.[0]?.name || '').split(' ')[0], project: p.name, request: r.title,
+  return {org: (D.sponsor || '').trim(), user: D.user.name, userEmail: D.user.email, vendor: v.name, contact: v.contacts?.[0]?.name === 'General' ? 'team' : (v.contacts?.[0]?.name || '').split(' ')[0], project: p.name, request: r.title,
     openUntil: dayY(close), link: 'https://outsource.trialagents.com/r/' + (r.id || 'r1'), message: msgBox ? msgBox.value : '', started: !!resp, automatic: !msgBox && key === 'vendorReminder',
     question: (key === 'vendorFollowUp' || key === 'teamFollowUpReply') ? (($('#new-followup')?.value || '').trim() || fu?.q || 'Please confirm the bed capacity for a repeated cohort.') : (vq?.q || 'Can the bioanalysis report be delivered in two parts?'),
     answer: key === 'teamFollowUpReply' ? (fu?.a || 'Yes, two further beds are available as overflow.') : (vq && $('#ans-' + vq.id)?.value.trim()) || vq?.a || 'Yes. Please describe both parts in your timeline.',
@@ -1033,7 +1074,7 @@ function newProjectDrawer() {
   drawer('New project', '<p class="drawer-lead">One project for each vendor selection decision. Next, draft the scope with ' + (HOST ? HOST.assistant : 'an assistant') + ' or write it yourself.</p><label class="field">Project name *<input class="plan-name" placeholder="Select a CRO for…" id="np-name"></label><label class="field">Description<textarea id="np-desc" placeholder="The study or service, in a sentence or two"></textarea></label><label class="field">Owner' + ownerSelect('id="np-owner"', D.user.id) + '</label>', '<button type="button" class="primary" data-create-project>Create project</button>');
 }
 const contactRow = () => '<div class="contact-edit"><div class="grid"><label class="field">First name<input data-c="firstName" autocomplete="off"></label><label class="field">Last name<input data-c="lastName" autocomplete="off"></label></div><div class="grid"><label class="field">Title<input data-c="title"></label><label class="field">Email<input type="email" data-c="email"></label></div></div>';
-const firstOf = c => c?.firstName || String(c?.name || '').split(' ')[0];
+const firstOf = c => c?.name === 'General' ? 'team' : c?.firstName || String(c?.name || '').split(' ')[0];
 // Contacts typed in a drawer; rows left empty are skipped, half-filled ones are refused.
 function readContacts(root) {
   const out = [];
@@ -1113,7 +1154,7 @@ function askFirst(text, ok = 'Continue') {
 const keepDraft = async () => S.building && S.draft && JSON.stringify(S.draft) !== S.draftStart && !await askFirst('Leave without saving this request? Your changes will be lost.', 'Leave without saving');
 async function onClick(t, d) {
   const p = P();
-  if ((d.nav || d.openProject || d.cancelBuild != null || d.settingsGo) && await keepDraft()) return;
+  if ((d.nav || d.newProject != null || d.openProject || d.cancelBuild != null || d.settingsGo) && await keepDraft()) return;
   if (d.send === 'draft' && (p.example || !canSend())) return act(t, async () => { await saveDraftRequest(); p.example ? exampleGate(p) : planGate('Requests are sent', 'Your draft is saved.'); });
   // Anything that emails a vendor needs Premium or Team.
   const gate = {sendVendor: 'Requests are sent', send: 'Requests are sent', message: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', followup: 'Follow-ups are sent', answer: 'Answers to vendor questions are sent', confirmSend: 'Requests are sent', sendMessage: 'Reminders, resends and deactivation notices are emailed to vendors, so they are sent', sendNotice: 'Award and outcome notices are sent'};
@@ -1157,7 +1198,7 @@ async function onClick(t, d) {
     return act(t, async () => {
       const {id, revision} = await C.write('project.create', {name, description});
       if (owner && owner !== D.user.id) await C.write('project.save', {project: id, name, description, status: 'Scoping', owner}, revision);
-      await C.reload(id); closeDrawer(); go({projectId: id, view: 'scope'});
+      await C.reload(id); closeDrawer(); go({projectId: id, view: 'scope', building:null, draft:null, reqId:null, respId:null, viewId:null, archivedList:false});
     }, 'Project created');
   }
   if (d.editScope != null) return scopeDrawer();
