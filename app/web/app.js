@@ -56,11 +56,12 @@ const PAGES = [['overview', 'Overview'], ['scope', 'Scope'], ['vendors', 'Vendor
 const SEGMENTS = ['Longlist', 'Shortlist', 'Finalist', 'On hold', 'Selected', 'Not selected'];
 const RATINGS = ['Strong', 'Viable', 'Weak', 'Needs clarification'];
 const TYPE_NAMES = {short_text: 'Short text', long_text: 'Long text', number: 'Number', scale: 'Scale', date: 'Date', single_choice: 'Choose one', multi_choice: 'Choose several', yes_no: 'Yes / No', file: 'File upload', pricing: 'Pricing'};
+const emptyVendorFilters = () => ({q:'', country:'', segment:'', qual:'', request:'', response:'', assessment:''});
 const S = {
   surface: 'sponsor', preview: false, view: 'overview', projectId: null, returnTo: null, logQ: '', logs: null, logsMore: false, teamLoaded: false, busy: false,
   reqId: null, reqTab: 'overview', building: null, draft: null,
   respId: null, atab: 'Table', atRequest: null, atHighlight: null, viewId: null,
-  vf: {q: '', segment: '', qual: '', request: '', response: '', assessment: ''}, af: {segment: '', show: '', verdict: ''}, settingsTab: 'Personal',
+  vf: emptyVendorFilters(), af: {segment: '', show: '', verdict: ''}, settingsTab: 'Personal',
   sup: {tab: 'overview', pending: {}},
 };
 
@@ -443,22 +444,37 @@ function renderScope(p) {
 
 /* ---------- Vendors: the one place to manage vendors and their responses ---------- */
 function vendorsAfterScope() {
-  S.vf = {q:'',segment:'',qual:'',request:'',response:'',assessment:''};
+  S.vf = emptyVendorFilters();
   go({view:'vendors',reqId:null,respId:null,viewId:null,atRequest:null,atHighlight:null});
 }
-const regionNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['en'],{type:'region'}) : null;
-function countryLabel(code) {
-  const clean = String(code || '').toUpperCase();
-  return regionNames && /^[A-Z]{2}$/.test(clean) ? regionNames.of(clean) || clean : clean;
+// Recognize country names in the free-text HQ field with the same English
+// names used for structured locations. Never infer a country from a trial.
+const regions = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames('en',{type:'region',fallback:'none'}) : null;
+const countryNames = new Map();
+if (regions) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (const a of alphabet) for (const b of alphabet) {
+    const name = regions.of(a+b);
+    if (name && a+b !== 'ZZ') countryNames.set(name.toLowerCase(),name);
+  }
 }
-function vendorLocation(v, full = false) {
-  const country = countryLabel(v.country), hq = v.hq && v.hq !== v.country ? v.hq : '';
-  const head = [hq,country && !hq.toLowerCase().includes(country.toLowerCase()) ? country : ''].filter(Boolean).join(', ');
-  const offices = [...new Set(v.office_countries || [])].map(countryLabel);
-  const label = offices.length === 1 ? 'Office in ' : 'Offices in ';
-  const places = offices.length ? label + (full || offices.length <= 2 ? offices.join(', ') : offices.slice(0,2).join(', ') + ' +' + (offices.length-2)) : '';
-  const text = [head, places].filter(Boolean).join(' · ');
-  return text ? '<small class="row-sub vendor-location" title="' + E([head,offices.join(', ')].filter(Boolean).join(' · ')) + '">' + E(text) + '</small>' : '';
+function countryName(code) {
+  const key = String(code || '').trim().toUpperCase();
+  if (key && key !== 'ZZ' && /^[A-Z]{2}$/.test(key)) return regions ? regions.of(key) : key;
+}
+function vendorCountries(v) {
+  const hq = (v.hq || '').split(',').pop().trim().toLowerCase();
+  const home = countryName(v.country) || countryNames.get(hq) ||
+    countryName(hq === 'usa' ? 'US' : !v.hq?.includes(',') || hq === 'us' || hq === 'uk' ? hq : '');
+  return [...new Set([home,...(v.office_countries || []).map(countryName)].filter(Boolean))];
+}
+function vendorLocation(v, full = false, countries = vendorCountries(v)) {
+  if (!countries.length) return '';
+  const selected = S.vf.country;
+  const labels = selected && countries.includes(selected) ? [selected,...countries.filter(c => c !== selected)] : countries;
+  const all = labels.join(', ');
+  const text = full || labels.length <= 2 ? all : labels.slice(0,2).join(', ') + ' +' + (labels.length-2);
+  return '<small class="row-sub vendor-location" title="' + E(all) + '">' + E(text) + '</small>';
 }
 function providerLinks(v) {
   const links = new Map();
@@ -477,16 +493,25 @@ function renderVendors(p) {
   if (!p.vendors.length) return head + '<section class="panel empty-panel"><div><h2>No vendors yet</h2><p>' +
     (scopeServices(p.scope).length ? 'No vendors matched the selected services. Try a broader category in Scope or add a vendor manually.' :
       'Choose services in Scope and save to add matching vendors automatically, or add a vendor manually.') + '</p></div></section>';
+  const locations = new Map(p.vendors.map(v => [v.id, vendorCountries(v)]));
+  const names = [...locations.values()];
+  const countries = [...new Set(names.flat())].sort((a,b) => a.localeCompare(b,'en'));
+  const unknown = 'Not listed';
+  if (names.some(list => !list.length)) countries.push(unknown);
+  if (!countries.includes(S.vf.country)) S.vf.country = '';
   const f = S.vf, opt = (k, label, vals) => '<label style="--control-width: 150px;">' + label + '<select data-vf="' + k + '"><option value="">All</option>' + vals.map(v => '<option' + (f[k] === v ? ' selected' : '') + '>' + E(v) + '</option>').join('') + '</select></label>';
-  const filters = '<div class="filters adaptive-bar"><div class="filter-line"><label style="--control-width: 170px;">Search<input type="search" data-vf="q" placeholder="Search vendors" value="' + E(f.q) + '"></label>' + opt('segment', 'Segment', SEGMENTS) + opt('qual', 'Qualifications', ['All required met', 'Not all required met']) + opt('request', 'Request', ['No request', 'Sent', 'Opened', 'In progress', 'Response received', 'Vendor declined', 'Expired', 'Deactivated']) + opt('response', 'Response', ['Received', 'In progress', 'None']) + opt('assessment', 'Assessment', ['Complete', 'In progress', 'Not started']) + '<button type="button" data-vf-reset>Reset</button></div></div>';
+  const filters = '<div class="filters adaptive-bar"><div class="filter-line"><label style="--control-width: 170px;">Search<input type="search" data-vf="q" placeholder="Search vendors" value="' + E(f.q) + '"></label>' + opt('country', 'Country', countries) + opt('segment', 'Segment', SEGMENTS) + opt('qual', 'Qualifications', ['All required met', 'Not all required met']) + opt('request', 'Request', ['No request', 'Sent', 'Opened', 'In progress', 'Response received', 'Vendor declined', 'Expired', 'Deactivated']) + opt('response', 'Response', ['Received', 'In progress', 'None']) + opt('assessment', 'Assessment', ['Complete', 'In progress', 'Not started']) + '<button type="button" data-vf-reset>Reset</button></div></div>';
   const match = v => {
+    const places = locations.get(v.id);
+    if (f.country && !(f.country === unknown ? !places.length : places.includes(f.country))) return false;
     const s = reqStatus(p, v.id), resp = respOf(p, v.id), a = assessSummary(p, resp);
     return (!f.q || v.name.toLowerCase().includes(f.q.toLowerCase())) && (!f.segment || v.segment === f.segment) && (!f.qual || (f.qual === 'All required met') === qualSummary(p, v).all) && (!f.request || s.label === f.request) &&
       (!f.response || f.response === (resp?.submitted ? 'Received' : resp ? 'In progress' : 'None')) && (!f.assessment || a?.state === f.assessment);
   };
   const cols = 'grid-template-columns: 48px 230px 150px 240px 230px 200px 240px 210px 270px;';
-  const rows = p.vendors.filter(match).sort((a, b) => a.rank - b.rank).map(v => row(cols, ['<span class="combined-rank">' + v.rank + '</span>', vendorName(p, v.id) + vendorLocation(v),
+  const rows = p.vendors.filter(match).sort((a, b) => a.rank - b.rank).map(v => row(cols, ['<span class="combined-rank">' + v.rank + '</span>', vendorName(p, v.id) + vendorLocation(v, false, locations.get(v.id)),
     segSelect(v, 'data-segment'), latestCell(p, v), actionsCell(p, v), qualCell(p, v), requestCell(p, v), responseCell(p, v), assessCell(p, v)]));
+  if (!rows.length) return head + filters + '<p class="muted small-note">No vendors match these filters. Reset the filters to see all vendors.</p>';
   return head + filters + list(cols, ['Rank', 'Vendor', 'Segment', 'Latest update', 'Actions', 'Qualifications', 'Request', 'Response', 'Assessment'], rows, 1870, 'vendor-table') +
     '<p class="muted small-note">Scroll sideways for qualifications, request, response and assessment; rank and vendor stay in view. Latest update shows the newest event that may need an action.</p>';
 }
@@ -1097,6 +1122,10 @@ function render() {
   if (S.surface === 'supplier') { $('#rail').innerHTML = ''; $('#app').innerHTML = renderSupplier(); return; }
   renderRail();
   const p = P();
+  if (S.filterProject !== p?.id) {
+    S.filterProject = p?.id;
+    S.vf = emptyVendorFilters();
+  }
   if (!p && !['projects', 'settings'].includes(S.view)) S.view = 'projects';
   $('#app').innerHTML = {projects: renderProjects, overview: () => renderOverview(p), scope: () => renderScope(p), vendors: () => renderVendors(p), requests: () => renderRequests(p), responses: () => S.respId && respOf(p, S.respId) ? renderResponse(p, S.respId) : renderVendors(p), assessment: () => renderAssessment(p), settings: renderSettings}[S.view]();
   if (S.view === 'assessment' && S.atab === 'Custom views' && S.viewId) mountView();
@@ -1226,7 +1255,7 @@ async function onClick(t, d) {
   if (d.done) { closeDrawer(); notify(d.done); return; }
   if (d.close != null) return closeDrawer();
   if (d.vendor) return vendorDrawer(d.vendor);
-  if (d.vfReset != null) { S.vf = {q: '', segment: '', qual: '', request: '', response: '', assessment: ''}; return render(); }
+  if (d.vfReset != null) { S.vf = emptyVendorFilters(); return render(); }
   if (d.afReset != null) { S.af = {segment: '', show: '', verdict: ''}; return render(); }
   if (d.settingsSection) return go({settingsTab: d.settingsSection});
   if (d.disconnect) return disconnect(t, d.disconnect);

@@ -24,6 +24,8 @@ The optional private OUTSOURCE_PROVIDER_CONTACTS_BR supplement holds rows of com
 
 New directory additions save the shared mailbox as General. Existing projects resolve missing contacts on read by saved domain or unambiguous exact name. Editing the contact or approving a send can persist the address. Deleting the contact suppresses refill. Existing contacts take priority. Trial locations never imply offices or headquarters.
 
+The Vendors table in the web, ChatGPT and Claude panels lists country names under each vendor. The Country filter matches any documented office or headquarters country, including countries hidden behind the additional count. It works alongside the existing filters. Choose Not listed for missing countries or Reset to clear all filters. This does not change the vendor list or the directory's trial-country search.
+
 The website and both embedded panels show New project above Projects and a progress-based Overview button. It leads to Scope, vendor review, request creation after shortlisting, draft review, tracking and assessment as applicable.
 
 ChatGPT 0.1.10 and Claude 0.1.11 include business contact guidance. Run `node --test tests/{provider-directory,scope-services,vendor-selection,scope-sync,provider-contacts}.test.mjs` for offline coverage.
