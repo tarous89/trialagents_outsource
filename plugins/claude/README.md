@@ -10,6 +10,8 @@ The skill tells Claude which tool to use. After you sign in, the tools ask Trial
 
 For example, `read_outsource` with `what: directory` searches the provider directory by service. Relevant clinical trial experience ranks first. For other work, results can rely on a provider’s published service information. Missing evidence stays unknown.
 
+Start a project above Projects in the sidebar. Overview guides you through scope, vendor review, requests and responses. Vendor names show known office countries. Where available, Contacts includes a published business mailbox named General and links to the vendor site. Check recipients before approving any email.
+
 Select services or categories in Scope and save. Vendors opens with every matching provider. When you change the services, the app adds new matches and removes outdated automatic matches. It keeps manually added vendors and anyone already contacted. Saving a scope never emails vendors.
 
 In Projects, select anywhere on a project card to open it. Hover over the card or focus it with the keyboard to reveal Archive. On touchscreens the icon stays visible.
